@@ -47,3 +47,13 @@ export function generateBills(month) {
     );
 
 }
+
+
+/**
+ * Get billing detail by bill ID
+ */
+export function fetchBillingDetail(billId) {
+    return http.get(
+        `${BILLING_RESOURCE}/${encodeURIComponent(billId)}`
+    );
+}

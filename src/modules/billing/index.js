@@ -36,6 +36,7 @@ import {
 
 import "./billing.css";
 
+import { fetchBillingDetail } from "../../api/billingApi.js";
 
 // =====================================
 // Mount Billing Module
@@ -153,57 +154,33 @@ export function mountBillingModule(root) {
     // Load Billing Detail
     // =====================================
 
-    async function openBillingDetail(
-        billId
-    ) {
+    
+async function openBillingDetail(billId) {
+    try {
+        const result = await fetchBillingDetail(billId);
 
-        try {
-
-            const response =
-                await fetch(
-                    `/api/billing/${encodeURIComponent(
-                        billId
-                    )}`
-                );
-
-
-            const result =
-                await response.json();
-
-
-            if (!result.success) {
-
-                alert(
-                    result.message ||
-                    "ไม่สามารถโหลดรายละเอียดใบแจ้งหนี้ได้"
-                );
-
-                return;
-
-            }
-
-
-            openBillingDetailModal(
-                result.data
-            );
-
-        }
-
-        catch (err) {
-
-            console.error(
-                "Billing Detail Error:",
-                err
-            );
-
-
+        if (!result.success) {
             alert(
+                result.message ||
                 "ไม่สามารถโหลดรายละเอียดใบแจ้งหนี้ได้"
             );
-
+            return;
         }
 
+        openBillingDetailModal(result.data);
+
+    } catch (err) {
+        console.error(
+            "Billing Detail Error:",
+            err
+        );
+
+        alert(
+            "ไม่สามารถโหลดรายละเอียดใบแจ้งหนี้ได้"
+        );
     }
+}
+
 
 
     // =====================================

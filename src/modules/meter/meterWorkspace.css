@@ -1,0 +1,317 @@
+/* ==========================
+   Monthly Meter Workspace
+========================== */
+
+.meter-workspace{
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+}
+
+/* ==========================
+   KPI
+========================== */
+
+.meter-kpi-grid{
+
+    display:grid;
+
+    grid-template-columns:repeat(5,1fr);
+
+    gap:16px;
+
+}
+
+.kpi-card{
+
+    padding:18px;
+
+    border-radius:14px;
+
+}
+
+.kpi-title{
+
+    font-size:13px;
+
+    color:var(--muted);
+
+    margin-bottom:8px;
+
+}
+
+.kpi-value{
+
+    font-size:28px;
+
+    font-weight:700;
+
+}
+
+.kpi-value.success{
+
+    color:#16a34a;
+
+}
+
+.kpi-value.warning{
+
+    color:#d97706;
+
+}
+
+.kpi-value.danger{
+
+    color:#dc2626;
+
+}
+
+
+/* ==========================
+   Toolbar
+========================== */
+
+.workspace-toolbar{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    gap:20px;
+
+    padding:18px;
+
+}
+
+.toolbar-left{
+
+    flex:1;
+
+}
+
+.toolbar-right{
+
+    display:flex;
+
+    gap:12px;
+
+}
+
+.search-input{
+
+    width:100%;
+
+    padding:12px 16px;
+
+    border-radius:10px;
+
+    border:1px solid #ddd;
+
+}
+
+.workspace-toolbar select{
+
+    padding:10px 14px;
+
+    border-radius:10px;
+
+}
+
+
+/* ==========================
+   Progress
+========================== */
+
+.workspace-progress{
+
+    padding:20px;
+
+}
+
+.progress-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+}
+
+.progress{
+
+    width:100%;
+
+    height:10px;
+
+    background:#ececec;
+
+    border-radius:10px;
+
+    margin:20px 0;
+
+    overflow:hidden;
+
+}
+
+.progress-bar{
+
+    height:100%;
+
+    background:#2563eb;
+
+    border-radius:10px;
+
+}
+
+.progress-footer{
+
+    display:flex;
+
+    justify-content:space-between;
+
+}
+
+
+/* ==========================
+   Current Reading Input
+========================== */
+
+.current-reading{
+
+    width:90px;
+
+    text-align:center;
+
+    padding:8px;
+
+    border-radius:8px;
+
+    border:1px solid #ccc;
+
+}
+
+
+/* ==========================
+   Save Button
+========================== */
+
+.btn-sm{
+
+    padding:6px 10px;
+
+    font-size:13px;
+
+}
+
+
+/* ==========================
+   Mobile
+========================== */
+
+@media(max-width:1200px){
+
+.meter-kpi-grid{
+
+grid-template-columns:repeat(2,1fr);
+
+}
+
+.workspace-toolbar{
+
+flex-direction:column;
+
+align-items:stretch;
+
+}
+
+.toolbar-right{
+
+flex-wrap:wrap;
+
+}
+
+}
+
+.reading-input-group{
+
+    display:flex;
+
+    gap:8px;
+
+    align-items:center;
+
+}
+
+.reading-input-group .current-reading{
+
+    flex:1;
+
+}
+
+.ai-reading-btn{
+
+    white-space:nowrap;
+
+}
+
+.status-badge{
+
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+
+    padding:4px 10px;
+
+    border-radius:999px;
+
+    font-size:12px;
+
+    font-weight:600;
+
+    white-space:nowrap;
+
+}
+
+.status-badge.confirmed{
+
+    background:#DCFCE7;
+
+    color:#166534;
+
+}
+
+.status-badge.pending{
+
+    background:#FEF3C7;
+
+    color:#92400E;
+
+}
+
+.status-badge.no-history{
+
+    background:#F3F4F6;
+
+    color:#6B7280;
+
+}
+.row-alert {
+
+    background: #fee2e2 !important;
+
+}
+
+.row-alert:hover {
+
+    background: #fecaca !important;
+
+}
+
+.row-alert td {
+
+    color: #b91c1c;
+
+}

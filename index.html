@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Village Water Billing System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233B6FF6' d='M12 2C8 8 4 12.5 4 16.5 4 20 7.5 22 12 22s8-2 8-5.5C20 12.5 16 8 12 2z'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="28" height="28">
+            <circle cx="20" cy="20" r="18" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 4"/>
+            <path d="M20 8c-5 7-9 12-9 16.2C11 28.8 15 32 20 32s9-3.2 9-7.8C29 20 25 15 20 8z" fill="var(--accent)"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">Smart Village</span>
+          <span class="brand-sub">Water Billing System</span>
+        </div>
+      </div>
+
+      <nav class="nav" id="mainNav" aria-label="Primary">
+        <button class="nav-item" data-route="dashboard"><span class="nav-icon">⌂</span> ภาพรวม</button>
+        <button class="nav-item" data-route="customers"><span class="nav-icon">☰</span> จัดการผู้ใช้น้ำ</button>
+        <button class="nav-item" data-route="meters"><span class="nav-icon">◔</span> บันทึกมิเตอร์น้ำ</button>
+        <button class="nav-item" data-route="billing"><span class="nav-icon">▤</span> การออกใบแจ้งหนี้</button>
+        <button class="nav-item" data-route="collection"><span class="nav-icon">฿</span> รับชำระเงิน</button>
+        <button class="nav-item" data-route="analytics"><span class="nav-icon">◪</span> วิเคราะห์ข้อมูล</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="api-status" id="apiStatus">
+          <span class="status-dot" id="apiStatusDot"></span>
+          <span id="apiStatusLabel">Checking API…</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="hamburger" id="hamburgerBtn" aria-label="Toggle menu">☰</button>
+        <h1 class="page-title" id="pageTitle">Dashboard</h1>
+        <div class="topbar-spacer"></div>
+      </header>
+
+      <main class="content" id="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+  <div id="modalRoot"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -38,6 +38,8 @@ import "./billing.css";
 
 import { fetchBillingDetail } from "../../api/billingApi.js";
 
+import { API_BASE_URL } from "../../api/config.js";
+
 // =====================================
 // Mount Billing Module
 // =====================================
@@ -187,39 +189,22 @@ async function openBillingDetail(billId) {
     // Export Billing PDF
     // =====================================
 
-    function exportPDF() {
+function exportPDF() {
+    const month = document
+        .getElementById("billingMonth")
+        ?.value;
 
-        const month =
-            document
-                .getElementById(
-                    "billingMonth"
-                )
-                ?.value;
-
-
-        if (!month) {
-
-            alert(
-                "กรุณาเลือกเดือน"
-            );
-
-            return;
-
-        }
-
-
-        const url =
-            `/api/billing/export/pdf?month=${encodeURIComponent(
-                month
-            )}`;
-
-
-        window.open(
-            url,
-            "_blank"
-        );
-
+    if (!month) {
+        alert("กรุณาเลือกเดือน");
+        return;
     }
+
+    const url =
+        `${API_BASE_URL}/billing/export/pdf?month=${encodeURIComponent(month)}`;
+
+    window.open(url, "_blank");
+}
+
 
 
     // =====================================

@@ -1,0 +1,153 @@
+
+.verification-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.verification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.verification-header h2 {
+    margin: 0 0 6px;
+    color: #172747;
+}
+
+.verification-header p {
+    margin: 0;
+    color: #6b7890;
+}
+
+.verification-header button,
+.verification-submit {
+    border: 0;
+    border-radius: 9px;
+    padding: 11px 16px;
+    background: #356af5;
+    color: white;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.verification-header button:disabled,
+.verification-submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.verification-summary {
+    padding: 15px 18px;
+    background: #edf3ff;
+    border-radius: 10px;
+    color: #234b9b;
+    font-weight: 600;
+}
+
+.verification-card,
+.verification-empty,
+.verification-error {
+    padding: 22px;
+    margin-bottom: 16px;
+    background: white;
+    border: 1px solid #e2e8f2;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(25, 45, 80, 0.04);
+}
+
+.verification-card-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+    border-bottom: 1px solid #edf0f5;
+    padding-bottom: 14px;
+}
+
+.verification-card-header h3 {
+    margin: 0 0 5px;
+}
+
+.verification-card-header p,
+.verification-details p {
+    margin: 7px 0;
+    color: #5f6d83;
+}
+
+.verification-badge {
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: #fff3d9;
+    color: #8a5a00;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.verification-details {
+    padding: 12px 0;
+}
+
+.verification-form {
+    display: grid;
+    gap: 14px;
+}
+
+.verification-form label {
+    display: grid;
+    gap: 7px;
+    color: #263653;
+    font-weight: 600;
+}
+
+.verification-form input,
+.verification-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    border: 1px solid #d5ddec;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 400;
+}
+
+.verification-form input:focus,
+.verification-form textarea:focus {
+    outline: 2px solid #b9ccff;
+    border-color: #356af5;
+}
+
+.verification-submit {
+    justify-self: start;
+}
+
+.verification-empty {
+    text-align: center;
+    color: #6b7890;
+    padding: 36px 20px;
+}
+
+.verification-error {
+    border-color: #f2c8c8;
+    background: #fff8f8;
+    color: #9d2828;
+}
+
+#verificationMessage {
+    color: #234b9b;
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .verification-card {
+        padding: 16px;
+    }
+
+    .verification-submit {
+        width: 100%;
+    }
+}

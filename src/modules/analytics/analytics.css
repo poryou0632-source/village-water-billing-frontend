@@ -1,0 +1,477 @@
+
+/* ========================================
+   SMART VILLAGE - ANALYTICS DASHBOARD
+   Responsive desktop, tablet and mobile
+======================================== */
+
+/* ---------- Page Header ---------- */
+
+.module-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.module-header h2 {
+  margin: 0;
+  color: #172554;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+}
+
+.module-header p {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#refreshOcrEvaluation {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 9px;
+  padding: 10px 15px;
+  background: #315efb;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+#refreshOcrEvaluation:hover {
+  background: #2448d8;
+  transform: translateY(-1px);
+}
+
+#refreshOcrEvaluation:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* ---------- Loading / Error Message ---------- */
+
+#ocrEvaluationMessage {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+/* ---------- KPI Cards ---------- */
+
+.analytics-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.analytics-metric {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  padding: 15px 12px;
+  border: 1px solid #e5eaf3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(30, 41, 59, 0.04);
+}
+
+.analytics-metric::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: #315efb;
+  content: "";
+}
+
+.analytics-metric:nth-child(2)::before {
+  background: #0dba83;
+}
+
+.analytics-metric:nth-child(3)::before {
+  background: #8b5cf6;
+}
+
+.analytics-metric:nth-child(4)::before {
+  background: #0891b2;
+}
+
+.analytics-metric:nth-child(5)::before {
+  background: #f59e0b;
+}
+
+.analytics-metric > span {
+  display: block;
+  min-height: 32px;
+  margin-bottom: 7px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.analytics-metric strong {
+  display: block;
+  color: #172554;
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.analytics-metric small {
+  display: block;
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Chart Layout ---------- */
+
+.analytics-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.analytics-chart-card {
+  min-width: 0;
+  overflow: hidden;
+  padding: 16px;
+  border: 1px solid #e5eaf3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(30, 41, 59, 0.04);
+}
+
+.analytics-chart-card h3 {
+  margin: 0;
+  color: #172554;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.analytics-chart-card p {
+  margin: 5px 0 10px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.analytics-chart-container {
+  position: relative;
+  width: 100%;
+  height: 190px;
+  min-width: 0;
+}
+
+/* Chart.js controls canvas sizing.
+   Avoid forcing canvas max-height, which can distort charts. */
+
+.analytics-chart-container canvas {
+  display: block;
+}
+
+/* ---------- Evaluation Table ---------- */
+
+.analytics-table-card {
+  min-width: 0;
+  overflow: hidden;
+  padding: 16px;
+  border: 1px solid #e5eaf3;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(30, 41, 59, 0.04);
+}
+
+.analytics-table-card h3 {
+  margin: 0;
+  color: #172554;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.5;
+}
+
+.analytics-table-card > p {
+  margin: 5px 0 12px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.analytics-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e8edf5;
+  border-radius: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.analytics-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #334155;
+  font-size: 11px;
+}
+
+.analytics-table thead th {
+  padding: 10px 11px;
+  background: #f1f5ff;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.analytics-table tbody td {
+  padding: 10px 11px;
+  border-top: 1px solid #edf1f7;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.analytics-table tbody tr:nth-child(even) {
+  background: #fafbff;
+}
+
+.analytics-table tbody tr:hover {
+  background: #f0f5ff;
+}
+
+/* ---------- Comparison Status ---------- */
+
+.ocr-result-match,
+.ocr-result-mismatch,
+.ocr-result-failed {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ocr-result-match {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ocr-result-mismatch {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.ocr-result-failed {
+  background: #fff3d6;
+  color: #92400e;
+}
+
+/* ========================================
+   TABLET AND SMALL LAPTOP
+======================================== */
+
+@media (max-width: 1100px) {
+  .analytics-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .analytics-metric strong {
+    font-size: 23px;
+  }
+}
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 520px) {
+  .module-header {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .module-header h2 {
+    font-size: 17px;
+    letter-spacing: 0;
+  }
+
+  .module-header p {
+    margin-top: 3px;
+    font-size: 10px;
+  }
+
+  #refreshOcrEvaluation {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+  }
+
+  /* Two compact KPI cards per row */
+
+  .analytics-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+
+  .analytics-metric {
+    min-height: 86px;
+    padding: 10px 9px;
+    border-radius: 10px;
+  }
+
+  .analytics-metric > span {
+    min-height: 27px;
+    margin-bottom: 5px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .analytics-metric strong {
+    font-size: 20px;
+  }
+
+  .analytics-metric small {
+    margin-top: 4px;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+
+  /* Keep both charts side by side */
+
+  .analytics-chart-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+
+  .analytics-chart-card {
+    min-width: 0;
+    padding: 10px 8px;
+    border-radius: 10px;
+  }
+
+  .analytics-chart-card h3 {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .analytics-chart-card p {
+    margin: 4px 0 6px;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+
+  .analytics-chart-container {
+    height: 145px;
+  }
+
+  /* Compact table while preserving horizontal scrolling */
+
+  .analytics-table-card {
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .analytics-table-card h3 {
+    font-size: 12px;
+  }
+
+  .analytics-table-card > p {
+    margin: 4px 0 8px;
+    font-size: 9px;
+  }
+
+  .analytics-table {
+    min-width: 560px;
+    font-size: 10px;
+  }
+
+  .analytics-table thead th,
+  .analytics-table tbody td {
+    padding: 7px 8px;
+    font-size: 10px;
+  }
+
+  .ocr-result-match,
+  .ocr-result-mismatch,
+  .ocr-result-failed {
+    padding: 3px 5px;
+    font-size: 9px;
+  }
+}
+
+/* ========================================
+   VERY NARROW PHONES
+======================================== */
+
+@media (max-width: 360px) {
+  .analytics-summary {
+    gap: 5px;
+  }
+
+  .analytics-metric {
+    min-height: 80px;
+    padding: 8px 7px;
+  }
+
+  .analytics-metric > span {
+    font-size: 9px;
+  }
+
+  .analytics-metric strong {
+    font-size: 18px;
+  }
+
+  .analytics-metric small {
+    font-size: 8px;
+  }
+
+  .analytics-chart-grid {
+    gap: 5px;
+  }
+
+  .analytics-chart-card {
+    padding: 8px 6px;
+  }
+
+  .analytics-chart-card h3 {
+    font-size: 10px;
+  }
+
+  .analytics-chart-card p {
+    font-size: 8px;
+  }
+
+  .analytics-chart-container {
+    height: 125px;
+  }
+
+  .analytics-table-card {
+    padding: 8px;
+  }
+}

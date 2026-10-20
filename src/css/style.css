@@ -3,3 +3,152 @@
 @import './layout.css';
 @import './components.css';
 @import './overlay.css';
+
+
+/* ===== หน้าเข้าสู่ระบบ ===== */
+
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    background: #f3f6fc;
+    box-sizing: border-box;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    padding: 36px;
+    background: #ffffff;
+    border: 1px solid #e3e9f4;
+    border-radius: 20px;
+    box-shadow: 0 12px 40px rgba(20, 40, 80, 0.08);
+    box-sizing: border-box;
+}
+
+.login-logo {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eaf0ff;
+    border-radius: 18px;
+    font-size: 34px;
+}
+
+.login-card h1 {
+    margin: 0 0 10px;
+    color: #142447;
+    font-size: 25px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.login-subtitle {
+    margin: 0 0 28px;
+    color: #6b7890;
+    text-align: center;
+    font-size: 14px;
+}
+
+#loginForm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#loginForm label {
+    margin-top: 6px;
+    color: #263653;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#loginForm input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0 13px;
+    border: 1px solid #d5ddec;
+    border-radius: 9px;
+    background: #fff;
+    color: #17233d;
+    font: inherit;
+    box-sizing: border-box;
+}
+
+#loginForm input:focus {
+    outline: 2px solid #b9ccff;
+    border-color: #3b6ff6;
+}
+
+#loginSubmit {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 12px;
+    border: 0;
+    border-radius: 9px;
+    background: #356af5;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#loginSubmit:hover {
+    background: #2456d8;
+}
+
+#loginSubmit:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+.login-error {
+    margin: 6px 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fff0f0;
+    color: #b42318;
+    font-size: 13px;
+}
+
+.login-footer {
+    margin: 22px 0 0;
+    color: #7a879d;
+    font-size: 12px;
+    line-height: 1.7;
+    text-align: center;
+}
+
+body:has(.login-page) #sidebar,
+body:has(.login-page) .topbar {
+    display: none;
+}
+
+body:has(.login-page) #content {
+    padding: 0;
+}
+
+@media (max-width: 480px) {
+    .login-card {
+        padding: 26px 20px;
+    }
+
+    .login-card h1 {
+        font-size: 22px;
+    }
+}
+
+
+.login-village-name {
+    margin: -4px 0 12px;
+    color: #356af5;
+    font-size: 21px;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.5;
+}

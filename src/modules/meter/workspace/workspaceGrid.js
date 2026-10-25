@@ -343,277 +343,60 @@ function renderActionButton(reading) {
 // =====================================
 
 export function renderWorkspaceGrid(state) {
-
-    const readings =
-        state.filteredReadings || [];
-
-
-    // =================================
-    // เดือนที่กำลังเปิดอยู่
-    // =================================
-
-    const selectedMonth =
-        state.monthFilter ||
-        "2026-10";
-
-
-    const rows =
-
-        readings.length
-
-            ? readings.map(
-
-                reading => `
-
-<tr
-
-    data-id="${reading.ReadingID ?? ""}"
-
-    data-meter-id="${reading.MeterID ?? ""}"
-
-    data-month="${
-        reading.ReadingMonth ??
-        selectedMonth
-    }"
-
-    class="${
-        isAlert(reading)
-            ? "row-alert"
-            : ""
-    }"
-
->
-
-    <!-- ============================== -->
-    <!-- บ้านเลขที่ -->
-    <!-- ============================== -->
-
-    <td>
-
-        ${escapeHtml(
-            reading.HouseNo || "-"
-        )}
-
-    </td>
-
-
-    <!-- ============================== -->
-    <!-- ผู้ใช้น้ำ -->
-    <!-- ============================== -->
-
-    <td>
-
-        <div class="customer-info">
-
-            <div class="customer-name">
-
-                ${escapeHtml(
-                    reading.CustomerName || "-"
-                )}
-
-            </div>
-
-
-            <div class="meter-no">
-
-                มิเตอร์ :
-
-                ${escapeHtml(
-                    reading.MeterID ?? "-"
-                )}
-
-            </div>
-
-        </div>
-
-    </td>
-
-
-    <!-- ============================== -->
-    <!-- เลขมิเตอร์ครั้งก่อน -->
-    <!-- ============================== -->
-
-    <td class="text-center">
-
-        ${renderPreviousReading(
-            reading
-        )}
-
-    </td>
-
-
-    <!-- ============================== -->
-    <!-- เลขมิเตอร์ครั้งปัจจุบัน -->
-    <!-- ============================== -->
-
-    <td>
-
-        ${renderCurrentReading(
-            reading,
-            selectedMonth
-        )}
-
-    </td>
-
-
-    <!-- ============================== -->
-    <!-- ปริมาณใช้น้ำ -->
-    <!-- ============================== -->
-
-    <td>
-
-        <span
-
-            class="usage-value"
-
-            id="usage-${
-                reading.ReadingID ??
-                reading.MeterID
-            }"
-
-        >
-
-            ${
-                reading.UsageUnit === null ||
-                reading.UsageUnit === undefined
-
-                    ? "-"
-
-                    : escapeHtml(
-                        String(
-                            reading.UsageUnit
-                        )
-                    )
-            }
-
-        </span>
-
-    </td>
-
-
-    <!-- ============================== -->
-    <!-- สถานะ -->
-    <!-- ============================== -->
-
-    <td>
-
-        ${renderStatusBadge(
-            reading.Status
-        )}
-
-    </td>
-
-
-    <!-- ============================== -->
-    <!-- จัดการ -->
-    <!-- ============================== -->
-
-    <td>
-
-        ${renderActionButton(
-            reading
-        )}
-
-    </td>
-
-</tr>
-
-`
-
-            ).join("")
-
-            : `
-
-<tr>
-
-    <td colspan="7">
-
-        ไม่พบข้อมูลผู้ใช้น้ำ
-
-    </td>
-
-</tr>
-
-`;
-
-
-    // =================================
-    // Return Table
-    // =================================
+    const readings = state.filteredReadings || [];
+    const selectedMonth = state.monthFilter || "2026-10";
+
+    const cards = readings.length
+        ? readings.map(reading => {
+            const readingId = reading.ReadingID ?? "";
+            const meterId = reading.MeterID ?? "";
+            const readingMonth = reading.ReadingMonth ?? selectedMonth;
+            const disabled = reading.Status === "Verified" ? "disabled" : "";
+            return `
+                <article class="meter-reading-card ${isAlert(reading) ? "row-alert" : ""}"
+                    data-id="${readingId}" data-meter-id="${meterId}" data-month="${escapeHtml(String(readingMonth))}"
+                    style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:18px;margin:0 0 14px;box-shadow:0 4px 14px rgba(15,23,42,.06);">
+                    <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;">
+                        <div>
+                            <div style="font-size:12px;color:#64748b;margin-bottom:4px;">รหัสผู้ใช้น้ำ</div>
+                            <div style="font-size:18px;font-weight:800;color:#0f172a;">${escapeHtml(reading.CustomerCode || "-")}</div>
+                            <div style="font-size:15px;font-weight:600;margin-top:5px;">${escapeHtml(reading.CustomerName || "-")}</div>
+                            <div style="font-size:13px;color:#64748b;margin-top:4px;">บ้านเลขที่ ${escapeHtml(reading.HouseNo || "-")} · มิเตอร์ ${escapeHtml(String(meterId || "-"))}</div>
+                        </div>
+                        <div>${renderStatusBadge(reading.Status)}</div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0;">
+                        <div style="background:#f8fafc;border-radius:12px;padding:12px;">
+                            <div style="font-size:12px;color:#64748b;margin-bottom:5px;">เลขครั้งก่อน</div>
+                            <div style="font-size:22px;font-weight:700;">${renderPreviousReading(reading)}</div>
+                        </div>
+                        <div style="background:#eff6ff;border-radius:12px;padding:12px;">
+                            <div style="font-size:12px;color:#1d4ed8;margin-bottom:5px;">เลขครั้งนี้</div>
+                            ${renderCurrentReading(reading, selectedMonth)}
+                        </div>
+                        <div style="background:#f8fafc;border-radius:12px;padding:12px;">
+                            <div style="font-size:12px;color:#64748b;margin-bottom:5px;">ปริมาณใช้น้ำ</div>
+                            <div class="usage-value" id="usage-${readingId || meterId}" style="font-size:22px;font-weight:700;">${reading.UsageUnit == null ? "-" : escapeHtml(String(reading.UsageUnit))}</div>
+                        </div>
+                    </div>
+                    ${reading.Remark ? `<div style="margin-bottom:12px;padding:10px 12px;background:#fffbeb;border-radius:10px;color:#92400e;font-size:13px;">📝 หมายเหตุ: ${escapeHtml(reading.Remark)}</div>` : ""}
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                        <label class="btn btn-outline meter-upload-label" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;">
+                            🖼️ อัปโหลดรูปจากอุปกรณ์
+                            <input type="file" class="meter-image-upload-input" accept="image/*" ${disabled}
+                                data-id="${readingId}" data-meter-id="${meterId}" data-month="${escapeHtml(String(readingMonth))}"
+                                style="display:none;">
+                        </label>
+                        ${renderActionButton(reading)}
+                    </div>
+                </article>
+            `;
+        }).join("")
+        : `<div style="padding:32px 16px;text-align:center;color:#64748b;background:#f8fafc;border-radius:14px;">ไม่พบข้อมูลผู้ใช้น้ำ</div>`;
 
     return `
-
-        <div class="card table-wrap">
-
-            <table class="data-table">
-
-                <thead>
-
-                    <tr>
-
-                        <th width="100">
-
-                            บ้านเลขที่
-
-                        </th>
-
-
-                        <th>
-
-                            ผู้ใช้น้ำ
-
-                        </th>
-
-
-                        <th width="180">
-
-                            เลขมิเตอร์ครั้งก่อน
-
-                        </th>
-
-
-                        <th width="300">
-
-                            เลขมิเตอร์ครั้งปัจจุบัน
-
-                        </th>
-
-
-                        <th width="120">
-
-                            ปริมาณใช้น้ำ
-
-                        </th>
-
-
-                        <th width="150">
-
-                            สถานะ
-
-                        </th>
-
-
-                        <th width="120">
-
-                            จัดการ
-
-                        </th>
-
-                    </tr>
-
-                </thead>
-
-
-                <tbody>
-
-                    ${rows}
-
-                </tbody>
-
-            </table>
-
+        <div class="meter-reading-card-list" style="display:flex;flex-direction:column;gap:2px;">
+            ${cards}
         </div>
-
     `;
-
 }

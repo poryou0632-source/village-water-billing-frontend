@@ -8,19 +8,19 @@
 
 import {
 
-    uploadMeterImage,
+    uploadMeterImage,
 
-    createMeterReadingDraft,
+    createMeterReadingDraft,
 
-    updateMeterReading
+    updateMeterReading
 
 } from "../../../api/meterApi.js";
 
 import {
 
-    openModal,
+    openModal,
 
-    closeModal
+    closeModal
 
 } from "../../../js/ui/modal.js";
 
@@ -42,197 +42,225 @@ let activeCameraStream = null;
 
 export function bindAIReadingEvents() {
 
-    document
+    document
 
-        .querySelectorAll(".ai-reading-btn")
+        .querySelectorAll(".ai-reading-btn")
 
-        .forEach(button => {
+        .forEach(button => {
 
-            button.addEventListener(
+            button.addEventListener(
 
-                "click",
+                "click",
 
-                () => {
+                () => {
 
-                    const readingId =
+                    const readingId =
 
-                        button.dataset.id || "";
+                        button.dataset.id || "";
 
-                    const meterId =
+                    const meterId =
 
-                        button.dataset.meterId || "";
+                        button.dataset.meterId || "";
 
-                    const readingMonth =
+                    const readingMonth =
 
-                        button.dataset.month ||
+                        button.dataset.month ||
 
-                        "2026-10";
+                        "2026-10";
 
-                    console.log(
+                    console.log(
 
-                        "================================"
+                        "================================"
 
-                    );
+                    );
 
-                    console.log(
+                    console.log(
 
-                        "📌 AI METER BUTTON CLICK"
+                        "📌 AI METER BUTTON CLICK"
 
-                    );
+                    );
 
-                    console.log(
+                    console.log(
 
-                        "ReadingID:",
+                        "ReadingID:",
 
-                        readingId
+                        readingId
 
-                    );
+                    );
 
-                    console.log(
+                    console.log(
 
-                        "MeterID:",
+                        "MeterID:",
 
-                        meterId
+                        meterId
 
-                    );
+                    );
 
-                    console.log(
+                    console.log(
 
-                        "ReadingMonth:",
+                        "ReadingMonth:",
 
-                        readingMonth
+                        readingMonth
 
-                    );
+                    );
 
-                    console.log(
+                    console.log(
 
-                        "================================"
+                        "================================"
 
-                    );
+                    );
 
-                    // =================================================
+                    // =================================================
 
-                    // Validate MeterID
+                    // Validate MeterID
 
-                    // =================================================
+                    // =================================================
 
-                    if (
+                    if (
 
-                        !meterId ||
+                        !meterId ||
 
-                        meterId === "undefined" ||
+                        meterId === "undefined" ||
 
-                        meterId === "null"
+                        meterId === "null"
 
-                    ) {
+                    ) {
 
-                        toast.error(
+                        toast.error(
 
-                            "ไม่พบ MeterID ของมิเตอร์นี้"
+                            "ไม่พบ MeterID ของมิเตอร์นี้"
 
-                        );
+                        );
 
-                        console.error(
+                        console.error(
 
-                            "❌ MeterID ไม่ถูกต้อง:",
+                            "❌ MeterID ไม่ถูกต้อง:",
 
-                            meterId
+                            meterId
 
-                        );
+                        );
 
-                        return;
+                        return;
 
-                    }
+                    }
 
-                    // =================================================
+                    // =================================================
 
-                    // ยังไม่มี ReadingID
+                    // ยังไม่มี ReadingID
 
-                    //
+                    //
 
-                    // ตุลาคม 2569:
+                    // ตุลาคม 2569:
 
-                    // ยังไม่มี meter_readings
+                    // ยังไม่มี meter_readings
 
-                    // จนกว่าจะเริ่มจดจริง
+                    // จนกว่าจะเริ่มจดจริง
 
-                    // =================================================
+                    // =================================================
 
-                    if (
+                    if (
 
-                        !readingId ||
+                        !readingId ||
 
-                        readingId === "undefined" ||
+                        readingId === "undefined" ||
 
-                        readingId === "null"
+                        readingId === "null"
 
-                    ) {
+                    ) {
 
-                        console.log(
+                        console.log(
 
-                            "🟡 ยังไม่มี ReadingID"
+                            "🟡 ยังไม่มี ReadingID"
 
-                        );
+                        );
 
-                        console.log(
+                        console.log(
 
-                            "➡️ MeterID:",
+                            "➡️ MeterID:",
 
-                            meterId
+                            meterId
 
-                        );
+                        );
 
-                        console.log(
+                        console.log(
 
-                            "➡️ ReadingMonth:",
+                            "➡️ ReadingMonth:",
 
-                            readingMonth
+                            readingMonth
 
-                        );
+                        );
 
-                        openCameraDialog(
+                        openCameraDialog(
 
-                            null,
+                            null,
 
-                            meterId,
+                            meterId,
 
-                            readingMonth
+                            readingMonth
 
-                        );
+                        );
 
-                        return;
+                        return;
 
-                    }
+                    }
 
-                    // =================================================
+                    // =================================================
 
-                    // มี ReadingID อยู่แล้ว
+                    // มี ReadingID อยู่แล้ว
 
-                    // =================================================
+                    // =================================================
 
-                    console.log(
+                    console.log(
 
-                        "🟢 มี ReadingID แล้ว:",
+                        "🟢 มี ReadingID แล้ว:",
 
-                        readingId
+                        readingId
 
-                    );
+                    );
 
-                    openCameraDialog(
+                    openCameraDialog(
 
-                        readingId,
+                        readingId,
 
-                        meterId,
+                        meterId,
 
-                        readingMonth
+                        readingMonth
 
-                    );
+                    );
 
-                }
+                }
 
-            );
+            );
 
-        });
+        });
+
+
+    // Upload an image from the device and reuse the same crop + OCR pipeline.
+    document.querySelectorAll(".meter-image-upload-input").forEach(input => {
+        if (input.dataset.uploadBound === "1") return;
+        input.dataset.uploadBound = "1";
+        input.addEventListener("change", async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            if (!file.type || !file.type.startsWith("image/")) {
+                toast.error("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+                input.value = "";
+                return;
+            }
+            const readingId = input.dataset.id || "";
+            const meterId = input.dataset.meterId || "";
+            const readingMonth = input.dataset.month || "2026-10";
+            if (!meterId) {
+                toast.error("ไม่พบ MeterID ของมิเตอร์นี้");
+                input.value = "";
+                return;
+            }
+            window.__activeMeterId = meterId;
+            window.__activeMeterReadingMonth = readingMonth;
+            openFreehandCropDialog(file, readingId, meterId, readingMonth);
+            input.value = "";
+        });
+    });
 
 }
 
@@ -244,265 +272,273 @@ export function bindAIReadingEvents() {
 
 function openCameraDialog(
 
-    readingId,
+    readingId,
 
-    meterId,
+    meterId,
 
-    readingMonth
+    readingMonth
 
 ) {
 
-    console.log(
+    console.log(
 
-        "================================"
+        "================================"
 
-    );
+    );
 
-    console.log(
+    console.log(
 
-        "📷 OPEN CAMERA DIALOG"
+        "📷 OPEN CAMERA DIALOG"
 
-    );
+    );
 
-    console.log(
+    console.log(
 
-        "ReadingID:",
+        "ReadingID:",
 
-        readingId
+        readingId
 
-    );
+    );
 
-    console.log(
+    console.log(
 
-        "MeterID:",
+        "MeterID:",
 
-        meterId
+        meterId
 
-    );
+    );
 
-    console.log(
+    console.log(
 
-        "ReadingMonth:",
+        "ReadingMonth:",
 
-        readingMonth
+        readingMonth
 
-    );
+    );
 
-    console.log(
+    console.log(
 
-        "================================"
+        "================================"
 
-    );
+    );
 
-    // =========================================================
+    // =========================================================
 
-    // Save current meter information
+    // Save current meter information
 
-    // =========================================================
+    // =========================================================
 
-    window.__activeMeterReadingId =
+    window.__activeMeterReadingId =
 
-        readingId || null;
+        readingId || null;
 
-    window.__activeMeterId =
+    window.__activeMeterId =
 
-        meterId;
+        meterId;
 
-    window.__activeMeterReadingMonth =
+    window.__activeMeterReadingMonth =
 
-        readingMonth;
+        readingMonth;
 
-    // =========================================================
+    // =========================================================
 
-    // Camera Modal
+    // Camera Modal
 
-    // =========================================================
+    // =========================================================
 
-    openModal({
+    openModal({
 
-        title:
+        title:
 
-            "📷 ถ่ายรูปมิเตอร์",
+            "📷 ถ่ายรูปมิเตอร์",
 
-        size:
+        size:
 
-            "lg",
+            "lg",
 
-        bodyHtml: `
+        bodyHtml: `
 
-            <div class="meter-camera">
+            <div class="meter-camera">
 
-                <div
+                <div
 
-                    class="meter-camera-frame"
+                    class="meter-camera-frame"
 
-                    id="meterCameraFrame"
+                    id="meterCameraFrame"
 
-                >
+                >
 
-                    <video
+                    <video
 
-                        id="meterCameraVideo"
+                        id="meterCameraVideo"
 
-                        autoplay
+                        autoplay
 
-                        playsinline
+                        playsinline
 
-                        muted
+                        muted
 
-                    ></video>
+                    ></video>
 
-                    <div
+                    <div
 
-                        class="meter-guide-frame"
+                        class="meter-guide-frame"
 
-                        id="meterGuideFrame"
+                        id="meterGuideFrame"
 
-                    >
+                    >
 
-                        <div
+                        <div
 
-                            class="guide-corner top-left"
+                            class="guide-corner top-left"
 
-                        ></div>
+                        ></div>
 
-                        <div
+                        <div
 
-                            class="guide-corner top-right"
+                            class="guide-corner top-right"
 
-                        ></div>
+                        ></div>
 
-                        <div
+                        <div
 
-                            class="guide-corner bottom-left"
+                            class="guide-corner bottom-left"
 
-                        ></div>
+                        ></div>
 
-                        <div
+                        <div
 
-                            class="guide-corner bottom-right"
+                            class="guide-corner bottom-right"
 
-                        ></div>
+                        ></div>
 
-                        <div
+                        <div
 
-                            class="meter-guide-text"
+                            class="meter-guide-text"
 
-                        >
+                        >
 
-                            วางเลขมิเตอร์ให้อยู่ในกรอบ
+                            วางเลขมิเตอร์ให้อยู่ในกรอบ
 
-                        </div>
+                        </div>
 
-                    </div>
+                    </div>
 
-                    <div
+                    <div
 
-                        id="meterCameraStatus"
+                        id="meterCameraStatus"
 
-                        class="meter-camera-status"
+                        class="meter-camera-status"
 
-                    >
+                    >
 
-                        กำลังเปิดกล้อง...
+                        กำลังเปิดกล้อง...
 
-                    </div>
+                    </div>
 
-                </div>
+                </div>
 
-                <div
+                <div
 
-                    style="
+                    style="
 
-                        text-align:center;
+                        text-align:center;
 
-                        margin-top:12px;
+                        margin-top:12px;
 
-                        color:#64748b;
+                        color:#64748b;
 
-                        font-size:14px;
+                        font-size:14px;
 
-                    "
+                    "
 
-                >
+                >
 
-                    จัดเลขมิเตอร์ให้อยู่ในกรอบ
+                    จัดเลขมิเตอร์ให้อยู่ในกรอบ
 
-                    แล้วกดปุ่มถ่ายภาพ
+                    แล้วกดปุ่มถ่ายภาพ
 
-                </div>
+                </div>
 
-                <div
+                <div
 
-                    style="
+                    style="
 
-                        display:flex;
+                        display:flex;
 
-                        justify-content:center;
+                        justify-content:center;
 
-                        gap:10px;
+                        gap:10px;
 
-                        margin-top:16px;
+                        margin-top:16px;
 
-                    "
+                    "
 
-                >
+                >
 
-                    <button
+                    <button
 
-                        type="button"
+                        type="button"
 
-                        id="captureMeterBtn"
+                        id="captureMeterBtn"
 
-                        class="btn btn-primary"
+                        class="btn btn-primary"
 
-                    >
+                    >
 
-                        📷 ถ่ายภาพ
+                        📷 ถ่ายภาพ
 
-                    </button>
+                    </button>
 
-                </div>
+                </div>
 
-                <canvas
+                <canvas
 
-                    id="meterCaptureCanvas"
+                    id="meterCaptureCanvas"
 
-                    style="display:none;"
+                    style="display:none;"
 
-                ></canvas>
+                ></canvas>
 
-            </div>
+            </div>
 
-        `,
+        `,
 
-        buttons: [
+        buttons: [
 
-            {
+            {
 
-                label:
+                label:
 
-                    "ยกเลิก",
+                    "ยกเลิก",
 
-                className:
+                className:
 
-                    "btn-outline",
+                    "btn-outline",
 
-                onClick() {
+                onClick() {
 
-                    stopCamera();
+                    stopCamera();
 
-                }
+                }
 
-            }
+            }
 
-        ]
+        ]
 
-    });
+    });
 
-    startCamera();
+    startCamera();
 
 }
+
+
+function bindManualCropSelection() {
+    // ขั้นตอนใหม่: ถ่ายภาพเต็มก่อน แล้วจึงวาดเส้นครอปในหน้าถัดไป
+    const status = document.querySelector("#meterCameraStatus");
+    if (status) status.textContent = "จัดมิเตอร์ให้อยู่ในภาพ แล้วกดถ่ายภาพก่อน";
+}
+
 
 // ============================================================
 
@@ -512,133 +548,134 @@ function openCameraDialog(
 
 async function startCamera() {
 
-    const video =
+    const video =
 
-        document.querySelector(
+        document.querySelector(
 
-            "#meterCameraVideo"
+            "#meterCameraVideo"
 
-        );
+        );
 
-    const status =
+    const status =
 
-        document.querySelector(
+        document.querySelector(
 
-            "#meterCameraStatus"
+            "#meterCameraStatus"
 
-        );
+        );
 
-    if (!video) {
+    if (!video) {
 
-        console.error(
+        console.error(
 
-            "❌ ไม่พบ video element"
+            "❌ ไม่พบ video element"
 
-        );
+        );
 
-        return;
+        return;
 
-    }
+    }
 
-    try {
+    try {
 
-        if (
+        if (
 
-            !navigator.mediaDevices ||
+            !navigator.mediaDevices ||
 
-            !navigator.mediaDevices.getUserMedia
+            !navigator.mediaDevices.getUserMedia
 
-        ) {
+        ) {
 
-            throw new Error(
+            throw new Error(
 
-                "เบราว์เซอร์ไม่รองรับการเปิดกล้อง"
+                "เบราว์เซอร์ไม่รองรับการเปิดกล้อง"
 
-            );
+            );
 
-        }
+        }
 
-        activeCameraStream =
+        activeCameraStream =
 
-            await navigator.mediaDevices.getUserMedia({
+            await navigator.mediaDevices.getUserMedia({
 
-                video: {
+                video: {
 
-                    facingMode: {
+                    facingMode: {
 
-                        ideal: "environment"
+                        ideal: "environment"
 
-                    },
+                    },
 
-                    width: {
+                    width: {
 
-                        ideal: 1280
+                        ideal: 1280
 
-                    },
+                    },
 
-                    height: {
+                    height: {
 
-                        ideal: 720
+                        ideal: 720
 
-                    }
+                    }
 
-                },
+                },
 
-                audio: false
+                audio: false
 
-            });
+            });
 
-        video.srcObject =
+        video.srcObject =
 
-            activeCameraStream;
+            activeCameraStream;
 
-        await video.play();
+        await video.play();
 
-        if (status) {
+        if (status) {
 
-            status.textContent =
+            status.textContent =
 
-                "พร้อมถ่ายภาพ";
+                "พร้อมถ่ายภาพ";
 
-            status.style.background =
+            status.style.background =
 
-                "rgba(22,163,74,0.85)";
+                "rgba(22,163,74,0.85)";
 
-        }
+        }
 
-        bindCaptureButton();
+        bindManualCropSelection();
+        bindCaptureButton();
 
-    }
+    }
 
-    catch (error) {
+    catch (error) {
 
-        console.error(
+        console.error(
 
-            "❌ Camera error:",
+            "❌ Camera error:",
 
-            error
+            error
 
-        );
+        );
 
-        if (status) {
+        if (status) {
 
-            status.textContent =
+            status.textContent =
 
-                "ไม่สามารถเปิดกล้องได้";
+                "ไม่สามารถเปิดกล้องได้";
 
-            status.style.background =
+            status.style.background =
 
-                "rgba(220,38,38,0.9)";
+                "rgba(220,38,38,0.9)";
 
-        }
+        }
 
-        toast.error(
+        toast.error(
 
-            "ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้อง"
+            "ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตการใช้กล้อง"
 
-        );
+        );
 
-    }
+    }
 
 }
 
@@ -650,33 +687,33 @@ async function startCamera() {
 
 function bindCaptureButton() {
 
-    const button =
+    const button =
 
-        document.querySelector(
+        document.querySelector(
 
-            "#captureMeterBtn"
+            "#captureMeterBtn"
 
-        );
+        );
 
-    if (!button) {
+    if (!button) {
 
-        console.error(
+        console.error(
 
-            "❌ ไม่พบปุ่ม captureMeterBtn"
+            "❌ ไม่พบปุ่ม captureMeterBtn"
 
-        );
+        );
 
-        return;
+        return;
 
-    }
+    }
 
-    button.addEventListener(
+    button.addEventListener(
 
-        "click",
+        "click",
 
-        captureMeterImage
+        captureMeterImage
 
-    );
+    );
 
 }
 
@@ -687,781 +724,367 @@ function bindCaptureButton() {
 // ============================================================
 
 async function captureMeterImage() {
-
-    const originalReadingId =
-
-        window.__activeMeterReadingId;
-
-    const meterId =
-
-        window.__activeMeterId;
-
-    const readingMonth =
-
-        window.__activeMeterReadingMonth;
-
-    console.log(
-
-        "================================"
-
-    );
-
-    console.log(
-
-        "📷 CAPTURE METER IMAGE"
-
-    );
-
-    console.log(
-
-        "ReadingID:",
-
-        originalReadingId
-
-    );
-
-    console.log(
-
-        "MeterID:",
-
-        meterId
-
-    );
-
-    console.log(
-
-        "ReadingMonth:",
-
-        readingMonth
-
-    );
-
-    console.log(
-
-        "================================"
-
-    );
-
-    // ========================================================
-
-    // Validate MeterID + Month
-
-    // ========================================================
-
-    if (
-
-        !meterId ||
-
-        !readingMonth
-
-    ) {
-
-        toast.error(
-
-            "ไม่พบข้อมูลมิเตอร์หรือเดือน"
-
-        );
-
-        return;
-
-    }
-
-    // ========================================================
-
-    // DOM
-
-    // ========================================================
-
-    const video =
-
-        document.querySelector(
-
-            "#meterCameraVideo"
-
-        );
-
-    const canvas =
-
-        document.querySelector(
-
-            "#meterCaptureCanvas"
-
-        );
-
-    const guide =
-
-        document.querySelector(
-
-            "#meterGuideFrame"
-
-        );
-
-    if (
-
-        !video ||
-
-        !canvas ||
-
-        !guide
-
-    ) {
-
-        toast.error(
-
-            "ไม่พบกล้องหรือกรอบถ่ายภาพ"
-
-        );
-
-        return;
-
-    }
-
-    if (
-
-        !video.videoWidth ||
-
-        !video.videoHeight
-
-    ) {
-
-        toast.error(
-
-            "กล้องยังไม่พร้อม"
-
-        );
-
-        return;
-
-    }
-
-    // ========================================================
-
-    // Calculate Crop Area
-
-    // ========================================================
-
-    const videoRect =
-
-        video.getBoundingClientRect();
-
-    const guideRect =
-
-        guide.getBoundingClientRect();
-
-    const scaleX =
-
-        video.videoWidth /
-
-        videoRect.width;
-
-    const scaleY =
-
-        video.videoHeight /
-
-        videoRect.height;
-
-    let cropX =
-
-        (
-
-            guideRect.left -
-
-            videoRect.left
-
-        ) * scaleX;
-
-    let cropY =
-
-        (
-
-            guideRect.top -
-
-            videoRect.top
-
-        ) * scaleY;
-
-    let cropWidth =
-
-        guideRect.width *
-
-        scaleX;
-
-    let cropHeight =
-
-        guideRect.height *
-
-        scaleY;
-
-    cropX =
-
-        Math.max(
-
-            0,
-
-            Math.min(
-
-                cropX,
-
-                video.videoWidth
-
-            )
-
-        );
-
-    cropY =
-
-        Math.max(
-
-            0,
-
-            Math.min(
-
-                cropY,
-
-                video.videoHeight
-
-            )
-
-        );
-
-    cropWidth =
-
-        Math.min(
-
-            cropWidth,
-
-            video.videoWidth - cropX
-
-        );
-
-    cropHeight =
-
-        Math.min(
-
-            cropHeight,
-
-            video.videoHeight - cropY
-
-        );
-
-    // ========================================================
-
-    // Canvas
-
-    // ========================================================
-
-    canvas.width =
-
-        Math.round(cropWidth);
-
-    canvas.height =
-
-        Math.round(cropHeight);
-
-    const ctx =
-
-        canvas.getContext("2d");
-
-    ctx.drawImage(
-
-        video,
-
-        cropX,
-
-        cropY,
-
-        cropWidth,
-
-        cropHeight,
-
-        0,
-
-        0,
-
-        canvas.width,
-
-        canvas.height
-
-    );
-
-    // ========================================================
-
-    // Create Image File
-
-    // ========================================================
-
-    canvas.toBlob(
-
-        async blob => {
-
-            if (!blob) {
-
-                toast.error(
-
-                    "ไม่สามารถสร้างรูปภาพได้"
-
-                );
-
-                return;
-
-            }
-
-            const file =
-
-                new File(
-
-                    [blob],
-
-                    `meter-${Date.now()}.jpg`,
-
-                    {
-
-                        type:
-
-                            "image/jpeg"
-
-                    }
-
-                );
-
-            console.log(
-
-                "================================"
-
-            );
-
-            console.log(
-
-                "📷 METER IMAGE CAPTURED"
-
-            );
-
-            console.log(
-
-                "Original ReadingID:",
-
-                originalReadingId
-
-            );
-
-            console.log(
-
-                "MeterID:",
-
-                meterId
-
-            );
-
-            console.log(
-
-                "ReadingMonth:",
-
-                readingMonth
-
-            );
-
-            console.log(
-
-                "File:",
-
-                file.name
-
-            );
-
-            console.log(
-
-                "File size:",
-
-                file.size
-
-            );
-
-            console.log(
-
-                "================================"
-
-            );
-
-            // ==================================================
-
-            // Stop Camera
-
-            // ==================================================
-
-            stopCamera();
-
-            closeModal();
-
-            // ==================================================
-
-            // ถ้ายังไม่มี ReadingID
-
-            // สร้าง Draft ก่อน
-
-            // ==================================================
-
-            let readingId =
-
-                originalReadingId;
-
-            if (
-
-                !readingId ||
-
-                readingId === "undefined" ||
-
-                readingId === "null"
-
-            ) {
-
-                console.log(
-
-                    "================================"
-
-                );
-
-                console.log(
-
-                    "🟡 NO READING ID"
-
-                );
-
-                console.log(
-
-                    "➡️ Creating draft reading..."
-
-                );
-
-                console.log(
-
-                    "MeterID:",
-
-                    meterId
-
-                );
-
-                console.log(
-
-                    "ReadingMonth:",
-
-                    readingMonth
-
-                );
-
-                console.log(
-
-                    "================================"
-
-                );
-
-                try {
-
-                    showLoadingDialog();
-
-                    const draftResponse =
-
-                        await createMeterReadingDraft({
-
-                            MeterID:
-
-                                Number(meterId),
-
-                            ReadingMonth:
-
-                                readingMonth
-
-                        });
-
-                    console.log(
-
-                        "================================"
-
-                    );
-
-                    console.log(
-
-                        "✅ DRAFT READING RESPONSE"
-
-                    );
-
-                    console.log(
-
-                        "Response:",
-
-                        draftResponse
-
-                    );
-
-                    console.log(
-
-                        "================================"
-
-                    );
-
-                    // ==================================================
-
-                    // รองรับ HTTP wrapper หลายรูปแบบ
-
-                    // ==================================================
-
-                    const draftData =
-
-                        draftResponse?.data ??
-
-                        draftResponse;
-
-                    const createdReading =
-
-                        draftData?.data ??
-
-                        draftData;
-
-                    if (
-
-                        !createdReading
-
-                    ) {
-
-                        throw new Error(
-
-                            draftData?.message ||
-
-                            "ไม่สามารถสร้าง Reading ได้"
-
-                        );
-
-                    }
-
-                    readingId =
-
-                        createdReading.ReadingID;
-
-                    if (!readingId) {
-
-                        throw new Error(
-
-                            "Backend ไม่ได้ส่ง ReadingID กลับมา"
-
-                        );
-
-                    }
-
-                    // ==================================================
-
-                    // เก็บ ReadingID ใหม่
-
-                    // ==================================================
-
-                    window.__activeMeterReadingId =
-
-                        readingId;
-
-                    console.log(
-
-                        "🟢 NEW READING ID:",
-
-                        readingId
-
-                    );
-
-                    closeModal();
-
-                    toast.success(
-
-                        `สร้างรายการจดมิเตอร์แล้ว (ReadingID: ${readingId})`
-
-                    );
-
-                }
-
-                catch (error) {
-
-                    closeModal();
-
-                    console.error(
-
-                        "❌ CREATE DRAFT READING ERROR:",
-
-                        error
-
-                    );
-
-                    toast.error(
-
-                        error?.message ||
-
-                        "ไม่สามารถสร้างรายการจดมิเตอร์ได้"
-
-                    );
-
-                    return;
-
-                }
-
-            }
-
-            // ==================================================
-
-            // ต้องมี ReadingID ก่อน OCR
-
-            // ==================================================
-
-            if (!readingId) {
-
-                toast.error(
-
-                    "ไม่พบ ReadingID หลังจากสร้างรายการ"
-
-                );
-
-                return;
-
-            }
-
-            console.log(
-
-                "================================"
-
-            );
-
-            console.log(
-
-                "🟢 READY FOR OCR"
-
-            );
-
-            console.log(
-
-                "ReadingID:",
-
-                readingId
-
-            );
-
-            console.log(
-
-                "MeterID:",
-
-                meterId
-
-            );
-
-            console.log(
-
-                "ReadingMonth:",
-
-                readingMonth
-
-            );
-
-            console.log(
-
-                "================================"
-
-            );
-
-            // ==================================================
-
-            // OCR
-
-            // ==================================================
-
-            showLoadingDialog();
-
-            try {
-
-                console.log(
-
-                    "📤 Sending OCR request..."
-
-                );
-
-                console.log(
-
-                    "ReadingID:",
-
-                    readingId
-
-                );
-
-                const response =
-
-                    await uploadMeterImage(
-
-                        file,
-
-                        readingId
-
-                    );
-
-                console.log(
-
-                    "================================"
-
-                );
-
-                console.log(
-
-                    "✅ OCR RESPONSE RECEIVED"
-
-                );
-
-                console.log(
-
-                    "Response:",
-
-                    response
-
-                );
-
-                console.log(
-
-                    "================================"
-
-                );
-
-                closeModal();
-
-                showResultDialog(
-
-                    readingId,
-
-                    response.data
-
-                );
-
-            }
-
-            catch (error) {
-
-                closeModal();
-
-                console.error(
-
-                    "❌ OCR ERROR:",
-
-                    error
-
-                );
-
-                toast.error(
-
-                    error?.message ||
-
-                    "AI อ่านภาพไม่สำเร็จ"
-
-                );
-
-            }
-
-        },
-
-        "image/jpeg",
-
-        0.95
-
-    );
-
+    const originalReadingId = window.__activeMeterReadingId;
+    const meterId = window.__activeMeterId;
+    const readingMonth = window.__activeMeterReadingMonth;
+    const video = document.querySelector("#meterCameraVideo");
+    const canvas = document.querySelector("#meterCaptureCanvas");
+    const guide = document.querySelector("#meterGuideFrame");
+
+    if (!meterId || !readingMonth) {
+        toast.error("ไม่พบข้อมูลมิเตอร์หรือเดือน");
+        return;
+    }
+    if (!video?.videoWidth || !video?.videoHeight || !canvas || !guide) {
+        toast.error("กล้องยังไม่พร้อม กรุณารอสักครู่แล้วลองใหม่");
+        return;
+    }
+
+    // ครอปจากตำแหน่งกรอบสีเขียวที่เห็นบนหน้าจอ ไปยังพิกัดภาพจริงจากกล้อง
+    const videoRect = video.getBoundingClientRect();
+    const guideRect = guide.getBoundingClientRect();
+    if (!videoRect.width || !videoRect.height) {
+        toast.error("ไม่สามารถคำนวณกรอบกล้องได้");
+        return;
+    }
+
+    const objectFit = window.getComputedStyle(video).objectFit || "cover";
+    const scale = objectFit === "contain"
+        ? Math.min(videoRect.width / video.videoWidth, videoRect.height / video.videoHeight)
+        : Math.max(videoRect.width / video.videoWidth, videoRect.height / video.videoHeight);
+
+    const renderedWidth = video.videoWidth * scale;
+    const renderedHeight = video.videoHeight * scale;
+    const offsetX = (videoRect.width - renderedWidth) / 2;
+    const offsetY = (videoRect.height - renderedHeight) / 2;
+
+    // ตำแหน่งกรอบเมื่อเทียบกับพื้นที่ video ที่แสดงบนหน้าจอ
+    const displayLeft = Math.max(0, guideRect.left - videoRect.left);
+    const displayTop = Math.max(0, guideRect.top - videoRect.top);
+    const displayRight = Math.min(videoRect.width, guideRect.right - videoRect.left);
+    const displayBottom = Math.min(videoRect.height, guideRect.bottom - videoRect.top);
+
+    let sx = (displayLeft - offsetX) / scale;
+    let sy = (displayTop - offsetY) / scale;
+    let sw = (displayRight - displayLeft) / scale;
+    let sh = (displayBottom - displayTop) / scale;
+
+    // ตัดพิกัดให้อยู่ภายในภาพต้นฉบับ
+    sx = Math.max(0, Math.floor(sx));
+    sy = Math.max(0, Math.floor(sy));
+    sw = Math.min(video.videoWidth - sx, Math.ceil(sw));
+    sh = Math.min(video.videoHeight - sy, Math.ceil(sh));
+
+    if (sw < 20 || sh < 20) {
+        toast.error("กรอบกล้องเล็กเกินไป กรุณาปรับกรอบแล้วถ่ายใหม่");
+        return;
+    }
+
+    canvas.width = Math.round(sw);
+    canvas.height = Math.round(sh);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+        toast.error("ไม่สามารถสร้างภาพจากกล้องได้");
+        return;
+    }
+
+    // บันทึกเฉพาะพื้นที่ในกรอบกล้อง ไม่บันทึกภาพรอบนอก
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(async blob => {
+        if (!blob) {
+            toast.error("ไม่สามารถสร้างรูปภาพได้");
+            return;
+        }
+
+        const file = new File([blob], `meter-${Date.now()}.jpg`, {
+            type: "image/jpeg"
+        });
+
+        stopCamera();
+        closeModal();
+        openFreehandCropDialog(file, originalReadingId, meterId, readingMonth);
+    }, "image/jpeg", 0.95);
+}
+
+// ============================================================
+// RECTANGLE CROP AFTER CAPTURE
+// ============================================================
+
+function openFreehandCropDialog(originalFile, originalReadingId, meterId, readingMonth) {
+    const objectUrl = URL.createObjectURL(originalFile);
+
+    openModal({
+        title: "✂️ ครอปกรอบตัวเลขมิเตอร์",
+        size: "lg",
+        bodyHtml: `
+            <div style="padding:8px;">
+                <p style="margin:0 0 10px;color:#475569;font-size:14px;line-height:1.6;">
+                    ภาพนี้ถูกตัดให้เหลือเฉพาะพื้นที่ในกรอบกล้องแล้ว หากต้องการให้แน่นขึ้น
+                    ให้ลากกรอบสี่เหลี่ยมครอบตัวเลขทั้ง 4 หลักอีกครั้ง
+                </p>
+                <div id="rectangleCropViewport"
+                     style="position:relative;width:100%;max-height:62vh;overflow:hidden;background:#0f172a;border-radius:10px;touch-action:none;">
+                    <img id="rectangleCropImage" src="${objectUrl}"
+                         alt="ภาพมิเตอร์ที่ถ่ายแล้ว"
+                         style="display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;user-select:none;-webkit-user-drag:none;">
+                    <canvas id="rectangleCropCanvas"
+                            style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;"></canvas>
+                </div>
+                <div id="rectangleCropStatus" style="margin-top:8px;font-size:13px;color:#64748b;">
+                    ยังไม่ได้เลือกพื้นที่
+                </div>
+                <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+                    <button type="button" id="rectangleCropUndoBtn" class="btn btn-outline" style="min-height:46px;padding:12px 20px;border-radius:10px;font-weight:700;">↩ ล้างกรอบที่เลือก</button>
+                </div>
+            </div>
+        `,
+        buttons: [
+            {
+                label: "ถ่ายใหม่",
+                className: "btn-outline",
+                onClick() {
+                    URL.revokeObjectURL(objectUrl);
+                    setTimeout(() => openCameraDialog(
+                        originalReadingId, meterId, readingMonth
+                    ), 100);
+                }
+            },
+            {
+                label: "ครอปและอ่าน OCR",
+                className: "btn-primary",
+                async onClick() {
+                    const cropCanvas = document.querySelector("#rectangleCropCanvas");
+                    const image = document.querySelector("#rectangleCropImage");
+                    const start = cropCanvas?._cropStart;
+                    const end = cropCanvas?._cropEnd;
+                    if (!image?.naturalWidth || !start || !end ||
+                        Math.abs(end.x - start.x) < 10 || Math.abs(end.y - start.y) < 10) {
+                        toast.error("กรุณาลากสร้างกรอบครอบตัวเลขทั้ง 4 หลักก่อน");
+                        return;
+                    }
+
+                    // พิกัดเส้นวาดอ้างอิงกับ canvas ที่วางทับภาพ
+                    // ใช้อัตราส่วนจากขนาด canvas ที่แสดงจริงไปยังภาพต้นฉบับ
+                    // เพื่อรองรับจอมือถือและภาพที่ถูกย่อบนหน้าจอ
+                    const canvasRect = cropCanvas.getBoundingClientRect();
+                    const scaleX = image.naturalWidth / canvasRect.width;
+                    const scaleY = image.naturalHeight / canvasRect.height;
+                    const x1 = Math.min(start.x, end.x) * scaleX;
+                    const y1 = Math.min(start.y, end.y) * scaleY;
+                    const x2 = Math.max(start.x, end.x) * scaleX;
+                    const y2 = Math.max(start.y, end.y) * scaleY;
+
+                    // เผื่อขอบรอบกรอบมากขึ้น เพราะผู้ใช้อาจลากชิดขอบตัวเลข
+                    // เผื่อด้านซ้าย/ขวา 12% และด้านบน/ล่าง 18%
+                    // มีค่าขั้นต่ำเพื่อไม่ให้ตัวเลขหลักแรก/หลักสุดท้ายถูกตัด
+                    const paddingX = Math.max(14, Math.round((x2 - x1) * 0.12));
+                    const paddingY = Math.max(14, Math.round((y2 - y1) * 0.18));
+                    const minX = Math.max(0, Math.floor(x1 - paddingX));
+                    const minY = Math.max(0, Math.floor(y1 - paddingY));
+                    const maxX = Math.min(image.naturalWidth, Math.ceil(x2 + paddingX));
+                    const maxY = Math.min(image.naturalHeight, Math.ceil(y2 + paddingY));
+                    const cropWidth = maxX - minX;
+                    const cropHeight = maxY - minY;
+
+                    if (cropWidth < 20 || cropHeight < 20) {
+                        toast.error("พื้นที่ครอปเล็กเกินไป กรุณาวาดใหม่");
+                        return;
+                    }
+
+                    const output = document.createElement("canvas");
+
+                    // ขยายภาพที่ส่ง OCR เพื่อช่วยให้ตัวเลขเล็กอ่านง่ายขึ้น
+                    const upscale = Math.min(3, Math.max(1, 900 / cropWidth));
+                    output.width = Math.round(cropWidth * upscale);
+                    output.height = Math.round(cropHeight * upscale);
+                    const outCtx = output.getContext("2d");
+
+                    // คงภาพทั้งสี่เหลี่ยมภายในขอบเขตเส้นไว้ ไม่ทำ mask สีขาว
+                    // เพื่อไม่ให้ส่วนของเลขที่อยู่ใกล้เส้นถูกลบออก
+                    outCtx.imageSmoothingEnabled = true;
+                    outCtx.imageSmoothingQuality = "high";
+                    outCtx.drawImage(
+                        image,
+                        minX, minY, cropWidth, cropHeight,
+                        0, 0, output.width, output.height
+                    );
+
+                    output.toBlob(async croppedBlob => {
+                        if (!croppedBlob) {
+                            toast.error("ไม่สามารถครอปภาพได้");
+                            return;
+                        }
+                        const croppedFile = new File(
+                            [croppedBlob],
+                            `meter-cropped-${Date.now()}.jpg`,
+                            { type: "image/jpeg" }
+                        );
+                        URL.revokeObjectURL(objectUrl);
+                        closeModal();
+                        await processCapturedMeterFile(
+                            croppedFile, originalReadingId, meterId, readingMonth
+                        );
+                    }, "image/jpeg", 0.95);
+                }
+            }
+        ]
+    });
+
+    const image = document.querySelector("#rectangleCropImage");
+    const canvas = document.querySelector("#rectangleCropCanvas");
+    const status = document.querySelector("#rectangleCropStatus");
+    const undoButton = document.querySelector("#rectangleCropUndoBtn");
+
+    if (!image || !canvas) return;
+
+    const setupCanvas = () => {
+        const rect = image.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        canvas.style.width = `${rect.width}px`;
+        canvas.style.height = `${rect.height}px`;
+        canvas._dpr = dpr;
+        canvas._cropStart = null;
+        canvas._cropEnd = null;
+        canvas._drawing = false;
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#22c55e";
+        ctx.fillStyle = "rgba(34,197,94,0.15)";
+        ctx.lineWidth = 3;
+        if (status) status.textContent = "ลากจากมุมหนึ่งไปอีกมุมเพื่อครอบเลขทั้ง 4 หลัก";
+    };
+
+    const redraw = () => {
+        const ctx = canvas.getContext("2d");
+        const dpr = canvas._dpr || 1;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+        const start = canvas._cropStart;
+        const end = canvas._cropEnd;
+        if (!start || !end) return;
+        const x = Math.min(start.x, end.x);
+        const y = Math.min(start.y, end.y);
+        const width = Math.abs(end.x - start.x);
+        const height = Math.abs(end.y - start.y);
+        ctx.fillStyle = "rgba(34,197,94,0.15)";
+        ctx.strokeStyle = "#22c55e";
+        ctx.lineWidth = 3;
+        ctx.fillRect(x, y, width, height);
+        ctx.strokeRect(x, y, width, height);
+    };
+
+    const getPoint = event => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: Math.max(0, Math.min(event.clientX - rect.left, rect.width)),
+            y: Math.max(0, Math.min(event.clientY - rect.top, rect.height))
+        };
+    };
+
+    image.addEventListener("load", setupCanvas, { once: true });
+    if (image.complete) setupCanvas();
+
+    canvas.onpointerdown = event => {
+        event.preventDefault();
+        canvas.setPointerCapture(event.pointerId);
+        canvas._drawing = true;
+        canvas._cropStart = getPoint(event);
+        canvas._cropEnd = canvas._cropStart;
+        redraw();
+    };
+    canvas.onpointermove = event => {
+        if (!canvas._drawing) return;
+        event.preventDefault();
+        canvas._cropEnd = getPoint(event);
+        redraw();
+    };
+    const finishDrawing = () => {
+        if (!canvas._drawing) return;
+        canvas._drawing = false;
+        redraw();
+        const start = canvas._cropStart;
+        const end = canvas._cropEnd;
+        const valid = start && end &&
+            Math.abs(end.x - start.x) >= 10 && Math.abs(end.y - start.y) >= 10;
+        if (status) {
+            status.textContent = valid
+                ? "เลือกกรอบแล้ว — ตรวจว่าครอบเลขทั้ง 4 หลักครบ จากนั้นกด ‘ครอปและอ่าน OCR’"
+                : "กรอบเล็กเกินไป กรุณาลากครอบตัวเลขใหม่";
+        }
+    };
+    canvas.onpointerup = finishDrawing;
+    canvas.onpointercancel = finishDrawing;
+
+    undoButton?.addEventListener("click", () => {
+        canvas._cropStart = null;
+        canvas._cropEnd = null;
+        canvas._drawing = false;
+        redraw();
+        if (status) status.textContent = "ล้างกรอบแล้ว ลากสร้างกรอบใหม่ได้";
+    });
+    resetButton?.addEventListener("click", () => {
+        canvas._cropStart = null;
+        canvas._cropEnd = null;
+        canvas._drawing = false;
+        redraw();
+        if (status) status.textContent = "ลากสร้างกรอบสี่เหลี่ยมครอบตัวเลขใหม่";
+    });
+}
+
+
+// ============================================================
+// PROCESS CROPPED IMAGE THROUGH EXISTING READING WORKFLOW
+// ============================================================
+
+async function processCapturedMeterFile(file, originalReadingId, meterId, readingMonth) {
+    console.log("📷 Cropped meter image ready:", file.name, file.size);
+
+    let readingId = originalReadingId;
+    if (!readingId || readingId === "undefined" || readingId === "null") {
+        try {
+            showLoadingDialog();
+            const draftResponse = await createMeterReadingDraft({
+                MeterID: Number(meterId),
+                ReadingMonth: readingMonth
+            });
+            const draftData = draftResponse?.data ?? draftResponse;
+            const createdReading = draftData?.data ?? draftData;
+            readingId = createdReading?.ReadingID;
+            if (!readingId) {
+                throw new Error(draftData?.message || "Backend ไม่ได้ส่ง ReadingID กลับมา");
+            }
+            window.__activeMeterReadingId = readingId;
+            closeModal();
+            toast.success(`สร้างรายการจดมิเตอร์แล้ว (ReadingID: ${readingId})`);
+        } catch (error) {
+            closeModal();
+            console.error("❌ CREATE DRAFT READING ERROR:", error);
+            toast.error(error?.message || "ไม่สามารถสร้างรายการจดมิเตอร์ได้");
+            return;
+        }
+    }
+
+    if (!readingId) {
+        toast.error("ไม่พบ ReadingID หลังจากสร้างรายการ");
+        return;
+    }
+
+    showLoadingDialog();
+    try {
+        const response = await uploadMeterImage(file, readingId);
+        closeModal();
+        showResultDialog(readingId, response.data);
+    } catch (error) {
+        closeModal();
+        console.error("❌ OCR ERROR:", error);
+        toast.error(error?.message || "AI อ่านภาพไม่สำเร็จ");
+    }
 }
 
 // ============================================================
@@ -1472,31 +1095,31 @@ async function captureMeterImage() {
 
 function stopCamera() {
 
-    if (!activeCameraStream) {
+    if (!activeCameraStream) {
 
-        return;
+        return;
 
-    }
+    }
 
-    activeCameraStream
+    activeCameraStream
 
-        .getTracks()
+        .getTracks()
 
-        .forEach(track => {
+        .forEach(track => {
 
-            track.stop();
+            track.stop();
 
-        });
+        });
 
-    activeCameraStream =
+    activeCameraStream =
 
-        null;
+        null;
 
-    console.log(
+    console.log(
 
-        "📷 Camera stopped"
+        "📷 Camera stopped"
 
-    );
+    );
 
 }
 
@@ -1508,55 +1131,55 @@ function stopCamera() {
 
 function showLoadingDialog() {
 
-    openModal({
+    openModal({
 
-        title:
+        title:
 
-            "AI กำลังอ่านเลขมิเตอร์",
+            "AI กำลังอ่านเลขมิเตอร์",
 
-        size:
+        size:
 
-            "sm",
+            "sm",
 
-        bodyHtml: `
+        bodyHtml: `
 
-            <div
+            <div
 
-                style="
+                style="
 
-                    text-align:center;
+                    text-align:center;
 
-                    padding:20px;
+                    padding:20px;
 
-                "
+                "
 
-            >
+            >
 
-                <div class="spinner"></div>
+                <div class="spinner"></div>
 
-                <p
+                <p
 
-                    style="
+                    style="
 
-                        margin-top:15px;
+                        margin-top:15px;
 
-                    "
+                    "
 
-                >
+                >
 
-                    AI กำลังดำเนินการ
+                    AI กำลังดำเนินการ
 
-                    <br>
+                    <br>
 
-                    กรุณารอสักครู่...
+                    กรุณารอสักครู่...
 
-                </p>
+                </p>
 
-            </div>
+            </div>
 
-        `
+        `
 
-    });
+    });
 
 }
 
@@ -1882,12 +1505,15 @@ function showResultDialog(
                     />
                 </div>
 
-                <div style="
-                    margin-top:10px;
-                    font-size:12px;
-                    color:#64748b;
-                ">
-                    กด “ยืนยัน” เพื่อบันทึกค่าลงระบบ
+                <div style="margin-top:14px;text-align:left;">
+                    <label for="aiMeterRemark" style="display:block;font-size:14px;font-weight:600;color:#334155;margin-bottom:6px;">
+                        หมายเหตุ (ถ้ามี)
+                    </label>
+                    <textarea id="aiMeterRemark" rows="3" maxlength="1000" placeholder="เช่น หน้าปัดมีรอยขีดข่วน / มีไอน้ำบังตัวเลข / ตัวเลขอ่านยาก"
+                        style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;resize:vertical;"></textarea>
+                </div>
+                <div style="margin-top:10px;font-size:12px;color:#64748b;">
+                    กด “ยืนยัน” เพื่อบันทึกค่ามิเตอร์และหมายเหตุลงระบบ
                 </div>
             </div>
         `,
@@ -1924,10 +1550,12 @@ function showResultDialog(
                         return;
                     }
 
+                    const remark = document.querySelector("#aiMeterRemark")?.value?.trim() || "";
                     await applyReading(
                         readingId,
                         Number(value),
-                        result.attemptId
+                        result.attemptId,
+                        remark
                     );
                 }
             }
@@ -1989,6 +1617,9 @@ function showManualMeterEntryDialog(readingId) {
                         text-align:center;
                     "
                 />
+                <label for="manualMeterRemark" style="display:block;margin:14px 0 6px;font-size:14px;font-weight:600;color:#334155;">หมายเหตุ (ถ้ามี)</label>
+                <textarea id="manualMeterRemark" rows="3" maxlength="1000" placeholder="เช่น หน้าปัดมีรอยขีดข่วน หรือมีไอน้ำบังตัวเลข"
+                    style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;resize:vertical;"></textarea>
             </div>
         `,
 
@@ -2016,10 +1647,12 @@ function showManualMeterEntryDialog(readingId) {
                         return;
                     }
 
+                    const remark = document.querySelector("#manualMeterRemark")?.value?.trim() || "";
                     await applyReading(
                         readingId,
                         Number(value),
-                        null
+                        null,
+                        remark
                     );
                 }
             }
@@ -2034,494 +1667,491 @@ function showManualMeterEntryDialog(readingId) {
 
 
 async function applyReading(
-
-    readingId,
-
-    value,
-
-    attemptId = null
-
+    readingId,
+    value,
+    attemptId = null,
+    remark = ""
 ) {
 
 
 
-    console.log(
+    console.log(
 
-        "================================"
+        "================================"
 
-    );
+    );
 
 
 
-    console.log(
+    console.log(
 
-        "📝 APPLY AI READING"
+        "📝 APPLY AI READING"
 
-    );
+    );
 
 
 
-    console.log(
+    console.log(
 
-        "ReadingID:",
+        "ReadingID:",
 
-        readingId
+        readingId
 
-    );
+    );
 
 
 
-    console.log(
+    console.log(
 
-        "Value:",
+        "Value:",
 
-        value
+        value
 
-    );
+    );
 
 
 
-    console.log(
+    console.log(
 
-        "AttemptID:",
+        "AttemptID:",
 
-        attemptId
+        attemptId
 
-    );
+    );
 
 
 
-    console.log(
+    console.log(
 
-        "================================"
+        "================================"
 
-    );
+    );
 
 
 
 
 
-    // ==========================================================
+    // ==========================================================
 
-    // Validate ReadingID
+    // Validate ReadingID
 
-    // ==========================================================
+    // ==========================================================
 
 
 
-    if (
+    if (
 
-        readingId === undefined ||
+        readingId === undefined ||
 
-        readingId === null ||
+        readingId === null ||
 
-        readingId === ""
+        readingId === ""
 
-    ) {
+    ) {
 
 
 
-        toast.error(
+        toast.error(
 
-            "ไม่พบ ReadingID"
+            "ไม่พบ ReadingID"
 
-        );
+        );
 
 
 
-        return;
+        return;
 
-    }
+    }
 
 
 
 
 
-    // ==========================================================
+    // ==========================================================
 
-    // Validate Value
+    // Validate Value
 
-    // ==========================================================
+    // ==========================================================
 
 
 
-    const numericValue =
+    const numericValue =
 
-        Number(value);
+        Number(value);
 
 
 
 
 
-    if (
+    if (
 
-        !Number.isFinite(numericValue) ||
+        !Number.isFinite(numericValue) ||
 
-        numericValue < 0 ||
+        numericValue < 0 ||
 
-        !Number.isInteger(numericValue)
+        !Number.isInteger(numericValue)
 
-    ) {
+    ) {
 
 
 
-        toast.error(
+        toast.error(
 
-            "ค่ามิเตอร์ไม่ถูกต้อง"
+            "ค่ามิเตอร์ไม่ถูกต้อง"
 
-        );
+        );
 
 
 
-        return;
+        return;
 
-    }
+    }
 
 
 
 
 
-    // ==========================================================
+    // ==========================================================
 
-    // Validate AttemptID
+    // Validate AttemptID
 
-    // ==========================================================
+    // ==========================================================
 
 
 
-    if (
+    if (
 
-        attemptId !== null &&
+        attemptId !== null &&
 
-        attemptId !== undefined &&
+        attemptId !== undefined &&
 
-        (
+        (
 
-            !Number.isInteger(
+            !Number.isInteger(
 
-                Number(attemptId)
+                Number(attemptId)
 
-            ) ||
+            ) ||
 
-            Number(attemptId) <= 0
+            Number(attemptId) <= 0
 
-        )
+        )
 
-    ) {
+    ) {
 
 
 
-        console.warn(
+        console.warn(
 
-            "⚠️ AttemptID ไม่ถูกต้อง:",
+            "⚠️ AttemptID ไม่ถูกต้อง:",
 
-            attemptId
+            attemptId
 
-        );
+        );
 
 
 
-        attemptId = null;
+        attemptId = null;
 
-    }
+    }
 
 
 
 
 
-    // ==========================================================
+    // ==========================================================
 
-    // STEP 1
+    // STEP 1
 
-    // บันทึก CurrentReading + AttemptID ลง Backend / TiDB
+    // บันทึก CurrentReading + AttemptID ลง Backend / TiDB
 
-    // ==========================================================
+    // ==========================================================
 
 
 
-    try {
+    try {
 
 
 
-        console.log(
+        console.log(
 
-            "💾 กำลังบันทึก CurrentReading ลงระบบ..."
+            "💾 กำลังบันทึก CurrentReading ลงระบบ..."
 
-        );
+        );
 
 
 
-        console.log(
+        console.log(
 
-            "💾 AttemptID ที่ยืนยัน:",
+            "💾 AttemptID ที่ยืนยัน:",
 
-            attemptId
+            attemptId
 
-        );
+        );
 
 
 
 
 
-        const updateResponse =
+        const updateResponse =
 
-            await updateMeterReading(
+            await updateMeterReading(
 
 
 
-                readingId,
+                readingId,
 
 
 
-                {
+                {
 
 
 
-                    CurrentReading:
+                    CurrentReading:
 
-                        numericValue,
+                        numericValue,
 
 
 
-                    Status:
+                    Status:
 
-                        "Verified",
+                        "Verified",
 
 
 
-                    AttemptID:
+                    AttemptID:
 
-                        attemptId !== null
+                        attemptId !== null
 
-                            ? Number(attemptId)
+                            ? Number(attemptId)
 
-                            : null
+                            : null,
 
+                    Remark: remark
 
+                }
 
-                }
 
 
+            );
 
-            );
 
 
 
 
+        console.log(
 
-        console.log(
+            "================================"
 
-            "================================"
+        );
 
-        );
 
 
+        console.log(
 
-        console.log(
+            "✅ METER READING UPDATED"
 
-            "✅ METER READING UPDATED"
+        );
 
-        );
 
 
+        console.log(
 
-        console.log(
+            "Response:",
 
-            "Response:",
+            updateResponse
 
-            updateResponse
+        );
 
-        );
 
 
+        console.log(
 
-        console.log(
+            "================================"
 
-            "================================"
+        );
 
-        );
 
 
 
 
+        // ======================================================
 
-        // ======================================================
+        // STEP 2
 
-        // STEP 2
+        // อัปเดตค่าบนหน้าเว็บหลังจาก Backend สำเร็จเท่านั้น
 
-        // อัปเดตค่าบนหน้าเว็บหลังจาก Backend สำเร็จเท่านั้น
+        // ======================================================
 
-        // ======================================================
 
 
+        const input =
 
-        const input =
+            document.querySelector(
 
-            document.querySelector(
+                `.current-reading[data-id="${readingId}"]`
 
-                `.current-reading[data-id="${readingId}"]`
+            );
 
-            );
 
 
 
 
+        if (!input) {
 
-        if (!input) {
 
 
+            console.warn(
 
-            console.warn(
+                "⚠️ ไม่พบ Current Reading Input ในหน้าเว็บ:",
 
-                "⚠️ ไม่พบ Current Reading Input ในหน้าเว็บ:",
+                readingId
 
-                readingId
+            );
 
-            );
 
 
+        }
 
-        }
 
 
+        else {
 
-        else {
 
 
+            input.value =
 
-            input.value =
+                numericValue;
 
-                numericValue;
 
 
 
 
+            input.dispatchEvent(
 
-            input.dispatchEvent(
 
 
+                new Event(
 
-                new Event(
+                    "input",
 
-                    "input",
+                    {
 
-                    {
+                        bubbles: true
 
-                        bubbles: true
+                    }
 
-                    }
+                )
 
-                )
 
 
+            );
 
-            );
 
 
+        }
 
-        }
 
 
 
 
+        // ======================================================
 
-        // ======================================================
+        // STEP 3
 
-        // STEP 3
+        // แจ้งผู้ใช้
 
-        // แจ้งผู้ใช้
+        // ======================================================
 
-        // ======================================================
 
 
+        toast.success(
 
-        toast.success(
+            `บันทึกเลขมิเตอร์ ${numericValue} เรียบร้อยแล้ว`
 
-            `บันทึกเลขมิเตอร์ ${numericValue} เรียบร้อยแล้ว`
+        );
 
-        );
 
 
 
 
+        // ======================================================
 
-        // ======================================================
+        // STEP 4
 
-        // STEP 4
+        // ปิด Result Modal
 
-        // ปิด Result Modal
+        // ======================================================
 
-        // ======================================================
 
 
+        closeModal();
 
-        closeModal();
 
 
 
 
+        console.log(
 
-        console.log(
+            "🟢 บันทึกเลขมิเตอร์สำเร็จ"
 
-            "🟢 บันทึกเลขมิเตอร์สำเร็จ"
+        );
 
-        );
 
 
 
 
+        console.log(
 
-        console.log(
+            "🟢 Attempt ที่เลือก:",
 
-            "🟢 Attempt ที่เลือก:",
+            attemptId
 
-            attemptId
+        );
 
-        );
 
 
+    }
 
-    }
 
 
 
 
+    catch (error) {
 
-    catch (error) {
 
 
+        console.error(
 
-        console.error(
+            "❌ UPDATE METER READING ERROR:",
 
-            "❌ UPDATE METER READING ERROR:",
+            error
 
-            error
+        );
 
-        );
 
 
 
 
+        // สำคัญ:
 
-        // สำคัญ:
+        // ถ้า Backend บันทึกไม่สำเร็จ
 
-        // ถ้า Backend บันทึกไม่สำเร็จ
+        // ห้ามหลอกผู้ใช้ว่าแก้ไขสำเร็จ
 
-        // ห้ามหลอกผู้ใช้ว่าแก้ไขสำเร็จ
 
 
+        toast.error(
 
-        toast.error(
+            error?.message ||
 
-            error?.message ||
+            "ไม่สามารถบันทึกเลขมิเตอร์ได้"
 
-            "ไม่สามารถบันทึกเลขมิเตอร์ได้"
+        );
 
-        );
 
 
-
-    }
+    }
 
 
 

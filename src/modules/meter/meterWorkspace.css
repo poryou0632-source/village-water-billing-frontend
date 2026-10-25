@@ -315,3 +315,310 @@ flex-wrap:wrap;
     color: #b91c1c;
 
 }
+
+/* จำกัดขนาดการ์ดให้อยู่ในหน้าจอ */
+.meter-card,
+.meter-card * {
+    box-sizing: border-box;
+}
+
+.meter-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+/* ช่องเลขมิเตอร์และปุ่มอ่านภาพ */
+.meter-card .reading-input-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.meter-card .current-reading {
+    flex: 1 1 120px;
+    width: 100%;
+    min-width: 0;
+}
+
+.meter-card .ai-reading-btn {
+    flex: 1 1 140px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* ปุ่มด้านล่างการ์ด */
+.meter-card .meter-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+}
+
+.meter-card .meter-card-actions button {
+    min-height: 44px;
+    max-width: 100%;
+}
+
+@media (max-width: 480px) {
+    .meter-card .reading-input-group {
+        flex-direction: column;
+    }
+
+    .meter-card .ai-reading-btn,
+    .meter-card .current-reading {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+}
+
+
+/* =========================================
+   Meter Workspace - Responsive Card Fix
+   ========================================= */
+
+.meter-reading-card,
+.meter-reading-card * {
+    box-sizing: border-box;
+}
+
+.meter-reading-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    padding: 16px !important;
+    border-radius: 18px !important;
+}
+
+.meter-reading-card > div {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* ข้อมูลผู้ใช้น้ำและสถานะ */
+.meter-reading-card > div:first-child {
+    align-items: flex-start;
+    overflow-wrap: anywhere;
+}
+
+.meter-reading-card > div:first-child > div:first-child {
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+/* ช่องเลขครั้งก่อน / เลขครั้งนี้ / ปริมาณใช้น้ำ
+   override grid ที่กำหนด inline ใน JavaScript */
+.meter-reading-card > div:nth-child(2) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    margin: 16px 0 !important;
+}
+
+.meter-reading-card > div:nth-child(2) > div {
+    min-width: 0;
+    max-width: 100%;
+    padding: 12px !important;
+    border-radius: 14px !important;
+}
+
+/* กลุ่มช่องกรอกเลขและปุ่มอ่านภาพ */
+.meter-reading-card .reading-input-group {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.meter-reading-card .current-reading {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 46px;
+    padding: 10px;
+    font-size: 17px;
+}
+
+.meter-reading-card .ai-reading-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 10px 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.4;
+}
+
+/* ปุ่มอัปโหลดและแก้ไข */
+.meter-reading-card > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+}
+
+.meter-reading-card .meter-upload-label,
+.meter-reading-card .meter-card-actions button,
+.meter-reading-card .edit-reading,
+.meter-reading-card .save-reading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 150px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 46px;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* มือถือจอเล็ก */
+@media (max-width: 480px) {
+    .meter-reading-card {
+        padding: 14px !important;
+        margin-bottom: 12px !important;
+    }
+
+    .meter-reading-card > div:nth-child(2) {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .meter-reading-card .meter-upload-label,
+    .meter-reading-card .edit-reading,
+    .meter-reading-card .save-reading {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+
+    .meter-reading-card .status-badge {
+        white-space: normal;
+        text-align: center;
+    }
+}
+
+
+/* ==========================
+   Meter Reading Cards
+========================== */
+
+.meter-reading-card,
+.meter-reading-card * {
+    box-sizing: border-box;
+}
+
+.meter-reading-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    padding: clamp(12px, 3vw, 20px) !important;
+    border-radius: 16px;
+}
+
+.meter-reading-card > div {
+    min-width: 0;
+}
+
+.meter-reading-card button,
+.meter-reading-card label {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* Reading values: prevent grid columns from overflowing */
+.meter-reading-card > div[style*="grid-template-columns"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.meter-reading-card .reading-input-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.meter-reading-card .current-reading {
+    flex: 1 1 100px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 10px 6px;
+}
+
+.meter-reading-card .ai-reading-btn {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+/* Upload and action buttons */
+.meter-reading-card .meter-upload-label {
+    flex: 1 1 200px;
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    line-height: 1.4;
+}
+
+.meter-reading-card .save-reading,
+.meter-reading-card .edit-reading {
+    min-height: 44px;
+    padding: 10px 16px;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .meter-reading-card {
+        padding: 14px !important;
+    }
+
+    .meter-reading-card > div[style*="grid-template-columns"] {
+        grid-template-columns: minmax(0, 1fr) !important;
+        gap: 10px !important;
+        margin: 14px 0 !important;
+    }
+
+    .meter-reading-card .reading-input-group {
+        flex-direction: column;
+    }
+
+    .meter-reading-card .current-reading,
+    .meter-reading-card .ai-reading-btn {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .meter-reading-card .meter-upload-label,
+    .meter-reading-card .save-reading,
+    .meter-reading-card .edit-reading {
+        flex: 1 1 100%;
+        width: 100%;
+    }
+}

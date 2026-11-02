@@ -43,17 +43,17 @@ export function customerFormFields(values = {}) {
           <div class="field-error" data-error-for="CustomerName"></div>
         </div>
         <div class="form-field">
-          <label for="f_HouseNo">House No</label>
+          <label for="f_HouseNo">House No (Optional)</label>
           <input type="text" id="f_HouseNo" name="HouseNo" value="${escapeHtml(v.HouseNo)}" placeholder="e.g. 24B" />
           <div class="field-error" data-error-for="HouseNo"></div>
         </div>
         <div class="form-field">
-          <label for="f_MeterNo">Meter No</label>
+          <label for="f_MeterNo">Meter No (Optional)</label>
           <input type="text" id="f_MeterNo" name="MeterNo" value="${escapeHtml(v.MeterNo)}" placeholder="e.g. MTR-1024" />
           <div class="field-error" data-error-for="MeterNo"></div>
         </div>
         <div class="form-field full">
-          <label for="f_Phone">Phone</label>
+          <label for="f_Phone">Phone (Optional)</label>
           <input type="tel" id="f_Phone" name="Phone" value="${escapeHtml(v.Phone)}" placeholder="e.g. 0712345678" />
           <div class="field-error" data-error-for="Phone"></div>
         </div>
@@ -63,9 +63,30 @@ export function customerFormFields(values = {}) {
 }
 
 /** Read the form values into a plain object. */
+/** Read and normalize customer form values. */
 export function readCustomerForm(formEl) {
   const data = new FormData(formEl);
-  return Object.fromEntries(data.entries());
+  const values = Object.fromEntries(data.entries());
+
+  // Trim ข้อมูลทุกช่อง
+  Object.keys(values).forEach((key) => {
+    values[key] = String(values[key] ?? '').trim();
+  });
+
+  // ช่องที่ไม่บังคับ: ถ้าว่างให้ส่ง NULL
+  const optionalFields = [
+    'HouseNo',
+    'MeterNo',
+    'Phone'
+  ];
+
+  optionalFields.forEach((field) => {
+    if (!values[field]) {
+      values[field] = null;
+    }
+  });
+
+  return values;
 }
 
 /** Display field-level validation errors returned by the service layer. */

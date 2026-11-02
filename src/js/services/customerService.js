@@ -32,6 +32,19 @@ function normalizeCustomer(raw) {
   };
 }
 
+// ช่องที่ไม่บังคับ หากไม่มีข้อมูลให้ส่ง NULL
+function normalizeOptional(value) {
+  if (
+    value === undefined ||
+    value === null ||
+    String(value).trim() === ''
+  ) {
+    return null;
+  }
+
+  return String(value).trim();
+}
+
 function applyFilters(customers, searchTerm, statusFilter) {
   const term = searchTerm.trim().toLowerCase();
   return customers.filter((c) => {
@@ -81,17 +94,30 @@ export async function getCustomer(id) {
   const raw = await fetchCustomerById(id);
   return normalizeCustomer(raw?.data || raw);
 }
-
-/** Create a new customer. Validates first, then calls the API and refreshes state. */
+/** Create a new customer. */
 export async function addCustomer(payload) {
-  const { valid, errors } = validateCustomer(payload);
+  const normalizedPayload = {
+    ...payload,
+    CustomerCode: String(payload.CustomerCode ?? '').trim(),
+    CustomerName: String(payload.CustomerName ?? '').trim(),
+    HouseNo: normalizeOptional(payload.HouseNo),
+    MeterNo: normalizeOptional(payload.MeterNo),
+    Phone: normalizeOptional(payload.Phone),
+    Status: String(payload.Status ?? '').trim()
+  };
+
+  const { valid, errors } = validateCustomer(normalizedPayload);
+
   if (!valid) {
     const error = new Error('Please fix the highlighted fields.');
     error.fieldErrors = errors;
     throw error;
   }
-  const created = await apiCreateCustomer(payload);
+
+  const created = await apiCreateCustomer(normalizedPayload);
+
   await loadCustomers();
+
   return normalizeCustomer(created?.data || created);
 }
 

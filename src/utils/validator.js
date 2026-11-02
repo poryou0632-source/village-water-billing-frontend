@@ -23,17 +23,22 @@ export function isAlphanumericCode(value) {
 
 /**
  * Validate a customer form payload.
+ * Required: CustomerCode, CustomerName, Status
+ * Optional: HouseNo, MeterNo, Phone
+ *
  * @returns {{ valid: boolean, errors: Record<string,string> }}
  */
-export function validateCustomer(data) {
+export function validateCustomer(data = {}) {
   const errors = {};
 
+  // Customer Code
   if (!isRequired(data.CustomerCode)) {
     errors.CustomerCode = 'Customer code is required.';
   } else if (!isAlphanumericCode(data.CustomerCode)) {
     errors.CustomerCode = 'Use letters, numbers, - or / only (2-30 chars).';
   }
 
+  // Customer Name
   if (!isRequired(data.CustomerName)) {
     errors.CustomerName = 'Customer name is required.';
   } else if (!minLength(data.CustomerName, 2)) {
@@ -42,25 +47,36 @@ export function validateCustomer(data) {
     errors.CustomerName = 'Name must be under 100 characters.';
   }
 
-  if (!isRequired(data.HouseNo)) {
-    errors.HouseNo = 'House number is required.';
+  // House No: Optional
+  if (
+    isRequired(data.HouseNo) &&
+    !maxLength(data.HouseNo, 30)
+  ) {
+    errors.HouseNo = 'House number must be under 30 characters.';
   }
 
-  if (!isRequired(data.MeterNo)) {
-    errors.MeterNo = 'Meter number is required.';
+  // Meter No: Optional
+  if (
+    isRequired(data.MeterNo) &&
+    !maxLength(data.MeterNo, 30)
+  ) {
+    errors.MeterNo = 'Meter number must be under 30 characters.';
   }
 
-  if (!isRequired(data.Phone)) {
-    errors.Phone = 'Phone number is required.';
-  } else if (!isPhone(data.Phone)) {
+  // Phone: Optional, but validate format when provided
+  if (isRequired(data.Phone) && !isPhone(data.Phone)) {
     errors.Phone = 'Enter a valid phone number.';
   }
 
+  // Status
   if (!isRequired(data.Status)) {
     errors.Status = 'Status is required.';
   }
 
-  return { valid: Object.keys(errors).length === 0, errors };
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors
+  };
 }
 
 /**

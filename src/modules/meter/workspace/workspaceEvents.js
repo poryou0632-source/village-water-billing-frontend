@@ -862,27 +862,95 @@ function openFreehandCropDialog(originalFile, originalReadingId, meterId, readin
     const objectUrl = URL.createObjectURL(originalFile);
 
     openModal({
-        title: "✂️ ครอปกรอบตัวเลขมิเตอร์",
+        title: "✂️ ปรับกรอบหน้าจอมิเตอร์ 4 มุม",
         size: "lg",
         bodyHtml: `
             <div style="padding:8px;">
                 <p style="margin:0 0 10px;color:#475569;font-size:14px;line-height:1.6;">
-                    ภาพนี้ถูกตัดให้เหลือเฉพาะพื้นที่ในกรอบกล้องแล้ว หากต้องการให้แน่นขึ้น
-                    ให้ลากกรอบสี่เหลี่ยมครอบตัวเลขทั้ง 4 หลักอีกครั้ง
+                    ลากจุดสีเขียวทั้ง 4 มุมให้ตรงกับขอบหน้าจอมิเตอร์
+                    ระบบจะปรับภาพที่เอียงให้เป็นสี่เหลี่ยมตรงก่อนส่ง OCR
                 </p>
-                <div id="rectangleCropViewport"
-                     style="position:relative;width:100%;max-height:62vh;overflow:hidden;background:#0f172a;border-radius:10px;touch-action:none;">
-                    <img id="rectangleCropImage" src="${objectUrl}"
-                         alt="ภาพมิเตอร์ที่ถ่ายแล้ว"
-                         style="display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;user-select:none;-webkit-user-drag:none;">
-                    <canvas id="rectangleCropCanvas"
-                            style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;"></canvas>
+
+                <div style="
+                    width:100%;
+                    background:#0f172a;
+                    border-radius:10px;
+                    padding:8px;
+                    box-sizing:border-box;
+                    overflow:hidden;
+                ">
+                    <div id="polygonCropStage" style="
+                        position:relative;
+                        width:fit-content;
+                        max-width:100%;
+                        margin:auto;
+                        line-height:0;
+                        touch-action:none;
+                    ">
+                        <img
+                            id="polygonCropImage"
+                            src="${objectUrl}"
+                            alt="ภาพมิเตอร์"
+                            style="
+                                display:block;
+                                max-width:100%;
+                                max-height:55vh;
+                                width:auto;
+                                height:auto;
+                                user-select:none;
+                                -webkit-user-drag:none;
+                            "
+                        >
+                        <canvas
+                            id="polygonCropCanvas"
+                            style="
+                                position:absolute;
+                                inset:0;
+                                width:100%;
+                                height:100%;
+                                touch-action:none;
+                                cursor:crosshair;
+                            "
+                        ></canvas>
+                    </div>
                 </div>
-                <div id="rectangleCropStatus" style="margin-top:8px;font-size:13px;color:#64748b;">
-                    ยังไม่ได้เลือกพื้นที่
+
+                <div id="polygonCropStatus" style="
+                    margin-top:10px;
+                    padding:10px;
+                    background:#f0fdf4;
+                    border-radius:8px;
+                    color:#166534;
+                    font-size:13px;
+                    line-height:1.6;
+                ">
+                    กำลังเตรียมภาพ...
                 </div>
-                <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
-                    <button type="button" id="rectangleCropUndoBtn" class="btn btn-outline" style="min-height:46px;padding:12px 20px;border-radius:10px;font-weight:700;">↩ ล้างกรอบที่เลือก</button>
+
+                <div style="
+                    display:flex;
+                    gap:8px;
+                    justify-content:center;
+                    margin-top:12px;
+                    flex-wrap:wrap;
+                ">
+                    <button
+                        type="button"
+                        id="polygonCropResetBtn"
+                        class="btn btn-outline"
+                        style="min-height:44px;padding:10px 18px;"
+                    >
+                        ↩ รีเซ็ตกรอบ
+                    </button>
+                </div>
+
+                <div style="
+                    margin-top:10px;
+                    font-size:12px;
+                    color:#64748b;
+                    text-align:center;
+                ">
+                    ลากจุดมุมทั้ง 4 ให้ครอบหน้าจอและตัวเลขครบทุกหลัก
                 </div>
             </div>
         `,
@@ -892,85 +960,235 @@ function openFreehandCropDialog(originalFile, originalReadingId, meterId, readin
                 className: "btn-outline",
                 onClick() {
                     URL.revokeObjectURL(objectUrl);
-                    setTimeout(() => openCameraDialog(
-                        originalReadingId, meterId, readingMonth
-                    ), 100);
+
+                    setTimeout(() => {
+                        openCameraDialog(
+                            originalReadingId,
+                            meterId,
+                            readingMonth
+                        );
+                    }, 100);
                 }
             },
             {
-                label: "ครอปและอ่าน OCR",
+                label: "ปรับภาพและอ่าน OCR",
                 className: "btn-primary",
                 async onClick() {
-                    const cropCanvas = document.querySelector("#rectangleCropCanvas");
-                    const image = document.querySelector("#rectangleCropImage");
-                    const start = cropCanvas?._cropStart;
-                    const end = cropCanvas?._cropEnd;
-                    if (!image?.naturalWidth || !start || !end ||
-                        Math.abs(end.x - start.x) < 10 || Math.abs(end.y - start.y) < 10) {
-                        toast.error("กรุณาลากสร้างกรอบครอบตัวเลขทั้ง 4 หลักก่อน");
+                    const image = document.querySelector("#polygonCropImage");
+                    const canvas = document.querySelector("#polygonCropCanvas");
+                    const status = document.querySelector("#polygonCropStatus");
+
+                    if (!image?.naturalWidth || !canvas?._points) {
+                        toast.error("ภาพยังไม่พร้อม กรุณารอสักครู่");
                         return;
                     }
 
-                    // พิกัดเส้นวาดอ้างอิงกับ canvas ที่วางทับภาพ
-                    // ใช้อัตราส่วนจากขนาด canvas ที่แสดงจริงไปยังภาพต้นฉบับ
-                    // เพื่อรองรับจอมือถือและภาพที่ถูกย่อบนหน้าจอ
-                    const canvasRect = cropCanvas.getBoundingClientRect();
-                    const scaleX = image.naturalWidth / canvasRect.width;
-                    const scaleY = image.naturalHeight / canvasRect.height;
-                    const x1 = Math.min(start.x, end.x) * scaleX;
-                    const y1 = Math.min(start.y, end.y) * scaleY;
-                    const x2 = Math.max(start.x, end.x) * scaleX;
-                    const y2 = Math.max(start.y, end.y) * scaleY;
+                    const displayPoints = canvas._points;
+                    const scaleX = image.naturalWidth / canvas.clientWidth;
+                    const scaleY = image.naturalHeight / canvas.clientHeight;
 
-                    // เผื่อขอบรอบกรอบมากขึ้น เพราะผู้ใช้อาจลากชิดขอบตัวเลข
-                    // เผื่อด้านซ้าย/ขวา 12% และด้านบน/ล่าง 18%
-                    // มีค่าขั้นต่ำเพื่อไม่ให้ตัวเลขหลักแรก/หลักสุดท้ายถูกตัด
-                    const paddingX = Math.max(14, Math.round((x2 - x1) * 0.12));
-                    const paddingY = Math.max(14, Math.round((y2 - y1) * 0.18));
-                    const minX = Math.max(0, Math.floor(x1 - paddingX));
-                    const minY = Math.max(0, Math.floor(y1 - paddingY));
-                    const maxX = Math.min(image.naturalWidth, Math.ceil(x2 + paddingX));
-                    const maxY = Math.min(image.naturalHeight, Math.ceil(y2 + paddingY));
-                    const cropWidth = maxX - minX;
-                    const cropHeight = maxY - minY;
+                    const points = displayPoints.map(point => ({
+                        x: point.x * scaleX,
+                        y: point.y * scaleY
+                    }));
 
-                    if (cropWidth < 20 || cropHeight < 20) {
-                        toast.error("พื้นที่ครอปเล็กเกินไป กรุณาวาดใหม่");
+                    // ตรวจสอบพื้นที่และรูปร่างของกรอบ
+                    const cross = (a, b, c) =>
+                        (b.x - a.x) * (c.y - b.y) -
+                        (b.y - a.y) * (c.x - b.x);
+
+                    const crosses = [
+                        cross(points[0], points[1], points[2]),
+                        cross(points[1], points[2], points[3]),
+                        cross(points[2], points[3], points[0]),
+                        cross(points[3], points[0], points[1])
+                    ];
+
+                    const allSameDirection =
+                        crosses.every(value => value > 0) ||
+                        crosses.every(value => value < 0);
+
+                    if (!allSameDirection) {
+                        toast.error("กรอบ 4 มุมไขว้กัน กรุณาปรับจุดใหม่");
+                        return;
+                    }
+
+                    const distance = (a, b) =>
+                        Math.hypot(b.x - a.x, b.y - a.y);
+
+                    const topWidth = distance(points[0], points[1]);
+                    const bottomWidth = distance(points[3], points[2]);
+                    const leftHeight = distance(points[0], points[3]);
+                    const rightHeight = distance(points[1], points[2]);
+
+                    const outputWidth = Math.round(
+                        (topWidth + bottomWidth) / 2
+                    );
+
+                    const outputHeight = Math.round(
+                        (leftHeight + rightHeight) / 2
+                    );
+
+                    if (
+                        outputWidth < 30 ||
+                        outputHeight < 20 ||
+                        outputWidth > 10000 ||
+                        outputHeight > 10000
+                    ) {
+                        toast.error("กรอบที่เลือกมีขนาดไม่เหมาะสม กรุณาปรับใหม่");
                         return;
                     }
 
                     const output = document.createElement("canvas");
+                    output.width = outputWidth;
+                    output.height = outputHeight;
 
-                    // ขยายภาพที่ส่ง OCR เพื่อช่วยให้ตัวเลขเล็กอ่านง่ายขึ้น
-                    const upscale = Math.min(3, Math.max(1, 900 / cropWidth));
-                    output.width = Math.round(cropWidth * upscale);
-                    output.height = Math.round(cropHeight * upscale);
-                    const outCtx = output.getContext("2d");
+                    const ctx = output.getContext("2d");
 
-                    // คงภาพทั้งสี่เหลี่ยมภายในขอบเขตเส้นไว้ ไม่ทำ mask สีขาว
-                    // เพื่อไม่ให้ส่วนของเลขที่อยู่ใกล้เส้นถูกลบออก
-                    outCtx.imageSmoothingEnabled = true;
-                    outCtx.imageSmoothingQuality = "high";
-                    outCtx.drawImage(
-                        image,
-                        minX, minY, cropWidth, cropHeight,
-                        0, 0, output.width, output.height
-                    );
+                    if (!ctx) {
+                        toast.error("ไม่สามารถสร้างภาพที่ปรับมุมได้");
+                        return;
+                    }
 
-                    output.toBlob(async croppedBlob => {
-                        if (!croppedBlob) {
-                            toast.error("ไม่สามารถครอปภาพได้");
+                    // คำนวณตำแหน่งบนภาพต้นฉบับด้วย Bilinear Mapping
+                    // แบ่งภาพเป็นช่องเล็ก ๆ แล้วปรับแต่ละช่อง
+                    // เพื่อแก้ภาพเอียงให้เป็นสี่เหลี่ยมตรง
+                    const GRID = 16;
+
+                    const sourcePoint = (u, v) => {
+                        const [p0, p1, p2, p3] = points;
+
+                        return {
+                            x:
+                                (1 - u) * (1 - v) * p0.x +
+                                u * (1 - v) * p1.x +
+                                u * v * p2.x +
+                                (1 - u) * v * p3.x,
+                            y:
+                                (1 - u) * (1 - v) * p0.y +
+                                u * (1 - v) * p1.y +
+                                u * v * p2.y +
+                                (1 - u) * v * p3.y
+                        };
+                    };
+
+                    // วาดสามเหลี่ยมโดยใช้ Affine Transform
+                    const drawTriangle = (src, dst) => {
+                        const [s0, s1, s2] = src;
+                        const [d0, d1, d2] = dst;
+
+                        const denominator =
+                            s0.x * (s1.y - s2.y) +
+                            s1.x * (s2.y - s0.y) +
+                            s2.x * (s0.y - s1.y);
+
+                        if (Math.abs(denominator) < 0.000001) return;
+
+                        const a = (
+                            d0.x * (s1.y - s2.y) +
+                            d1.x * (s2.y - s0.y) +
+                            d2.x * (s0.y - s1.y)
+                        ) / denominator;
+
+                        const c = (
+                            d0.x * (s2.x - s1.x) +
+                            d1.x * (s0.x - s2.x) +
+                            d2.x * (s1.x - s0.x)
+                        ) / denominator;
+
+                        const e = (
+                            d0.x * (s1.x * s2.y - s2.x * s1.y) +
+                            d1.x * (s2.x * s0.y - s0.x * s2.y) +
+                            d2.x * (s0.x * s1.y - s1.x * s0.y)
+                        ) / denominator;
+
+                        const b = (
+                            d0.y * (s1.y - s2.y) +
+                            d1.y * (s2.y - s0.y) +
+                            d2.y * (s0.y - s1.y)
+                        ) / denominator;
+
+                        const d = (
+                            d0.y * (s2.x - s1.x) +
+                            d1.y * (s0.x - s2.x) +
+                            d2.y * (s1.x - s0.x)
+                        ) / denominator;
+
+                        const f = (
+                            d0.y * (s1.x * s2.y - s2.x * s1.y) +
+                            d1.y * (s2.x * s0.y - s0.x * s2.y) +
+                            d2.y * (s0.x * s1.y - s1.x * s0.y)
+                        ) / denominator;
+
+                        ctx.save();
+
+                        ctx.beginPath();
+                        ctx.moveTo(d0.x, d0.y);
+                        ctx.lineTo(d1.x, d1.y);
+                        ctx.lineTo(d2.x, d2.y);
+                        ctx.closePath();
+                        ctx.clip();
+
+                        ctx.setTransform(a, b, c, d, e, f);
+                        ctx.drawImage(image, 0, 0);
+
+                        ctx.restore();
+                    };
+
+                    for (let row = 0; row < GRID; row++) {
+                        for (let col = 0; col < GRID; col++) {
+                            const u0 = col / GRID;
+                            const u1 = (col + 1) / GRID;
+                            const v0 = row / GRID;
+                            const v1 = (row + 1) / GRID;
+
+                            const s00 = sourcePoint(u0, v0);
+                            const s10 = sourcePoint(u1, v0);
+                            const s11 = sourcePoint(u1, v1);
+                            const s01 = sourcePoint(u0, v1);
+
+                            const x0 = u0 * outputWidth;
+                            const x1 = u1 * outputWidth;
+                            const y0 = v0 * outputHeight;
+                            const y1 = v1 * outputHeight;
+
+                            const d00 = { x: x0, y: y0 };
+                            const d10 = { x: x1, y: y0 };
+                            const d11 = { x: x1, y: y1 };
+                            const d01 = { x: x0, y: y1 };
+
+                            drawTriangle(
+                                [s00, s10, s11],
+                                [d00, d10, d11]
+                            );
+
+                            drawTriangle(
+                                [s00, s11, s01],
+                                [d00, d11, d01]
+                            );
+                        }
+                    }
+
+                    output.toBlob(async blob => {
+                        if (!blob) {
+                            toast.error("ไม่สามารถสร้างภาพที่ปรับมุมได้");
                             return;
                         }
-                        const croppedFile = new File(
-                            [croppedBlob],
-                            `meter-cropped-${Date.now()}.jpg`,
+
+                        const correctedFile = new File(
+                            [blob],
+                            `meter-perspective-${Date.now()}.jpg`,
                             { type: "image/jpeg" }
                         );
+
                         URL.revokeObjectURL(objectUrl);
                         closeModal();
+
                         await processCapturedMeterFile(
-                            croppedFile, originalReadingId, meterId, readingMonth
+                            correctedFile,
+                            originalReadingId,
+                            meterId,
+                            readingMonth
                         );
                     }, "image/jpeg", 0.95);
                 }
@@ -978,105 +1196,201 @@ function openFreehandCropDialog(originalFile, originalReadingId, meterId, readin
         ]
     });
 
-    const image = document.querySelector("#rectangleCropImage");
-    const canvas = document.querySelector("#rectangleCropCanvas");
-    const status = document.querySelector("#rectangleCropStatus");
-    const undoButton = document.querySelector("#rectangleCropUndoBtn");
+    const image = document.querySelector("#polygonCropImage");
+    const canvas = document.querySelector("#polygonCropCanvas");
+    const status = document.querySelector("#polygonCropStatus");
+    const resetButton = document.querySelector("#polygonCropResetBtn");
 
     if (!image || !canvas) return;
 
+    let resizeObserver = null;
+
     const setupCanvas = () => {
         const rect = image.getBoundingClientRect();
+
         if (!rect.width || !rect.height) return;
+
         const dpr = window.devicePixelRatio || 1;
+
         canvas.width = Math.round(rect.width * dpr);
         canvas.height = Math.round(rect.height * dpr);
         canvas.style.width = `${rect.width}px`;
         canvas.style.height = `${rect.height}px`;
+
         canvas._dpr = dpr;
-        canvas._cropStart = null;
-        canvas._cropEnd = null;
-        canvas._drawing = false;
-        const ctx = canvas.getContext("2d");
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.strokeStyle = "#22c55e";
-        ctx.fillStyle = "rgba(34,197,94,0.15)";
-        ctx.lineWidth = 3;
-        if (status) status.textContent = "ลากจากมุมหนึ่งไปอีกมุมเพื่อครอบเลขทั้ง 4 หลัก";
+        canvas._dragIndex = -1;
+
+        // เริ่มต้นด้วยกรอบ 4 มุมที่มีขอบเผื่อไว้
+        // ผู้ใช้สามารถลากแต่ละมุมไปยังขอบหน้าจอจริงได้
+        canvas._points = [
+            { x: rect.width * 0.08, y: rect.height * 0.08 },
+            { x: rect.width * 0.92, y: rect.height * 0.08 },
+            { x: rect.width * 0.92, y: rect.height * 0.92 },
+            { x: rect.width * 0.08, y: rect.height * 0.92 }
+        ];
+
+        redraw();
+
+        if (status) {
+            status.textContent =
+                "ลากจุดทั้ง 4 มุมให้ตรงกับขอบหน้าจอมิเตอร์";
+        }
     };
 
     const redraw = () => {
         const ctx = canvas.getContext("2d");
+        if (!ctx || !canvas._points) return;
+
         const dpr = canvas._dpr || 1;
+        const points = canvas._points;
+
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
-        const start = canvas._cropStart;
-        const end = canvas._cropEnd;
-        if (!start || !end) return;
-        const x = Math.min(start.x, end.x);
-        const y = Math.min(start.y, end.y);
-        const width = Math.abs(end.x - start.x);
-        const height = Math.abs(end.y - start.y);
-        ctx.fillStyle = "rgba(34,197,94,0.15)";
+        ctx.clearRect(
+            0,
+            0,
+            canvas.width / dpr,
+            canvas.height / dpr
+        );
+
+        // พื้นที่ภายในกรอบ
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+
+        for (let i = 1; i < 4; i++) {
+            ctx.lineTo(points[i].x, points[i].y);
+        }
+
+        ctx.closePath();
+        ctx.fillStyle = "rgba(34,197,94,0.16)";
+        ctx.fill();
+
+        // เส้นขอบ
         ctx.strokeStyle = "#22c55e";
         ctx.lineWidth = 3;
-        ctx.fillRect(x, y, width, height);
-        ctx.strokeRect(x, y, width, height);
+        ctx.stroke();
+
+        // จุดมุมทั้ง 4
+        points.forEach((point, index) => {
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, 10, 0, Math.PI * 2);
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "#16a34a";
+            ctx.stroke();
+
+            ctx.fillStyle = "#166534";
+            ctx.font = "bold 11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(index + 1), point.x, point.y);
+        });
     };
 
     const getPoint = event => {
         const rect = canvas.getBoundingClientRect();
+
         return {
-            x: Math.max(0, Math.min(event.clientX - rect.left, rect.width)),
-            y: Math.max(0, Math.min(event.clientY - rect.top, rect.height))
+            x: Math.max(
+                0,
+                Math.min(event.clientX - rect.left, rect.width)
+            ),
+            y: Math.max(
+                0,
+                Math.min(event.clientY - rect.top, rect.height)
+            )
         };
     };
 
-    image.addEventListener("load", setupCanvas, { once: true });
-    if (image.complete) setupCanvas();
+    const findNearestHandle = point => {
+        let nearestIndex = -1;
+        let nearestDistance = 28;
+
+        canvas._points.forEach((handle, index) => {
+            const distance = Math.hypot(
+                point.x - handle.x,
+                point.y - handle.y
+            );
+
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestIndex = index;
+            }
+        });
+
+        return nearestIndex;
+    };
 
     canvas.onpointerdown = event => {
         event.preventDefault();
+
+        const point = getPoint(event);
+        const index = findNearestHandle(point);
+
+        if (index === -1) {
+            if (status) {
+                status.textContent =
+                    "กรุณาลากที่จุดวงกลมสีเขียวทั้ง 4 จุดเท่านั้น";
+            }
+            return;
+        }
+
+        canvas._dragIndex = index;
         canvas.setPointerCapture(event.pointerId);
-        canvas._drawing = true;
-        canvas._cropStart = getPoint(event);
-        canvas._cropEnd = canvas._cropStart;
-        redraw();
     };
+
     canvas.onpointermove = event => {
-        if (!canvas._drawing) return;
+        if (canvas._dragIndex === -1) return;
+
         event.preventDefault();
-        canvas._cropEnd = getPoint(event);
+
+        const point = getPoint(event);
+
+        canvas._points[canvas._dragIndex] = point;
+
         redraw();
-    };
-    const finishDrawing = () => {
-        if (!canvas._drawing) return;
-        canvas._drawing = false;
-        redraw();
-        const start = canvas._cropStart;
-        const end = canvas._cropEnd;
-        const valid = start && end &&
-            Math.abs(end.x - start.x) >= 10 && Math.abs(end.y - start.y) >= 10;
+
         if (status) {
-            status.textContent = valid
-                ? "เลือกกรอบแล้ว — ตรวจว่าครอบเลขทั้ง 4 หลักครบ จากนั้นกด ‘ครอปและอ่าน OCR’"
-                : "กรอบเล็กเกินไป กรุณาลากครอบตัวเลขใหม่";
+            status.textContent =
+                `กำลังปรับจุดมุมที่ ${canvas._dragIndex + 1}`;
         }
     };
-    canvas.onpointerup = finishDrawing;
-    canvas.onpointercancel = finishDrawing;
 
-    undoButton?.addEventListener("click", () => {
-        canvas._cropStart = null;
-        canvas._cropEnd = null;
-        canvas._drawing = false;
-        redraw();
-        if (status) status.textContent = "ล้างกรอบแล้ว ลากสร้างกรอบใหม่ได้";
-    });
+    const finishDrag = () => {
+        if (canvas._dragIndex === -1) return;
+
+        canvas._dragIndex = -1;
+
+        if (status) {
+            status.textContent =
+                "ปรับกรอบแล้ว ตรวจสอบว่าครอบหน้าจอและตัวเลขครบทั้ง 4 หลัก";
+        }
+    };
+
+    canvas.onpointerup = finishDrag;
+    canvas.onpointercancel = finishDrag;
+
+    resetButton?.addEventListener("click", setupCanvas);
+
+    image.addEventListener("load", setupCanvas, { once: true });
+
+    if (image.complete && image.naturalWidth) {
+        setupCanvas();
+    }
+
+    // ปรับขนาด canvas หากขนาดภาพเปลี่ยน
+    if (typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(() => {
+            if (!image.complete || !image.naturalWidth) return;
+
+            setupCanvas();
+        });
+
+        resizeObserver.observe(image);
+    }
 }
-
 
 // ============================================================
 // PROCESS CROPPED IMAGE THROUGH EXISTING READING WORKFLOW

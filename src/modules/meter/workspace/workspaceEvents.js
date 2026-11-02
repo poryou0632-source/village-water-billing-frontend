@@ -233,35 +233,82 @@ export function bindAIReadingEvents() {
             );
 
         });
+    
+// ============================================================
+// DEVICE IMAGE UPLOAD - EVENT DELEGATION
+// รองรับการ์ดที่ถูก render ใหม่โดยไม่ต้อง bind ซ้ำ
+// ============================================================
 
+    if (!document.documentElement.dataset.meterUploadDelegated) {
 
-    // Upload an image from the device and reuse the same crop + OCR pipeline.
-    document.querySelectorAll(".meter-image-upload-input").forEach(input => {
-        if (input.dataset.uploadBound === "1") return;
-        input.dataset.uploadBound = "1";
-        input.addEventListener("change", async () => {
-            const file = input.files?.[0];
-            if (!file) return;
-            if (!file.type || !file.type.startsWith("image/")) {
-                toast.error("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
-                input.value = "";
+        document.addEventListener("change", async (event) => {
+
+            const input = event.target;
+
+            if (
+                !input ||
+                !input.matches(".meter-image-upload-input")
+            ) {
                 return;
             }
+
+            const file = input.files?.[0];
+
+            if (!file) return;
+
             const readingId = input.dataset.id || "";
             const meterId = input.dataset.meterId || "";
-            const readingMonth = input.dataset.month || "2026-10";
-            if (!meterId) {
-                toast.error("ไม่พบ MeterID ของมิเตอร์นี้");
-                input.value = "";
+            const readingMonth =
+                input.dataset.month || "2026-10";
+
+            // Reset input เพื่อให้เลือกไฟล์เดิมซ้ำได้
+            input.value = "";
+
+            if (!file.type?.startsWith("image/")) {
+                toast.error("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
                 return;
             }
+
+            if (!meterId || !readingMonth) {
+                toast.error("ไม่พบข้อมูลมิเตอร์หรือเดือน");
+                return;
+            }
+
+            // จำกัดขนาดรูปไม่เกิน 15 MB
+            if (file.size > 15 * 1024 * 1024) {
+                toast.error("รูปภาพมีขนาดใหญ่เกิน 15 MB");
+                return;
+            }
+
+            window.__activeMeterReadingId = readingId || null;
             window.__activeMeterId = meterId;
             window.__activeMeterReadingMonth = readingMonth;
-            openFreehandCropDialog(file, readingId, meterId, readingMonth);
-            input.value = "";
-        });
-    });
 
+            console.log("================================");
+            console.log("🖼️ DEVICE IMAGE UPLOAD");
+            console.log("File:", file.name);
+            console.log("Size:", file.size);
+            console.log("ReadingID:", readingId);
+            console.log("MeterID:", meterId);
+            console.log("ReadingMonth:", readingMonth);
+            console.log("================================");
+
+            try {
+                openFreehandCropDialog(
+                    file,
+                    readingId,
+                    meterId,
+                    readingMonth
+                );
+            } catch (error) {
+                console.error("UPLOAD IMAGE ERROR:", error);
+                toast.error("ไม่สามารถเปิดภาพเพื่อครอปได้");
+            }
+
+        });
+
+        document.documentElement.dataset.meterUploadDelegated = "1";
+    }
 }
 
 // ============================================================
@@ -1027,13 +1074,6 @@ function openFreehandCropDialog(originalFile, originalReadingId, meterId, readin
         canvas._drawing = false;
         redraw();
         if (status) status.textContent = "ล้างกรอบแล้ว ลากสร้างกรอบใหม่ได้";
-    });
-    resetButton?.addEventListener("click", () => {
-        canvas._cropStart = null;
-        canvas._cropEnd = null;
-        canvas._drawing = false;
-        redraw();
-        if (status) status.textContent = "ลากสร้างกรอบสี่เหลี่ยมครอบตัวเลขใหม่";
     });
 }
 

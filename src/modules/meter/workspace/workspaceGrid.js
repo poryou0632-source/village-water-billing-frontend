@@ -383,9 +383,15 @@ export function renderWorkspaceGrid(state) {
                     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
                         <label class="btn btn-outline meter-upload-label" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;">
                             🖼️ อัปโหลดรูปจากอุปกรณ์
-                            <input type="file" class="meter-image-upload-input" accept="image/*" ${disabled}
-                                data-id="${readingId}" data-meter-id="${meterId}" data-month="${escapeHtml(String(readingMonth))}"
-                                style="display:none;">
+                            <input
+                                type="file"
+                                class="meter-image-upload-input"
+                                accept="image/jpeg,image/png,image/webp"
+                                data-id="${readingId}"
+                                data-meter-id="${meterId}"
+                                data-month="${escapeHtml(String(readingMonth))}"
+                                style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0,0,0,0);"
+                            >
                         </label>
                         ${renderActionButton(reading)}
                     </div>

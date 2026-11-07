@@ -1,167 +1,97 @@
 // src/modules/meter/workspace/workspaceToolbar.js
 
-import { formatBillingMonth } from "../../../utils/formatter";
+import { escapeHtml, formatBillingMonth } from "../../../utils/formatter.js";
+import { getReadingKey } from "./workspaceGrid.js";
 
 const FIRST_LIVE_MONTH = "2026-10";
 
+const STATUS_LABELS = {
+    Pending: "⏳ รอดำเนินการ",
+    Verified: "✓ ยืนยันแล้ว",
+    Confirmed: "✓ ยืนยันแล้ว",
+    Rejected: "✕ ไม่ผ่านการตรวจสอบ",
+    Historical: "ประวัติย้อนหลัง",
+    "No History": "⚪ ไม่มีประวัติ"
+};
+
+const STATUS_ORDER = ["Pending", "Verified", "Confirmed", "Rejected", "Historical", "No History"];
+
 export function renderWorkspaceToolbar(state) {
+    const months = state.months?.length ? state.months : [FIRST_LIVE_MONTH];
+    const selectedMonth = state.monthFilter || FIRST_LIVE_MONTH;
 
-    // =====================================================
-    // เดือนปัจจุบัน
-    // ตุลาคม 2569 = เดือนแรกของระบบจริง
-    // =====================================================
+    const monthOptions = months.map(month => `
+        <option value="${escapeHtml(month)}" ${month === selectedMonth ? "selected" : ""}>
+            ${escapeHtml(formatBillingMonth(month))}
+        </option>
+    `).join("");
 
-    const selectedMonth =
-        state.monthFilter ||
-        FIRST_LIVE_MONTH;
+    const customers = new Map();
+    (state.readings ?? []).forEach(reading => {
+        const name = String(reading.CustomerName ?? "").trim();
+        if (!name) return;
+        const key = `${name}|${reading.CustomerCode ?? ""}`;
+        if (!customers.has(key)) customers.set(key, reading);
+    });
 
+    const customerOptions = [...customers.values()].map(reading => `
+        <option value="${escapeHtml(getReadingKey(reading))}">
+            ${escapeHtml(reading.CustomerName)} · บ้าน ${escapeHtml(reading.HouseNo || "-")} · มิเตอร์ ${escapeHtml(reading.MeterNo || "-")}
+        </option>
+    `).join("");
 
-    // =====================================================
-    // สร้างรายการเดือน
-    // =====================================================
+    const availableStatuses = new Set(
+        (state.readings ?? []).map(reading => reading.Status).filter(Boolean)
+    );
+    const selectedStatus = state.statusFilter || "all";
+    if (selectedStatus !== "all") availableStatuses.add(selectedStatus);
 
-    const months =
-        state.months?.length
-            ? state.months
-            : [FIRST_LIVE_MONTH];
-
-
-    const monthOptions =
-        months
-            .map(month => {
-
-                const label =
-                    formatBillingMonth(month);
-
-                return `
-                    <option
-                        value="${month}"
-                        ${month === selectedMonth ? "selected" : ""}
-                    >
-                        ${label}
-                    </option>
-                `;
-
-            })
-            .join("");
-
-
-    // =====================================================
-    // Status Filter
-    //
-    // Database จริง:
-    // Pending
-    // Verified
-    // Rejected
-    // Historical
-    //
-    // หน้า Live Meter Reading จะเน้น
-    // Pending / Verified / Rejected
-    // =====================================================
-
-    const selectedStatus =
-        state.statusFilter || "all";
-
+    const statusOptions = STATUS_ORDER
+        .filter(status => availableStatuses.has(status))
+        .map(status => `
+            <option value="${escapeHtml(status)}" ${selectedStatus === status ? "selected" : ""}>
+                ${STATUS_LABELS[status]}
+            </option>
+        `).join("");
 
     return `
-
         <div class="card workspace-toolbar">
-
-            <!-- ================================
-                 Search
-                 ================================= -->
-
             <div class="toolbar-left">
-
-                <input
-                    id="meterSearch"
-                    class="search-input"
-                    type="text"
-                    value="${state.searchTerm ?? ""}"
-                    placeholder="🔍 ค้นหารหัสลูกบ้าน ชื่อลูกบ้าน หรือบ้านเลขที่..."
-                    autocomplete="off"
-                >
-
+                <div class="meter-search-combobox">
+                    <div class="meter-search-field">
+                        <span aria-hidden="true">🔍</span>
+                        <input
+                            id="meterSearch"
+                            class="search-input"
+                            type="search"
+                            value="${escapeHtml(state.searchTerm ?? "")}"
+                            placeholder="ค้นหาด้วยชื่อ รหัส บ้านเลขที่ หรือมิเตอร์"
+                            autocomplete="off"
+                            aria-label="ค้นหาลูกบ้าน"
+                        >
+                    </div>
+                    <select id="meterCustomerSelect" class="meter-customer-select" aria-label="เลือกลูกบ้านจากรายชื่อ">
+                        <option value="">เลือกลูกบ้านจากรายชื่อ…</option>
+                        ${customerOptions}
+                    </select>
+                </div>
             </div>
-
-
-            <!-- ================================
-                 Filters
-                 ================================= -->
 
             <div class="toolbar-right">
-
-                <!-- Month -->
-
-                <select
-                    id="monthFilter"
-                    aria-label="เลือกเดือน"
-                >
-
+                <select id="monthFilter" aria-label="เลือกเดือน">
                     ${monthOptions}
-
                 </select>
 
-
-                <!-- Status -->
-
-                <select
-                    id="statusFilter"
-                    aria-label="เลือกสถานะ"
-                >
-
-                    <option
-                        value="all"
-                        ${selectedStatus === "all" ? "selected" : ""}
-                    >
-                        ทั้งหมด
-                    </option>
-
-
-                    <option
-                        value="Pending"
-                        ${selectedStatus === "Pending" ? "selected" : ""}
-                    >
-                        ⏳ รอดำเนินการ
-                    </option>
-
-
-                    <option
-                        value="Verified"
-                        ${selectedStatus === "Verified" ? "selected" : ""}
-                    >
-                        ✓ ยืนยันแล้ว
-                    </option>
-
-
-                    <option
-                        value="Rejected"
-                        ${selectedStatus === "Rejected" ? "selected" : ""}
-                    >
-                        ✕ ไม่ผ่านการตรวจสอบ
-                    </option>
-
+                <select id="statusFilter" aria-label="เลือกสถานะ">
+                    <option value="all" ${selectedStatus === "all" ? "selected" : ""}>ทั้งหมด</option>
+                    ${statusOptions}
                 </select>
-
-
-                <!-- Pending Only -->
 
                 <label class="checkbox-inline">
-
-                    <input
-                        type="checkbox"
-                        id="pendingOnly"
-                        ${state.pendingOnly ? "checked" : ""}
-                    >
-
+                    <input type="checkbox" id="pendingOnly" ${state.pendingOnly ? "checked" : ""}>
                     รอดำเนินการเท่านั้น
-
                 </label>
-
             </div>
-
         </div>
-
     `;
-
 }

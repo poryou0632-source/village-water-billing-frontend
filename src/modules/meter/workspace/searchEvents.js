@@ -1,13 +1,26 @@
+// src/modules/meter/workspace/searchEvents.js
+
 import { setSearchTerm } from "../../../js/services/meterService.js";
 
 export function bindSearchEvents() {
+    const input = document.getElementById("meterSearch");
+    const customerSelect = document.getElementById("meterCustomerSelect");
+    if (!input || !customerSelect) return;
 
-    document
-        .getElementById("meterSearch")
-        ?.addEventListener("input", e => {
+    input.addEventListener("input", () => {
+        customerSelect.value = "";
+        setSearchTerm(input.value);
+    });
 
-            setSearchTerm(e.target.value);
+    customerSelect.addEventListener("change", () => {
+        const readingKey = customerSelect.value;
+        if (!readingKey) return;
 
-        });
+        input.value = "";
+        setSearchTerm("");
 
+        document.dispatchEvent(new CustomEvent("meter:select-customer", {
+            detail: { readingKey }
+        }));
+    });
 }

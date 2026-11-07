@@ -1,8 +1,17 @@
 * , *::before, *::after { box-sizing: border-box; }
 
-html, body { height: 100%; margin: 0; }
+html, body {
+  min-height: 100%;
+  margin: 0;
+}
+
+html {
+  min-height: var(--app-viewport-height, 100vh);
+}
 
 body {
+  min-height: var(--app-viewport-height, 100vh);
+  height: auto;
   font-family: var(--font-body);
   font-size: var(--fs-base);
   color: var(--ink);

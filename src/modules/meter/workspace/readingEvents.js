@@ -1,196 +1,189 @@
 // src/modules/meter/workspace/readingEvents.js
 
 import { validateMeterReading } from "../../../utils/validator.js";
-
-import { toast }
-    from "../../../js/ui/toast.js";
-
-import {
-    addMeterReading,
-    editMeterReading
-} from "../../../js/services/meterService.js";
-
-import { meterStore }
-    from "../../../js/state/store.js";
-
-
-// =====================================================
-// Constants
-// =====================================================
-
-const FIRST_LIVE_MONTH = "2026-10";
-
-
-// =====================================================
-// Bind Events
-// =====================================================
+import { toast } from "../../../js/ui/toast.js";
+import { editMeterReading } from "../../../js/services/meterService.js";
+import { createMeterChangeRequest } from "../../../api/meterApi.js";
+import { openModal, closeModal } from "../../../js/ui/modal.js";
 
 export function bindReadingEvents() {
+    document.removeEventListener("click", handleClick);
+    document.removeEventListener("input", handleInputChange);
 
-    document.removeEventListener(
-        "click",
-        handleClick
-    );
-
-    document.removeEventListener(
-        "input",
-        handleInputChange
-    );
-
-    document.addEventListener(
-        "click",
-        handleClick
-    );
-
-    document.addEventListener(
-        "input",
-        handleInputChange
-    );
-
+    document.addEventListener("click", handleClick);
+    document.addEventListener("input", handleInputChange);
 }
-
-
-// =====================================================
-// Global Click Handler
-// =====================================================
 
 function handleClick(event) {
-
-    const saveButton =
-        event.target.closest(
-            ".save-reading"
-        );
-
-    if (saveButton) {
-
-        handleSave(
-            saveButton
-        );
-
+    const requestButton = event.target.closest(".meter-change-request");
+    if (requestButton) {
+        openMeterChangeRequest(requestButton.dataset.id);
         return;
-
     }
 
+    const saveButton = event.target.closest(".save-reading");
+    if (saveButton) {
+        handleSave(saveButton);
+        return;
+    }
 
-    const editButton =
-        event.target.closest(
-            ".edit-reading"
-        );
-
+    const editButton = event.target.closest(".edit-reading");
     if (editButton) {
-
-        handleEdit(
-            editButton
-        );
-
+        handleEdit(editButton);
     }
-
 }
 
+function openMeterChangeRequest(readingId) {
+    const currentInput = document.querySelector(
+        `.current-reading[data-id="${readingId}"]`
+    );
+    const currentValue = currentInput?.value ?? "";
 
-// =====================================================
-// Input Change
-// =====================================================
+    openModal({
+        title: "คำร้องขอเปลี่ยน/แก้ไขมิเตอร์",
+        bodyHtml: `
+            <div class="meter-request-form">
+                <p class="meter-request-help">
+                    คำร้องจะถูกส่งให้เจ้าหน้าที่ตรวจสอบก่อนปรับเลขมิเตอร์
+                </p>
+
+                <label class="form-field">
+                    <span>เลขมิเตอร์ที่ต้องการให้ใช้</span>
+                    <input
+                        id="requestMeterValue"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value="${currentValue}"
+                        placeholder="เช่น 0"
+                    >
+                </label>
+
+                <label class="form-field">
+                    <span>หัวข้อคำร้อง</span>
+                    <input
+                        id="requestMeterSubject"
+                        type="text"
+                        maxlength="200"
+                        value="ขอเปลี่ยน/แก้ไขเลขมิเตอร์"
+                        required
+                    >
+                </label>
+
+                <label class="form-field">
+                    <span>เหตุผล</span>
+                    <textarea
+                        id="requestMeterReason"
+                        rows="3"
+                        required
+                        placeholder="อธิบายสาเหตุ เช่น เปลี่ยนมิเตอร์หรือมิเตอร์ชำรุด"
+                    ></textarea>
+                </label>
+
+                <label class="form-field">
+                    <span>ชื่อผู้ยื่นคำร้อง</span>
+                    <input
+                        id="requestMeterRequester"
+                        type="text"
+                        maxlength="120"
+                        required
+                    >
+                </label>
+            </div>
+        `,
+        buttons: [
+            {
+                label: "ยกเลิก",
+                className: "btn-outline"
+            },
+            {
+                label: "ส่งคำร้อง",
+                className: "btn-primary",
+                closeOnClick: false,
+                onClick: async () => {
+                    const requested =
+                        document.getElementById("requestMeterValue")?.value;
+
+                    const subject =
+                        document.getElementById("requestMeterSubject")?.value.trim();
+
+                    const reason =
+                        document.getElementById("requestMeterReason")?.value.trim();
+
+                    const requester =
+                        document.getElementById("requestMeterRequester")?.value.trim();
+
+                    if (requested === "" || !Number.isFinite(Number(requested))) {
+                        toast.warning("กรุณาระบุเลขมิเตอร์ที่ต้องการ");
+                        return;
+                    }
+
+                    if (!subject || !reason || !requester) {
+                        toast.warning("กรุณากรอกหัวข้อ เหตุผล และชื่อผู้ยื่นคำร้อง");
+                        return;
+                    }
+
+                    try {
+                        await createMeterChangeRequest({
+                            ReadingID: Number(readingId),
+                            RequestedReading: Number(requested),
+                            Subject: subject,
+                            Reason: reason,
+                            RequesterName: requester
+                        });
+
+                        toast.success("ส่งคำร้องให้เจ้าหน้าที่ตรวจสอบแล้ว");
+                        closeModal();
+                    } catch (error) {
+                        toast.error(error.message || "ส่งคำร้องไม่สำเร็จ");
+                    }
+                }
+            }
+        ]
+    });
+}
 
 function handleInputChange(event) {
+    const input = event.target.closest(".current-reading");
+    if (!input) return;
 
-    const input =
-        event.target.closest(
-            ".current-reading"
-        );
-
-    if (!input) {
-        return;
-    }
-
-
-    const usageElement =
-        document.getElementById(
-            `usage-${input.dataset.id}`
-        );
-
-    if (!usageElement) {
-        return;
-    }
-
+    const usageElement = document.getElementById(
+        `usage-${input.dataset.id}`
+    );
 
     const previous =
-        input.dataset.previous === "" ||
-        input.dataset.previous === undefined
+        input.dataset.previous === ""
             ? null
-            : Number(
-                input.dataset.previous
-            );
-
+            : Number(input.dataset.previous);
 
     const current =
         input.value === ""
             ? null
-            : Number(
-                input.value
-            );
+            : Number(input.value);
 
-
-    // ---------------------------------------------
-    // ยังไม่กรอก
-    // ---------------------------------------------
+    if (!usageElement) return;
 
     if (current === null) {
-
-        usageElement.textContent =
-            "-";
-
+        usageElement.textContent = "-";
         return;
-
     }
-
-
-    // ---------------------------------------------
-    // October Baseline
-    // ---------------------------------------------
 
     if (previous === null) {
-
-        usageElement.textContent =
-            "ค่าเริ่มต้น";
-
+        usageElement.textContent = "-";
         return;
-
     }
 
+    const result = validateMeterReading({
+        previousReading: previous,
+        currentReading: current
+    });
 
-    // ---------------------------------------------
-    // เดือนที่มี Previous Reading
-    // ---------------------------------------------
+    usageElement.textContent = result.usage;
 
-    const result =
-        validateMeterReading({
-
-            previousReading:
-                previous,
-
-            currentReading:
-                current
-
-        });
-
-
-    usageElement.textContent =
-        result.usage;
-
-
-    if (
-        result.warnings.length > 0
-    ) {
-
+    if (result.warnings.length > 0) {
         usageElement.innerHTML = `
-
             <div>
-
-                <div>
-                    ${result.usage}
-                </div>
-
+                <div>${result.usage}</div>
                 <small
                     style="
                         color:#dc2626;
@@ -200,448 +193,125 @@ function handleInputChange(event) {
                         font-weight:600;
                     "
                 >
-                    ⚠
-                    ${result.warnings[0].message}
+                    ⚠ ${result.warnings[0].message}
                 </small>
-
             </div>
-
         `;
-
     }
-
 }
-
-
-// =====================================================
-// Save Reading
-// =====================================================
 
 async function handleSave(button) {
+    const id = button.dataset.id;
 
-    const id =
-        button.dataset.id;
+    const input = document.querySelector(
+        `.current-reading[data-id="${id}"]`
+    );
 
-    const meterId =
-        button.dataset.meterId;
+    if (!input) return;
 
-
-    const input =
-        document.querySelector(
-            `.current-reading[data-id="${id}"]`
-        );
-
-
-    if (!input) {
-        return;
-    }
-
-
-    // =================================================
-    // Validate Current Reading
-    // =================================================
-
-    if (
-        input.value === "" ||
-        input.value === null
-    ) {
-
-        toast.warning(
-            "กรุณากรอกเลขมิเตอร์"
-        );
-
+    if (!input.value) {
+        toast.warning("กรุณากรอกเลขมิเตอร์");
         input.focus();
-
         return;
-
     }
-
-
-    const current =
-        Number(
-            input.value
-        );
-
-
-    if (
-        !Number.isInteger(current) ||
-        current < 0
-    ) {
-
-        toast.warning(
-            "กรุณากรอกเลขมิเตอร์เป็นจำนวนเต็มที่ถูกต้อง"
-        );
-
-        input.focus();
-
-        return;
-
-    }
-
-
-    // =================================================
-    // Previous Reading
-    // =================================================
 
     const previous =
-        input.dataset.previous === "" ||
-        input.dataset.previous === undefined
+        input.dataset.previous === ""
             ? null
-            : Number(
-                input.dataset.previous
-            );
+            : Number(input.dataset.previous);
 
-
-    // =================================================
-    // Current Month
-    // =================================================
-
-    const state =
-        meterStore.getState();
-
-    const month =
-        state.monthFilter ||
-        FIRST_LIVE_MONTH;
-
-
-    // =================================================
-    // October
-    // =================================================
-
-    const isFirstLiveMonth =
-        month === FIRST_LIVE_MONTH;
-
-
-    // =================================================
-    // Validate Previous / Current
-    // =================================================
-
-    if (!isFirstLiveMonth) {
-
-        if (previous === null) {
-
-            toast.warning(
-                "ไม่พบเลขมิเตอร์ครั้งก่อน"
-            );
-
-            return;
-
-        }
-
-
-        const result =
-            validateMeterReading({
-
-                previousReading:
-                    previous,
-
-                currentReading:
-                    current
-
-            });
-
-
-        if (!result.valid) {
-
-            toast.error(
-                result.warnings[0]?.message ||
-                "เลขมิเตอร์ไม่ถูกต้อง"
-            );
-
-            input.focus();
-
-            return;
-
-        }
-
-    }
-
-
-    // =================================================
-    // ต้องมี MeterID สำหรับการสร้าง Reading ใหม่
-    // =================================================
-
-    if (
-        !id &&
-        !meterId
-    ) {
-
-        toast.error(
-            "ไม่พบ MeterID ของลูกบ้านรายนี้"
+    if (previous === null) {
+        toast.warning(
+            "ไม่สามารถบันทึกได้ เนื่องจากไม่มีข้อมูลเลขมิเตอร์ครั้งก่อน"
         );
-
         return;
-
     }
 
+    const current = Number(input.value);
 
-    // =================================================
-    // Disable UI
-    // =================================================
+    const result = validateMeterReading({
+        previousReading: previous,
+        currentReading: current
+    });
+
+    if (!result.valid) {
+        toast.error(result.warnings[0].message);
+        input.focus();
+        return;
+    }
 
     try {
+        button.disabled = true;
+        input.disabled = true;
 
-        button.disabled =
-            true;
-
-        input.disabled =
-            true;
-
-        const aiButton =
-            document.querySelector(
-                `.ai-reading-btn[data-id="${id}"]`
-            );
-
-        if (aiButton) {
-
-            aiButton.disabled =
-                true;
-
-        }
-
-
-        button.textContent =
-            "กำลังบันทึก...";
-
-
-        // =================================================
-        // CASE 1
-        // ยังไม่มี ReadingID
-        //
-        // = สร้าง Reading ใหม่
-        // =================================================
-
-        if (!id) {
-
-            const payload = {
-
-                MeterID:
-                    Number(meterId),
-
-                ReadingMonth:
-                    month,
-
-                PreviousReading:
-                    isFirstLiveMonth
-                        ? null
-                        : previous,
-
-                CurrentReading:
-                    current,
-
-                ReadingDate:
-                    new Date().toISOString(),
-
-                ReaderID:
-                    null,
-
-                Status:
-                    "Verified"
-
-            };
-
-
-            await addMeterReading(
-                payload
-            );
-
-
-            toast.success(
-                isFirstLiveMonth
-                    ? "บันทึกค่าเริ่มต้นมิเตอร์เดือนตุลาคมเรียบร้อย"
-                    : "บันทึกเลขมิเตอร์เรียบร้อย"
-            );
-
-
-            return;
-
-        }
-
-
-        // =================================================
-        // CASE 2
-        // มี ReadingID แล้ว
-        //
-        // = Update Reading
-        // =================================================
-
-        await editMeterReading(
-
-            id,
-
-            {
-
-                CurrentReading:
-                    current,
-
-                Status:
-                    "Verified",
-
-                ReadingDate:
-                    new Date().toISOString()
-
-            }
-
-        );
-
-
-        // =================================================
-        // Update Usage UI
-        // =================================================
-
-        const usageElement =
-            document.getElementById(
-                `usage-${id}`
-            );
-
-
-        if (usageElement) {
-
-            if (previous === null) {
-
-                usageElement.textContent =
-                    "ค่าเริ่มต้น";
-
-            }
-
-            else {
-
-                usageElement.textContent =
-                    current - previous;
-
-            }
-
-        }
-
-
-        toast.success(
-            "บันทึกข้อมูลสำเร็จ"
-        );
-
-
-        // =================================================
-        // Change Button → Edit
-        // =================================================
-
-        button.disabled =
-            false;
-
-        button.classList.remove(
-            "save-reading",
-            "btn-primary"
-        );
-
-        button.classList.add(
-            "edit-reading",
-            "btn-warning"
-        );
-
-        button.innerHTML =
-            "✏️ แก้ไข";
-
-
-    }
-
-    catch (err) {
-
-        console.error(
-            "Save meter reading error:",
-            err
-        );
-
-
-        input.disabled =
-            false;
-
-        button.disabled =
-            false;
-
-        button.innerHTML =
-            "💾 บันทึก";
-
-
-        const aiButton =
-            document.querySelector(
-                `.ai-reading-btn[data-id="${id}"]`
-            );
-
-        if (aiButton) {
-
-            aiButton.disabled =
-                false;
-
-        }
-
-
-        toast.error(
-
-            err?.message ||
-            "บันทึกข้อมูลไม่สำเร็จ"
-
-        );
-
-    }
-
-}
-
-
-// =====================================================
-// Edit Reading
-// =====================================================
-
-function handleEdit(button) {
-
-    const id =
-        button.dataset.id;
-
-
-    const input =
-        document.querySelector(
-            `.current-reading[data-id="${id}"]`
-        );
-
-
-    if (!input) {
-        return;
-    }
-
-
-    input.disabled =
-        false;
-
-
-    const aiButton =
-        document.querySelector(
+        const aiButton = document.querySelector(
             `.ai-reading-btn[data-id="${id}"]`
         );
 
+        if (aiButton) {
+            aiButton.disabled = true;
+        }
+
+        button.textContent = "กำลังบันทึก...";
+
+        await editMeterReading(id, {
+            CurrentReading: current
+        });
+
+        const usageElement = document.getElementById(
+            `usage-${id}`
+        );
+
+        if (usageElement) {
+            usageElement.textContent = Math.abs(current - previous);
+        }
+
+        toast.success("บันทึกข้อมูลสำเร็จ");
+
+        button.disabled = false;
+        button.classList.remove("save-reading", "btn-primary");
+        button.classList.add("edit-reading", "btn-warning");
+        button.innerHTML = "✏️ แก้ไข";
+    } catch (error) {
+        input.disabled = false;
+        button.disabled = false;
+        button.innerHTML = "💾 บันทึก";
+
+        const aiButton = document.querySelector(
+            `.ai-reading-btn[data-id="${id}"]`
+        );
+
+        if (aiButton) {
+            aiButton.disabled = false;
+        }
+
+        toast.error(error.message || "บันทึกข้อมูลไม่สำเร็จ");
+    }
+}
+
+function handleEdit(button) {
+    const id = button.dataset.id;
+
+    const input = document.querySelector(
+        `.current-reading[data-id="${id}"]`
+    );
+
+    if (!input) return;
+
+    input.disabled = false;
+
+    const aiButton = document.querySelector(
+        `.ai-reading-btn[data-id="${id}"]`
+    );
 
     if (aiButton) {
-
-        aiButton.disabled =
-            false;
-
+        aiButton.disabled = false;
     }
 
-
     input.focus();
-
     input.select();
 
-
-    button.classList.remove(
-        "edit-reading",
-        "btn-warning"
-    );
-
-
-    button.classList.add(
-        "save-reading",
-        "btn-primary"
-    );
-
-
-    button.innerHTML =
-        "💾 บันทึก";
-
+    button.classList.remove("edit-reading", "btn-warning");
+    button.classList.add("save-reading", "btn-primary");
+    button.innerHTML = "💾 บันทึก";
 }

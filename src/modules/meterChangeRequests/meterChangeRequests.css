@@ -1,0 +1,122 @@
+.meter-requests-page {
+    display: grid;
+    gap: 18px;
+}
+
+.meter-requests-page .module-header {
+    align-items: center;
+}
+
+.meter-requests-page .module-header p {
+    color: #64748b;
+}
+
+.meter-requests-filter {
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid #d7deeb;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.meter-requests-list {
+    display: grid;
+    gap: 12px;
+}
+
+.meter-request-card {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+}
+
+.meter-request-card-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.meter-request-card-heading h3 {
+    margin: 8px 0 0;
+    color: #172554;
+    font-size: 17px;
+}
+
+.meter-request-reading {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #eef5ff;
+    color: #2455c3;
+    font-size: 16px;
+}
+
+.meter-request-status {
+    display: inline-flex;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #fff7db;
+    color: #946200;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.meter-request-status.approved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.meter-request-status.rejected {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.meter-request-customer {
+    color: #334155;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.meter-request-reason {
+    margin: 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: #f7f9fc;
+    color: #475569;
+    white-space: pre-wrap;
+    line-height: 1.55;
+}
+
+.meter-request-meta {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.meter-request-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 4px;
+}
+
+.meter-requests-empty {
+    padding: 32px 18px;
+    color: #64748b;
+    text-align: center;
+}
+
+.meter-requests-empty.error {
+    color: #b91c1c;
+}
+
+@media (max-width: 560px) {
+    .meter-request-card-heading {
+        flex-direction: column;
+    }
+
+    .meter-request-actions .btn {
+        flex: 1 1 140px;
+        justify-content: center;
+    }
+}

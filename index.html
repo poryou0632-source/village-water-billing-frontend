@@ -1,28 +1,20 @@
-
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <title>ระบบจัดการค่าน้ำประปาหมู่บ้าน</title>
-
-  <meta
-    name="description"
-    content="ระบบจัดการผู้ใช้น้ำ การจดมิเตอร์ การเรียกเก็บค่าน้ำ การรับชำระ และการตรวจสอบผล OCR"
-  />
+  <title>Village Water Billing System</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
   <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
     rel="stylesheet"
   />
 
   <link
     rel="icon"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233B6FF6' d='M12 2C8 8 4 12.5 4 16.5 4 20 7.5 22 12 22s8-3.5 8-5.5C20 12.5 16 8 12 2z'/%3E%3C/svg%3E"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233B6FF6' d='M12 2C8 8 4 12.5 4 16.5 4 20 7.5 22 12 22s8-2 8-5.5C20 12.5 16 8 12 2z'/%3E%3C/svg%3E"
   />
 
   <link rel="stylesheet" href="/src/css/style.css" />
@@ -30,10 +22,7 @@
 
 <body>
   <div id="app">
-
-    <!-- แถบเมนูด้านข้าง -->
     <aside class="sidebar" id="sidebar">
-
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 40 40" width="28" height="28">
@@ -54,128 +43,65 @@
         </span>
 
         <div class="brand-text">
-          <span class="brand-title">ระบบจัดการค่าน้ำ</span>
-          <span class="brand-sub">ระบบบริหารจัดการน้ำประปาหมู่บ้าน</span>
+          <span class="brand-title">Smart Village</span>
+          <span class="brand-sub">Water Billing System</span>
         </div>
       </div>
 
-      <!-- เมนูหลัก -->
-      <nav class="nav" id="mainNav" aria-label="เมนูหลัก">
-
-        <button
-          type="button"
-          class="nav-item"
-          data-route="dashboard"
-        >
-          <span class="nav-icon" aria-hidden="true">⌂</span>
-          <span>ภาพรวมระบบ</span>
+      <nav class="nav" id="mainNav" aria-label="Primary">
+        <button class="nav-item" data-route="dashboard">
+          <span class="nav-icon">⌂</span> ภาพรวม
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="customers"
-        >
-          <span class="nav-icon" aria-hidden="true">☰</span>
-          <span>จัดการผู้ใช้น้ำ</span>
+        <button class="nav-item" data-route="customers">
+          <span class="nav-icon">☰</span> จัดการผู้ใช้น้ำ
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="meters"
-        >
-          <span class="nav-icon" aria-hidden="true">◔</span>
-          <span>บันทึกมิเตอร์น้ำ</span>
+        <button class="nav-item" data-route="meters">
+          <span class="nav-icon">◔</span> บันทึกมิเตอร์น้ำ
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="verification"
-        >
-          <span class="nav-icon" aria-hidden="true">▣</span>
-          <span>ตรวจสอบค่ามิเตอร์ด้วย AI</span>
+        <button class="nav-item" data-route="meter-requests">
+          <span class="nav-icon">✓</span> ตรวจคำร้องมิเตอร์
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="billing"
-        >
-          <span class="nav-icon" aria-hidden="true">▤</span>
-          <span>ออกใบแจ้งค่าน้ำ</span>
+        <button class="nav-item" data-route="billing">
+          <span class="nav-icon">▤</span> การออกใบแจ้งหนี้
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="collection"
-        >
-          <span class="nav-icon" aria-hidden="true">฿</span>
-          <span>รับชำระเงิน</span>
+        <button class="nav-item" data-route="collection">
+          <span class="nav-icon">฿</span> รับชำระเงิน
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="analytics"
-        >
-          <span class="nav-icon" aria-hidden="true">◪</span>
-          <span>รายงานและวิเคราะห์ข้อมูล</span>
+        <button class="nav-item" data-route="analytics">
+          <span class="nav-icon">◪</span> วิเคราะห์ข้อมูล
         </button>
-
       </nav>
 
-      <!-- สถานะการเชื่อมต่อ -->
       <div class="sidebar-footer">
         <div class="api-status" id="apiStatus">
-          <span
-            class="status-dot"
-            id="apiStatusDot"
-            aria-hidden="true"
-          ></span>
-
-          <span id="apiStatusLabel">กำลังตรวจสอบการเชื่อมต่อ...</span>
+          <span class="status-dot" id="apiStatusDot"></span>
+          <span id="apiStatusLabel">Checking API…</span>
         </div>
       </div>
-
     </aside>
 
-    <!-- พื้นที่เนื้อหาหลัก -->
     <div class="main">
-
       <header class="topbar">
-
         <button
-          type="button"
           class="hamburger"
           id="hamburgerBtn"
-          aria-label="เปิดหรือปิดเมนู"
-        >
-          ☰
-        </button>
+          aria-label="Toggle menu"
+        >☰</button>
 
-        <h1 class="page-title" id="pageTitle">
-          ภาพรวมระบบ
-        </h1>
-
+        <h1 class="page-title" id="pageTitle">Dashboard</h1>
         <div class="topbar-spacer"></div>
-
       </header>
 
-      <main
-        class="content"
-        id="content"
-        tabindex="-1"
-        aria-live="polite"
-      ></main>
-
+      <main class="content" id="content" tabindex="-1"></main>
     </div>
-
   </div>
 
-  <!-- พื้นที่แจ้งเตือน -->
   <div
     id="toastContainer"
     class="toast-container"
@@ -183,11 +109,8 @@
     aria-atomic="true"
   ></div>
 
-  <!-- พื้นที่หน้าต่างป๊อปอัป -->
   <div id="modalRoot"></div>
 
-  <!-- จุดเริ่มต้นของแอป -->
   <script type="module" src="/src/main.js"></script>
-
 </body>
 </html>

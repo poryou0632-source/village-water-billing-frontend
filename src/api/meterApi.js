@@ -1,247 +1,94 @@
 // src/api/meterApi.js
-// Smart Village - Meter API
+// REST API for Meter Reading & Meter Workspace
 
 import { http } from "./config.js";
 
+const METER_RESOURCE = "/meter-readings";
+const WORKSPACE_RESOURCE = "/meter-workspace";
+const METER_CHANGE_REQUEST_RESOURCE = "/meter-change-requests";
 
-// =========================================================
-// API Resources
-// =========================================================
+// ======================================
+// Meter Change Requests
+// ======================================
 
-const METER_RESOURCE =
-    "/meter-readings";
+export function createMeterChangeRequest(payload) {
+    return http.post(METER_CHANGE_REQUEST_RESOURCE, payload);
+}
 
-const WORKSPACE_RESOURCE =
-    "/meter-workspace";
+export function fetchMeterChangeRequests(status = "Pending") {
+    return http.get(
+        `${METER_CHANGE_REQUEST_RESOURCE}?status=${encodeURIComponent(status)}`
+    );
+}
 
+export function reviewMeterChangeRequest(id, payload) {
+    return http.patch(
+        `${METER_CHANGE_REQUEST_RESOURCE}/${id}/review`,
+        payload
+    );
+}
 
-// =========================================================
+// ======================================
 // Meter Workspace
-// =========================================================
+// ======================================
 
-export function fetchMeterWorkspace(
-    month = null
-) {
-
+export function fetchMeterWorkspace(month = null) {
     if (month) {
-
         return http.get(
             `${WORKSPACE_RESOURCE}?month=${month}`
         );
-
     }
 
-    return http.get(
-        WORKSPACE_RESOURCE
-    );
-
+    return http.get(WORKSPACE_RESOURCE);
 }
 
-
-// =========================================================
-// Meter Readings
-// =========================================================
+// ======================================
+// Meter Reading CRUD
+// ======================================
 
 export function fetchMeterReadings() {
-
-    return http.get(
-        METER_RESOURCE
-    );
-
+    return http.get(METER_RESOURCE);
 }
 
-
-export function fetchMeterReadingById(
-    id
-) {
-
-    return http.get(
-        `${METER_RESOURCE}/${id}`
-    );
-
+export function fetchMeterReadingById(id) {
+    return http.get(`${METER_RESOURCE}/${id}`);
 }
 
-
-// =========================================================
-// Create Draft Meter Reading
-// =========================================================
-//
-// ใช้สร้าง ReadingID ก่อนเริ่ม OCR
-//
-// กรณี:
-// - ยังไม่มี ReadingID
-// - Meter Reader กดถ่ายรูป
-// - ยังไม่มี CurrentReading
-//
-// ตัวอย่าง:
-//
-// {
-//     MeterID: 2,
-//     ReadingMonth: "2026-10"
-// }
-//
-// Backend จะสร้าง:
-//
-// ReadingID
-// MeterID
-// ReadingMonth
-// PreviousReading
-// CurrentReading = null
-// UsageUnit = null
-// Status = Pending
-//
-// =========================================================
-
-export function createMeterReadingDraft(
-    payload
-) {
-
-    console.log(
-        "📋 Create Meter Reading Draft"
-    );
-
-    console.log(
-        "Payload:",
-        payload
-    );
-
-
-    return http.post(
-        `${METER_RESOURCE}/draft`,
-        payload
-    );
-
+export function createMeterReading(payload) {
+    return http.post(METER_RESOURCE, payload);
 }
 
-
-// =========================================================
-// Create Meter Reading
-// =========================================================
-//
-// ใช้สำหรับบันทึก Meter Reading จริง
-// เมื่อมี CurrentReading แล้ว
-//
-// =========================================================
-
-export function createMeterReading(
-    payload
-) {
-
-    return http.post(
-        METER_RESOURCE,
-        payload
-    );
-
+export function updateMeterReading(id, payload) {
+    return http.put(`${METER_RESOURCE}/${id}`, payload);
 }
 
-
-// =========================================================
-// Update Meter Reading
-// =========================================================
-
-export function updateMeterReading(
-    id,
-    payload
-) {
-
-    return http.put(
-        `${METER_RESOURCE}/${id}`,
-        payload
-    );
-
+export function deleteMeterReading(id) {
+    return http.delete(`${METER_RESOURCE}/${id}`);
 }
 
+// ======================================
+// AI Meter Reading
+// ======================================
 
-// =========================================================
-// Delete Meter Reading
-// =========================================================
+export function uploadMeterImage(file, readingId) {
+    const formData = new FormData();
 
-export function deleteMeterReading(
-    id
-) {
+    formData.append("image", file);
 
-    return http.delete(
-        `${METER_RESOURCE}/${id}`
-    );
+    if (readingId !== undefined && readingId !== null) {
+        formData.append("ReadingID", String(readingId));
+    }
 
+    return http.upload("/ai/read-meter", formData);
 }
 
+// ======================================
+// Generate New Month
+// ======================================
 
-// =========================================================
-// AI / OCR
-// =========================================================
-
-export function uploadMeterImage(
-    file,
-    readingId
-) {
-
-    const formData =
-        new FormData();
-
-
-    // -------------------------------------------------------
-    // รูปภาพมิเตอร์
-    // -------------------------------------------------------
-
-    formData.append(
-        "image",
-        file
-    );
-
-
-    // -------------------------------------------------------
-    // ReadingID
-    // -------------------------------------------------------
-
-    formData.append(
-        "readingId",
-        readingId
-    );
-
-
-    console.log(
-        "📤 Upload Meter Image"
-    );
-
-    console.log(
-        "ReadingID:",
-        readingId
-    );
-
-    console.log(
-        "File:",
-        file?.name
-    );
-
-
-    return http.upload(
-        "/ai/read-meter",
-        formData
-    );
-
-}
-
-
-// =========================================================
-// Generate / Open New Month
-// =========================================================
-//
-// ใช้สำหรับเปิดเดือนใหม่ในระบบ
-//
-// หมายเหตุ:
-// ระบบไม่ควรสร้าง Reading 108 รายการ
-// ล่วงหน้าด้วยข้อมูลปลอม
-//
-// =========================================================
-
-export function generateMeterMonth(
-    payload
-) {
-
+export function generateMeterMonth(payload) {
     return http.post(
         `${WORKSPACE_RESOURCE}/generate`,
         payload
     );
-
 }

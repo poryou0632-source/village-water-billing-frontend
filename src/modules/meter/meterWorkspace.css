@@ -7,25 +7,26 @@
 }
 
 /* Summary cards */
-.meter-kpi-grid {
+.meter-workspace .meter-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
 }
 
 .kpi-card {
-    padding: 18px;
+    min-width: 0;
+    padding: 12px 14px;
     border-radius: 14px;
 }
 
 .kpi-title {
-    margin-bottom: 8px;
+    margin-bottom: 5px;
     color: var(--muted);
     font-size: 13px;
 }
 
 .kpi-value {
-    font-size: 28px;
+    font-size: 23px;
     font-weight: 700;
 }
 
@@ -65,7 +66,9 @@
 .workspace-toolbar {
     position: relative;
     z-index: 5;
+    box-sizing: border-box;
     display: flex;
+    width: 100%;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
@@ -94,12 +97,16 @@
 }
 
 .meter-search-combobox {
-    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 0.75fr);
+    gap: 10px;
     width: 100%;
 }
 
 .meter-search-field {
+    box-sizing: border-box;
     display: flex;
+    width: 100%;
     align-items: center;
     gap: 9px;
     padding: 0 12px;
@@ -123,60 +130,16 @@
     box-shadow: none;
 }
 
-.meter-search-toggle {
-    flex: 0 0 auto;
-    padding: 5px 8px;
-    color: #64748b;
-    font-size: 20px;
-}
-
-.meter-search-dropdown {
-    position: absolute;
-    z-index: 40;
-    top: calc(100% + 6px);
-    left: 0;
+.meter-customer-select {
+    box-sizing: border-box;
     width: 100%;
-    max-height: min(45vh, 340px);
-    overflow-y: auto;
-    padding: 6px;
-    border: 1px solid #dbe2ef;
-    border-radius: 12px;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1px solid #d7deeb;
+    border-radius: 10px;
     background: #fff;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
-}
-
-.meter-search-dropdown[hidden],
-.meter-customer-option[hidden],
-.meter-customer-option-empty[hidden] {
-    display: none;
-}
-
-.meter-customer-option {
-    display: flex;
-    width: 100%;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    padding: 11px 12px;
-    border-radius: 8px;
     color: #172554;
-    text-align: left;
-}
-
-.meter-customer-option:hover,
-.meter-customer-option:focus-visible {
-    background: #eff6ff;
-}
-
-.meter-customer-option small {
-    color: #64748b;
-    font-size: 12px;
-}
-
-.meter-customer-option-empty {
-    padding: 14px;
-    color: #64748b;
-    text-align: center;
 }
 
 /* One household at a time */
@@ -231,10 +194,15 @@
     color: #64748b;
 }
 
+/* Previous and current reading */
 .meter-reading-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
+}
+
+.meter-reading-fields > .meter-reading-field:nth-child(3) {
+    grid-column: 1 / -1;
 }
 
 .meter-reading-field {
@@ -295,9 +263,10 @@
     line-height: 1.5;
 }
 
+/* Photo actions */
 .meter-reading-card-actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     margin-top: 18px;
 }
@@ -305,31 +274,122 @@
 .meter-reading-card-actions .btn {
     display: inline-flex;
     min-width: 0;
-    min-height: 48px;
-    flex: 1 1 170px;
+    min-height: 46px;
     align-items: center;
     justify-content: center;
-    padding: 12px;
+    padding: 10px 8px;
+    border: 1px solid #dbe4f2;
     border-radius: 12px;
+    background: #fff;
+    color: #24416f;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
+    cursor: pointer;
+    transition:
+        border-color 160ms ease,
+        background-color 160ms ease,
+        transform 160ms ease;
+}
+
+.meter-reading-card-actions .btn:hover:not(:disabled) {
+    border-color: #9bb8f8;
+    background: #f5f8ff;
+}
+
+.meter-reading-card-actions .btn:active:not(:disabled) {
+    transform: translateY(1px);
+}
+
+.meter-reading-card-actions .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
 }
 
 .meter-upload-label {
     cursor: pointer;
 }
 
+.meter-reading-card-actions .meter-save-action {
+    grid-column: 1 / -1;
+    border-color: #386af5;
+    background: #386af5;
+    color: #fff;
+}
+
+.meter-reading-card-actions .meter-save-action:hover:not(:disabled) {
+    border-color: #2456dc;
+    background: #2456dc;
+}
+
+/* Meter change request form */
+.meter-change-request {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 10px;
+    justify-content: center;
+}
+
+.meter-request-form {
+    display: grid;
+    gap: 14px;
+}
+
+.meter-request-help {
+    margin: 0;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+.meter-request-form .form-field span {
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.meter-request-form .form-field input,
+.meter-request-form .form-field textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d7deeb;
+    border-radius: 10px;
+    background: #fff;
+    font: inherit;
+}
+
+.meter-request-form .form-field textarea {
+    resize: vertical;
+}
+
+/* Pagination */
 .meter-reading-pagination {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(48px, auto) minmax(0, 1fr);
     align-items: center;
     gap: 12px;
     margin-top: 14px;
 }
 
-.meter-reading-pagination [data-meter-nav="next"] {
-    justify-self: end;
+.meter-reading-pagination [data-meter-nav="next"],
+.meter-reading-pagination [data-meter-nav="previous"] {
+    justify-self: stretch;
+}
+
+.meter-reading-pagination .btn {
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #dbe4f2;
+    border-radius: 12px;
+    background: #fff;
+    color: #24416f;
+    font: inherit;
+    font-weight: 650;
+    white-space: nowrap;
 }
 
 .meter-reading-count {
@@ -338,6 +398,7 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* Empty state */
 .meter-empty-state {
     padding: 42px 20px;
     color: #64748b;
@@ -349,7 +410,7 @@
     font-size: 28px;
 }
 
-/* Status and validation states */
+/* Status and validation */
 .status-badge {
     display: inline-flex;
     align-items: center;
@@ -364,6 +425,11 @@
 .status-badge.confirmed {
     background: #dcfce7;
     color: #166534;
+}
+
+.status-badge.verified {
+    background: #e8f1ff;
+    color: #2455c3;
 }
 
 .status-badge.pending {
@@ -458,7 +524,7 @@
 
 /* Responsive layout */
 @media (max-width: 1200px) {
-    .meter-kpi-grid {
+    .meter-workspace .meter-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
@@ -469,13 +535,32 @@
 }
 
 @media (max-width: 700px) {
+    .meter-search-combobox {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .toolbar-right,
+    .toolbar-left {
+        width: 100%;
+    }
+
     .toolbar-right {
         align-items: stretch;
     }
 
     .toolbar-right > select,
     .toolbar-right > .checkbox-inline {
+        box-sizing: border-box;
+        width: 100%;
         flex: 1 1 100%;
+    }
+
+    .workspace-toolbar select,
+    .meter-search-field,
+    .meter-customer-select {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
     }
 
     .meter-reading-card-header {
@@ -483,7 +568,16 @@
     }
 
     .meter-reading-fields {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .meter-reading-field {
+        padding: 12px 10px;
+    }
+
+    .meter-reading-value {
+        font-size: 20px;
     }
 
     .meter-reading-pagination .btn {
@@ -493,17 +587,50 @@
 }
 
 @media (max-width: 480px) {
-    .meter-kpi-grid {
-        grid-template-columns: minmax(0, 1fr);
+    .meter-workspace .meter-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .kpi-card {
+        min-width: 0;
+        padding: 12px 10px;
+    }
+
+    .kpi-title {
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .kpi-value {
+        font-size: 21px;
     }
 
     .meter-reading-card {
         padding: 14px;
     }
 
+    .meter-reading-card-actions {
+        gap: 8px;
+    }
+
     .meter-reading-card-actions .btn {
-        flex-basis: 100%;
-        width: 100%;
+        min-height: 44px;
+        font-size: 13px;
+    }
+
+    .meter-reading-pagination {
+        gap: 8px;
+    }
+
+    .meter-reading-pagination .btn {
+        min-height: 44px;
+        padding: 8px 6px;
+        font-size: 13px;
+    }
+
+    .meter-reading-count {
+        font-size: 12px;
     }
 
     .meter-reading-card-header .status-badge {

@@ -488,57 +488,49 @@ export async function addMeterReading(
 // Edit Meter Reading
 // =========================================================
 
-export async function editMeterReading(
-    id,
-    payload
-) {
 
-    const response =
-        await apiUpdateMeterReading(
-            id,
-            payload
+export async function editMeterReading(id, payload) {
+
+    console.log("EDIT METER READING");
+    console.log("ReadingID:", id);
+    console.log("Payload:", payload);
+
+    if (
+        id === null ||
+        id === undefined ||
+        String(id).trim() === "" ||
+        !Number.isFinite(Number(id))
+    ) {
+        throw new Error(
+            `Invalid ReadingID: ${id}`
         );
+    }
 
+    const response = await apiUpdateMeterReading(
+        id,
+        payload
+    );
 
-    const updated =
-        normalizeMeter(
-            response?.data ||
-            response
-        );
+    const updated = normalizeMeter(
+        response?.data || response
+    );
 
+    const state = meterStore.getState();
 
-    const state =
-        meterStore.getState();
+    const readings = state.readings.map(
+        (reading) =>
+            String(reading.ReadingID) === String(updated.ReadingID)
+                ? updated
+                : reading
+    );
 
-
-    const readings =
-        state.readings.map(
-            (reading) => {
-
-                return reading.ReadingID ===
-                    updated.ReadingID
-
-                    ? updated
-
-                    : reading;
-
-            }
-        );
-
-
-    meterStore.setState({
-
-        readings
-
-    });
-
+    meterStore.setState({ readings });
 
     recomputeFiltered();
 
-
     return updated;
-
 }
+
 
 
 // =========================================================

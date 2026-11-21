@@ -121,62 +121,66 @@ export function mountRegister(container, onBack) {
     // -------------------------------------
     // Initialize LINE LIFF
     // -------------------------------------
-
     async function initializeLINE() {
-        lineLoginButton.disabled = true;
-        lineStatus.textContent = "กำลังเชื่อมต่อ LINE...";
+    lineLoginButton.disabled = true;
+    lineStatus.textContent = "กำลังเชื่อมต่อ LINE...";
 
-        try {
-            await liff.init({
-                liffId: LIFF_ID
-            });
+    try {
+        await liff.init({
+            liffId: LIFF_ID,
+            withLoginOnExternalBrowser: true
+        });
 
-            liffInitialized = true;
+        liffInitialized = true;
 
-            if (!liff.isLoggedIn()) {
-                lineStatus.textContent =
-                    "กรุณากดปุ่มเพื่อเข้าสู่ระบบ LINE";
-
-                lineLoginButton.disabled = false;
-                return;
-            }
-
-            lineIdToken = liff.getIDToken();
-
-            if (!lineIdToken) {
-                throw new Error(
-                    "ไม่พบ LINE ID Token กรุณาเข้าสู่ระบบ LINE ใหม่"
-                );
-            }
-
-            isReady = true;
-
-            // ลบตัวระบุหลังกลับจาก LINE
-            const currentUrl = new URL(window.location.href);
-
-            if (currentUrl.searchParams.has("svb_line_register")) {
-                currentUrl.searchParams.delete("svb_line_register");
-
-                window.history.replaceState(
-                    {},
-                    document.title,
-                    currentUrl.pathname + currentUrl.search + currentUrl.hash
-                );
-            }
-
-            lineConnectSection.hidden = true;
-            form.hidden = false;
-
-        } catch (error) {
-            console.error("LINE LIFF Error:", error);
-
+        // ตรวจสอบสถานะ LINE หลังจาก LIFF เริ่มทำงาน
+        if (!liff.isLoggedIn()) {
             lineStatus.textContent =
-                error.message || "ไม่สามารถเชื่อมต่อ LINE ได้";
+                "กรุณากดปุ่มเพื่อเข้าสู่ระบบ LINE";
 
             lineLoginButton.disabled = false;
+            return;
         }
-    }
 
+        // รับ ID Token จาก LINE
+        lineIdToken = liff.getIDToken();
+
+        if (!lineIdToken) {
+            throw new Error(
+                "ไม่พบ LINE ID Token กรุณาเข้าสู่ระบบ LINE ใหม่"
+            );
+        }
+
+        isReady = true;
+
+        // ล้าง URL Flag หลังกลับจาก LINE
+        const currentUrl = new URL(window.location.href);
+
+        if (currentUrl.searchParams.has("svb_line_register")) {
+            currentUrl.searchParams.delete("svb_line_register");
+
+            window.history.replaceState(
+                {},
+                document.title,
+                currentUrl.pathname +
+                currentUrl.search +
+                currentUrl.hash
+            );
+        }
+
+        // แสดงแบบฟอร์มสมัครสมาชิกทันที
+        lineConnectSection.hidden = true;
+        form.hidden = false;
+
+    } catch (error) {
+        console.error("LINE LIFF Error:", error);
+
+        lineStatus.textContent =
+            error.message || "ไม่สามารถเชื่อมต่อ LINE ได้";
+
+        lineLoginButton.disabled = false;
+    }
+}
     // -------------------------------------
     // LINE Login
     // -------------------------------------

@@ -58,36 +58,50 @@ const logoutButton = document.getElementById("logout-btn");
 
 
 // -------------------------------------
-// LINE Registration Return State
+// LINE Registration State
 // -------------------------------------
 
 function isReturningFromLINE() {
-    const url = new URL(window.location.href);
-
-    const hasUrlFlag =
-        url.searchParams.get("svb_line_register") === "1";
-
-    let hasSessionFlag = false;
-
     try {
-        hasSessionFlag =
+        const url = new URL(window.location.href);
+
+        const hasUrlFlag =
+            url.searchParams.get("svb_line_register") === "1";
+
+        const hasSessionFlag =
             sessionStorage.getItem(
                 "svb_register_after_line_login"
             ) === "1";
-    } catch (error) {
-        console.warn("Cannot read registration session:", error);
-    }
 
-    return hasUrlFlag || hasSessionFlag;
+        return hasUrlFlag || hasSessionFlag;
+
+    } catch (error) {
+        console.warn("Cannot read LINE registration state:", error);
+        return false;
+    }
 }
+
 
 function clearLINERegistrationState() {
     try {
         sessionStorage.removeItem(
             "svb_register_after_line_login"
         );
+
+        const url = new URL(window.location.href);
+
+        if (url.searchParams.has("svb_line_register")) {
+            url.searchParams.delete("svb_line_register");
+
+            window.history.replaceState(
+                {},
+                document.title,
+                url.pathname + url.search + url.hash
+            );
+        }
+
     } catch (error) {
-        console.warn("Cannot clear registration session:", error);
+        console.warn("Cannot clear LINE registration state:", error);
     }
 }
 
@@ -134,9 +148,9 @@ function showLoginScreen() {
             showAuthenticatedApp();
         },
 
-        // ไปหน้าสมัครสมาชิก
+        // กดสมัครสมาชิกผ่าน LINE
         () => {
-            showRegisterScreen();
+            showRegisterScreen(true);
         }
     );
 }
@@ -146,7 +160,7 @@ function showLoginScreen() {
 // Register Screen
 // -------------------------------------
 
-function showRegisterScreen() {
+function showRegisterScreen(autoStartLine = true) {
     activeCleanup?.();
     activeCleanup = null;
 
@@ -156,10 +170,18 @@ function showRegisterScreen() {
     sidebar.hidden = true;
     topbar.hidden = true;
 
-    loginCleanup = mountRegister(content, () => {
-        clearLINERegistrationState();
-        showLoginScreen();
-    });
+    loginCleanup = mountRegister(
+        content,
+
+        // กลับไปหน้า Login
+        () => {
+            clearLINERegistrationState();
+            showLoginScreen();
+        },
+
+        // เริ่ม LINE Login อัตโนมัติ
+        autoStartLine
+    );
 }
 
 
@@ -292,13 +314,14 @@ async function checkApiStatus() {
 export function startApp() {
     const savedUser = getSavedUser();
 
-    // ตรวจสอบว่ากลับมาจาก LINE เพื่อสมัครสมาชิกหรือไม่
+    // ตรวจสอบว่าผู้ใช้กลับมาจาก LINE เพื่อสมัครสมาชิกหรือไม่
     const shouldReturnToRegister = isReturningFromLINE();
 
-    // ถ้ากำลังสมัครสมาชิก ให้ไปหน้าสมัครสมาชิกก่อน
     if (shouldReturnToRegister) {
         clearLINERegistrationState();
-        showRegisterScreen();
+
+        // เปิดหน้าสมัครสมาชิกโดยไม่ต้องกดปุ่ม LINE ซ้ำ
+        showRegisterScreen(true);
         return;
     }
 

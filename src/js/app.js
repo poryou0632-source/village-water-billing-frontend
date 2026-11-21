@@ -1,11 +1,19 @@
-// src/js/app.js
-// Application entry / router. Mounts the active module into #content
-// based on sidebar navigation, and pings the API for a live status dot.
+
+ // src/js/app.js
+// Application entry / router / authentication
 
 import { registerNavigate } from "./router.js";
 import { initNavigation } from "./ui/navigation.js";
 import { appStore } from "./state/store.js";
 import { API_BASE_URL } from "../api/config.js";
+
+import {
+    mountLogin,
+    getSavedUser,
+    clearLoginSession
+} from "../auth/login.js";
+
+import { mountRegister } from "../auth/register.js";
 
 import { mountDashboardModule } from "../modules/dashboard/index.js";
 import { mountCustomerModule } from "../modules/customer/index.js";
@@ -14,6 +22,10 @@ import { mountBillingModule } from "../modules/billing/index.js";
 import { mountCollectionModule } from "../modules/collection/index.js";
 import { mountAnalyticsModule } from "../modules/analytics/index.js";
 import { mountMeterChangeRequestsModule } from "../modules/meterChangeRequests/index.js";
+
+// -------------------------------------
+// Module Configuration
+// -------------------------------------
 
 const MODULE_MOUNTERS = {
     dashboard: mountDashboardModule,
@@ -25,49 +37,163 @@ const MODULE_MOUNTERS = {
     analytics: mountAnalyticsModule
 };
 
+// -------------------------------------
+// Application State
+// -------------------------------------
+
 let activeCleanup = null;
+let loginCleanup = null;
+let navigationInitialized = false;
+let apiStatusInterval = null;
+
+const content = document.getElementById("content");
+const sidebar = document.getElementById("sidebar");
+const topbar = document.querySelector(".topbar");
+
+// -------------------------------------
+// Login Screen
+// -------------------------------------
+
+function showLoginScreen() {
+    activeCleanup?.();
+    activeCleanup = null;
+
+    loginCleanup?.();
+    loginCleanup = null;
+
+    sidebar.hidden = true;
+    topbar.hidden = true;
+
+    loginCleanup = mountLogin(
+        content,
+
+        // Login สำเร็จ
+        () => {
+            loginCleanup?.();
+            loginCleanup = null;
+
+            showAuthenticatedApp();
+        },
+
+        // ไปหน้าสมัครสมาชิก
+        () => {
+            showRegisterScreen();
+        }
+    );
+}
+
+// -------------------------------------
+// Register Screen
+// -------------------------------------
+
+function showRegisterScreen() {
+    activeCleanup?.();
+    activeCleanup = null;
+
+    loginCleanup?.();
+    loginCleanup = null;
+
+    sidebar.hidden = true;
+    topbar.hidden = true;
+
+    loginCleanup = mountRegister(content, () => {
+        showLoginScreen();
+    });
+}
+
+// -------------------------------------
+// Authenticated Application
+// -------------------------------------
+
+function showAuthenticatedApp() {
+    loginCleanup?.();
+    loginCleanup = null;
+
+    sidebar.hidden = false;
+    topbar.hidden = false;
+
+    // Initialize navigation only once
+    if (!navigationInitialized) {
+        initNavigation(route => mountRoute(route));
+
+        registerNavigate(route => {
+            document
+                .querySelectorAll(".nav-item")
+                .forEach(item => item.classList.remove("active"));
+
+            document
+                .querySelector(`.nav-item[data-route="${route}"]`)
+                ?.classList.add("active");
+
+            mountRoute(route);
+        });
+
+        navigationInitialized = true;
+    }
+
+    document
+        .querySelectorAll(".nav-item")
+        .forEach(item => item.classList.remove("active"));
+
+    document
+        .querySelector('.nav-item[data-route="dashboard"]')
+        ?.classList.add("active");
+
+    mountRoute("dashboard");
+
+    checkApiStatus();
+
+    if (!apiStatusInterval) {
+        apiStatusInterval = setInterval(checkApiStatus, 30000);
+    }
+}
+
+// -------------------------------------
+// Module Router
+// -------------------------------------
 
 function mountRoute(route) {
-    const content = document.getElementById("content");
-
     activeCleanup?.();
+    activeCleanup = null;
 
     const mounter =
         MODULE_MOUNTERS[route] || MODULE_MOUNTERS.dashboard;
 
     activeCleanup = mounter(content) || null;
 
-    appStore.setState({ currentRoute: route });
+    appStore.setState({
+        currentRoute: route
+    });
 }
 
-registerNavigate(route => {
-    document
-        .querySelectorAll(".nav-item")
-        .forEach(item => item.classList.remove("active"));
-
-    document
-        .querySelector(`.nav-item[data-route="${route}"]`)
-        ?.classList.add("active");
-
-    mountRoute(route);
-});
+// -------------------------------------
+// API Status
+// -------------------------------------
 
 async function checkApiStatus() {
     const dot = document.getElementById("apiStatusDot");
     const label = document.getElementById("apiStatusLabel");
+
+    if (!dot || !label) return;
 
     try {
         const response = await fetch(`${API_BASE_URL}/customers`, {
             method: "GET"
         });
 
-        if (response.ok || response.status === 404) {
+        if (
+            response.ok ||
+            response.status === 401 ||
+            response.status === 403 ||
+            response.status === 404
+        ) {
             dot.classList.add("online");
             dot.classList.remove("offline");
             label.textContent = "API Connected";
         } else {
             throw new Error("API responded with an error");
         }
+
     } catch {
         dot.classList.add("offline");
         dot.classList.remove("online");
@@ -75,19 +201,31 @@ async function checkApiStatus() {
     }
 }
 
+// -------------------------------------
+// Start Application
+// -------------------------------------
+
 export function startApp() {
-    initNavigation(route => mountRoute(route));
+    const savedUser = getSavedUser();
 
-    document
-        .querySelector('.nav-item[data-route="dashboard"]')
-        ?.classList.add("active");
-
-    mountRoute("dashboard");
-    checkApiStatus();
-    setInterval(checkApiStatus, 30000);
+    if (savedUser) {
+        showAuthenticatedApp();
+    } else {
+        clearLoginSession();
+        showLoginScreen();
+    }
 }
 
+// -------------------------------------
+// Navigation
+// -------------------------------------
+
 export function navigate(route) {
+    if (!getSavedUser()) {
+        showLoginScreen();
+        return;
+    }
+
     document
         .querySelectorAll(".nav-item")
         .forEach(item => item.classList.remove("active"));
@@ -97,4 +235,22 @@ export function navigate(route) {
         ?.classList.add("active");
 
     mountRoute(route);
+}
+
+// -------------------------------------
+// Logout
+// -------------------------------------
+
+export function logout() {
+    clearLoginSession();
+
+    activeCleanup?.();
+    activeCleanup = null;
+
+    if (apiStatusInterval) {
+        clearInterval(apiStatusInterval);
+        apiStatusInterval = null;
+    }
+
+    showLoginScreen();
 }

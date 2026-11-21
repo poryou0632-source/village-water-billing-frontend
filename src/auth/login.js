@@ -1,10 +1,12 @@
 
+// src/auth/login.js
+
 import { loginUser } from "../api/authApi.js";
 
 const TOKEN_KEY = "smart-village-auth-token";
 const USER_KEY = "smart-village-auth-user";
 
-export function mountLogin(container, onLoginSuccess) {
+export function mountLogin(container, onLoginSuccess, onRegisterClick) {
     container.innerHTML = `
         <section class="login-page">
             <div class="login-card">
@@ -41,9 +43,12 @@ export function mountLogin(container, onLoginSuccess) {
                     </button>
                 </form>
 
-                <p class="login-footer">
-                    หากยังไม่มีบัญชี กรุณาติดต่อเจ้าหน้าที่ผู้ดูแลระบบ
-                </p>
+                <div class="login-footer">
+                    <p>ยังไม่มีบัญชีผู้ใช้งาน?</p>
+                    <button id="goRegister" type="button">
+                        สมัครสมาชิกผ่าน LINE
+                    </button>
+                </div>
             </div>
         </section>
     `;
@@ -53,6 +58,7 @@ export function mountLogin(container, onLoginSuccess) {
     const passwordInput = container.querySelector("#loginPassword");
     const errorBox = container.querySelector("#loginError");
     const submitButton = container.querySelector("#loginSubmit");
+    const registerButton = container.querySelector("#goRegister");
 
     async function handleSubmit(event) {
         event.preventDefault();
@@ -72,27 +78,35 @@ export function mountLogin(container, onLoginSuccess) {
                 throw new Error("รูปแบบข้อมูลตอบกลับจากระบบไม่ถูกต้อง");
             }
 
-            // เก็บ Token และข้อมูลผู้ใช้หลัง Login สำเร็จเท่านั้น
             localStorage.setItem(TOKEN_KEY, result.token);
             localStorage.setItem(USER_KEY, JSON.stringify(result.user));
 
             onLoginSuccess(result.user);
+
         } catch (error) {
             errorBox.textContent =
                 error?.details?.message ||
                 error?.message ||
                 "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่";
+
             errorBox.hidden = false;
+
         } finally {
             submitButton.disabled = false;
             submitButton.textContent = "เข้าสู่ระบบ";
         }
     }
 
+    function handleRegisterClick() {
+        onRegisterClick?.();
+    }
+
     form.addEventListener("submit", handleSubmit);
+    registerButton.addEventListener("click", handleRegisterClick);
 
     return () => {
         form.removeEventListener("submit", handleSubmit);
+        registerButton.removeEventListener("click", handleRegisterClick);
     };
 }
 
@@ -104,7 +118,9 @@ export function getSavedUser() {
         if (!token || !userText) return null;
 
         const user = JSON.parse(userText);
+
         return user && user.UserID && user.Role ? user : null;
+
     } catch {
         return null;
     }

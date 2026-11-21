@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@line/liff": "^2.32.0",
     "chart.js": "^4.4.4",
     "html2pdf.js": "^0.14.0"
   },

@@ -7,7 +7,7 @@ function syncAppViewportHeight() {
     document.documentElement.style.setProperty(
         '--app-viewport-height',
         `${Math.round(height)}px`
-    );
+    )
 }
 
 syncAppViewportHeight();

@@ -1,11 +1,13 @@
 
- // src/js/app.js
+// src/js/app.js
 // Application entry / router / authentication
 
 import { registerNavigate } from "./router.js";
 import { initNavigation } from "./ui/navigation.js";
 import { appStore } from "./state/store.js";
 import { API_BASE_URL } from "../api/config.js";
+
+import { mountRegistrationRequestsModule } from "../modules/registrationRequests/index.js";
 
 import {
     mountLogin,
@@ -23,6 +25,7 @@ import { mountCollectionModule } from "../modules/collection/index.js";
 import { mountAnalyticsModule } from "../modules/analytics/index.js";
 import { mountMeterChangeRequestsModule } from "../modules/meterChangeRequests/index.js";
 
+
 // -------------------------------------
 // Module Configuration
 // -------------------------------------
@@ -32,10 +35,12 @@ const MODULE_MOUNTERS = {
     customers: mountCustomerModule,
     meters: mountMeterModule,
     "meter-requests": mountMeterChangeRequestsModule,
+    "registration-requests": mountRegistrationRequestsModule,
     billing: mountBillingModule,
     collection: mountCollectionModule,
     analytics: mountAnalyticsModule
 };
+
 
 // -------------------------------------
 // Application State
@@ -49,6 +54,25 @@ let apiStatusInterval = null;
 const content = document.getElementById("content");
 const sidebar = document.getElementById("sidebar");
 const topbar = document.querySelector(".topbar");
+const logoutButton = document.getElementById("logout-btn");
+
+
+// -------------------------------------
+// Logout Button Event
+// -------------------------------------
+
+if (logoutButton) {
+    logoutButton.addEventListener("click", () => {
+        const confirmed = window.confirm(
+            "คุณต้องการออกจากระบบหรือไม่?"
+        );
+
+        if (confirmed) {
+            logout();
+        }
+    });
+}
+
 
 // -------------------------------------
 // Login Screen
@@ -82,6 +106,7 @@ function showLoginScreen() {
     );
 }
 
+
 // -------------------------------------
 // Register Screen
 // -------------------------------------
@@ -101,6 +126,7 @@ function showRegisterScreen() {
     });
 }
 
+
 // -------------------------------------
 // Authenticated Application
 // -------------------------------------
@@ -114,11 +140,14 @@ function showAuthenticatedApp() {
 
     // Initialize navigation only once
     if (!navigationInitialized) {
-        initNavigation(route => mountRoute(route));
+        initNavigation(
+            route => mountRoute(route),
+            getSavedUser()
+        );
 
         registerNavigate(route => {
             document
-                .querySelectorAll(".nav-item")
+                .querySelectorAll(".nav-item[data-route]")
                 .forEach(item => item.classList.remove("active"));
 
             document
@@ -131,8 +160,16 @@ function showAuthenticatedApp() {
         navigationInitialized = true;
     }
 
+    // แสดงเมนูตามสิทธิ์ของผู้ใช้ปัจจุบัน
     document
-        .querySelectorAll(".nav-item")
+        .querySelectorAll(".nav-item[data-role]")
+        .forEach(item => {
+            item.hidden =
+                item.dataset.role !== getSavedUser()?.Role;
+        });
+
+    document
+        .querySelectorAll(".nav-item[data-route]")
         .forEach(item => item.classList.remove("active"));
 
     document
@@ -148,11 +185,20 @@ function showAuthenticatedApp() {
     }
 }
 
+
 // -------------------------------------
 // Module Router
 // -------------------------------------
 
 function mountRoute(route) {
+    // ตรวจสอบสิทธิ์ Admin
+    if (
+        route === "registration-requests" &&
+        getSavedUser()?.Role !== "Admin"
+    ) {
+        route = "dashboard";
+    }
+
     activeCleanup?.();
     activeCleanup = null;
 
@@ -165,6 +211,7 @@ function mountRoute(route) {
         currentRoute: route
     });
 }
+
 
 // -------------------------------------
 // API Status
@@ -201,6 +248,7 @@ async function checkApiStatus() {
     }
 }
 
+
 // -------------------------------------
 // Start Application
 // -------------------------------------
@@ -208,13 +256,23 @@ async function checkApiStatus() {
 export function startApp() {
     const savedUser = getSavedUser();
 
+    // ตรวจสอบว่าผู้ใช้กลับมาจาก LINE เพื่อสมัครสมาชิกหรือไม่
+    const shouldReturnToRegister =
+        sessionStorage.getItem("svb_register_after_line_login") === "1";
+
     if (savedUser) {
         showAuthenticatedApp();
+
+    } else if (shouldReturnToRegister) {
+        sessionStorage.removeItem("svb_register_after_line_login");
+        showRegisterScreen();
+
     } else {
         clearLoginSession();
         showLoginScreen();
     }
 }
+
 
 // -------------------------------------
 // Navigation
@@ -227,7 +285,7 @@ export function navigate(route) {
     }
 
     document
-        .querySelectorAll(".nav-item")
+        .querySelectorAll(".nav-item[data-route]")
         .forEach(item => item.classList.remove("active"));
 
     document
@@ -237,20 +295,28 @@ export function navigate(route) {
     mountRoute(route);
 }
 
+
 // -------------------------------------
 // Logout
 // -------------------------------------
 
 export function logout() {
+    // ล้าง Session ของผู้ใช้
     clearLoginSession();
 
+    // ล้างสถานะกลับจาก LINE
+    sessionStorage.removeItem("svb_register_after_line_login");
+
+    // หยุด Module ปัจจุบัน
     activeCleanup?.();
     activeCleanup = null;
 
+    // หยุดตรวจสอบ API อัตโนมัติ
     if (apiStatusInterval) {
         clearInterval(apiStatusInterval);
         apiStatusInterval = null;
     }
 
+    // กลับไปหน้า Login
     showLoginScreen();
 }

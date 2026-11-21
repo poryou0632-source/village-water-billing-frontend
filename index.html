@@ -1,5 +1,6 @@
+
 <!doctype html>
-<html lang="en">
+<html lang="th">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -22,7 +23,11 @@
 
 <body>
   <div id="app">
+
+    <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
+
+      <!-- Brand -->
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 40 40" width="28" height="28">
@@ -48,60 +53,100 @@
         </div>
       </div>
 
-      <nav class="nav" id="mainNav" aria-label="Primary">
+      <!-- Navigation -->
+      <nav class="nav" id="mainNav" aria-label="เมนูหลัก">
+
         <button class="nav-item" data-route="dashboard">
-          <span class="nav-icon">⌂</span> ภาพรวม
+          <span class="nav-icon">⌂</span>
+          ภาพรวม
         </button>
 
         <button class="nav-item" data-route="customers">
-          <span class="nav-icon">☰</span> จัดการผู้ใช้น้ำ
+          <span class="nav-icon">☰</span>
+          จัดการผู้ใช้น้ำ
+        </button>
+
+        <button
+          class="nav-item"
+          data-route="registration-requests"
+          data-role="Admin"
+        >
+          <span class="nav-icon">♙</span>
+          คำขอสมัครสมาชิก
         </button>
 
         <button class="nav-item" data-route="meters">
-          <span class="nav-icon">◔</span> บันทึกมิเตอร์น้ำ
+          <span class="nav-icon">◔</span>
+          บันทึกมิเตอร์น้ำ
         </button>
 
         <button class="nav-item" data-route="meter-requests">
-          <span class="nav-icon">✓</span> ตรวจคำร้องมิเตอร์
+          <span class="nav-icon">✓</span>
+          ตรวจคำร้องมิเตอร์
         </button>
 
         <button class="nav-item" data-route="billing">
-          <span class="nav-icon">▤</span> การออกใบแจ้งหนี้
+          <span class="nav-icon">▤</span>
+          การออกใบแจ้งหนี้
         </button>
 
         <button class="nav-item" data-route="collection">
-          <span class="nav-icon">฿</span> รับชำระเงิน
+          <span class="nav-icon">฿</span>
+          รับชำระเงิน
         </button>
 
         <button class="nav-item" data-route="analytics">
-          <span class="nav-icon">◪</span> วิเคราะห์ข้อมูล
+          <span class="nav-icon">◪</span>
+          วิเคราะห์ข้อมูล
         </button>
+
       </nav>
 
+      <!-- Sidebar Footer -->
       <div class="sidebar-footer">
+
+        <!-- Logout Button -->
+        <button
+          type="button"
+          class="sidebar-logout-btn"
+          id="logout-btn"
+        >
+          <span class="nav-icon">↪</span>
+          <span>ออกจากระบบ</span>
+        </button>
+
+        <!-- API Status -->
         <div class="api-status" id="apiStatus">
           <span class="status-dot" id="apiStatusDot"></span>
           <span id="apiStatusLabel">Checking API…</span>
         </div>
+
       </div>
     </aside>
 
+    <!-- Main -->
     <div class="main">
+
+      <!-- Topbar -->
       <header class="topbar">
         <button
           class="hamburger"
           id="hamburgerBtn"
-          aria-label="Toggle menu"
+          aria-label="เปิดหรือปิดเมนู"
         >☰</button>
 
         <h1 class="page-title" id="pageTitle">Dashboard</h1>
+
         <div class="topbar-spacer"></div>
       </header>
 
+      <!-- Page Content -->
       <main class="content" id="content" tabindex="-1"></main>
+
     </div>
   </div>
 
+  <!-- Toast -->
   <div
     id="toastContainer"
     class="toast-container"
@@ -109,8 +154,11 @@
     aria-atomic="true"
   ></div>
 
+  <!-- Modal -->
   <div id="modalRoot"></div>
 
+  <!-- Application -->
   <script type="module" src="/src/main.js"></script>
+
 </body>
 </html>

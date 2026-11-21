@@ -155,12 +155,25 @@ export function mountRegister(container, onBack) {
     }
 
     function handleLineLogin() {
+    try {
         if (!liff.isLoggedIn()) {
+            // จำไว้ว่าผู้ใช้กำลังสมัครสมาชิก
+            sessionStorage.setItem(
+                "svb_register_after_line_login",
+                "1"
+            );
+
             liff.login({
                 redirectUri: window.location.href
             });
         }
+    } catch (error) {
+        console.error("LINE Login Error:", error);
+
+        lineStatus.textContent =
+            error.message || "ไม่สามารถเข้าสู่ระบบ LINE ได้";
     }
+}
 
     async function handleRegister(event) {
         event.preventDefault();

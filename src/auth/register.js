@@ -9,6 +9,7 @@ const LIFF_ID = "2012710090-sUeUPluS";
 export function mountRegister(container, onBack) {
     let lineIdToken = null;
     let isReady = false;
+    let liffInitialized = false;
 
     container.innerHTML = `
         <section class="login-page">
@@ -23,12 +24,12 @@ export function mountRegister(container, onBack) {
                 </p>
 
                 <div id="lineConnectSection">
-                    <button id="lineLoginButton" type="button">
+                    <button id="lineLoginButton" type="button" disabled>
                         เข้าสู่ระบบด้วย LINE
                     </button>
 
                     <p id="lineStatus" role="status">
-                        กรุณายืนยันตัวตนผ่าน LINE
+                        กำลังเตรียมเชื่อมต่อ LINE...
                     </p>
                 </div>
 
@@ -117,6 +118,10 @@ export function mountRegister(container, onBack) {
         errorBox.hidden = false;
     }
 
+    // -------------------------------------
+    // Initialize LINE LIFF
+    // -------------------------------------
+
     async function initializeLINE() {
         lineLoginButton.disabled = true;
         lineStatus.textContent = "กำลังเชื่อมต่อ LINE...";
@@ -126,8 +131,12 @@ export function mountRegister(container, onBack) {
                 liffId: LIFF_ID
             });
 
+            liffInitialized = true;
+
             if (!liff.isLoggedIn()) {
-                lineStatus.textContent = "กรุณากดปุ่มเพื่อเข้าสู่ระบบ LINE";
+                lineStatus.textContent =
+                    "กรุณากดปุ่มเพื่อเข้าสู่ระบบ LINE";
+
                 lineLoginButton.disabled = false;
                 return;
             }
@@ -141,6 +150,20 @@ export function mountRegister(container, onBack) {
             }
 
             isReady = true;
+
+            // ลบตัวระบุหลังกลับจาก LINE
+            const currentUrl = new URL(window.location.href);
+
+            if (currentUrl.searchParams.has("svb_line_register")) {
+                currentUrl.searchParams.delete("svb_line_register");
+
+                window.history.replaceState(
+                    {},
+                    document.title,
+                    currentUrl.pathname + currentUrl.search + currentUrl.hash
+                );
+            }
+
             lineConnectSection.hidden = true;
             form.hidden = false;
 
@@ -154,26 +177,62 @@ export function mountRegister(container, onBack) {
         }
     }
 
+    // -------------------------------------
+    // LINE Login
+    // -------------------------------------
+
     function handleLineLogin() {
-    try {
-        if (!liff.isLoggedIn()) {
-            // จำไว้ว่าผู้ใช้กำลังสมัครสมาชิก
-            sessionStorage.setItem(
-                "svb_register_after_line_login",
+        try {
+            if (!liffInitialized) {
+                lineStatus.textContent =
+                    "กรุณารอสักครู่ ระบบกำลังเตรียมเชื่อมต่อ LINE";
+
+                return;
+            }
+
+            if (liff.isLoggedIn()) {
+                initializeLINE();
+                return;
+            }
+
+            // สร้าง URL สำหรับกลับมาหน้าสมัครสมาชิก
+            const redirectUrl = new URL(window.location.href);
+
+            redirectUrl.searchParams.set(
+                "svb_line_register",
                 "1"
             );
 
-            liff.login({
-                redirectUri: window.location.href
-            });
-        }
-    } catch (error) {
-        console.error("LINE Login Error:", error);
+            // จำสถานะการสมัครสมาชิกไว้ด้วย
+            try {
+                sessionStorage.setItem(
+                    "svb_register_after_line_login",
+                    "1"
+                );
+            } catch (storageError) {
+                console.warn(
+                    "Cannot save registration session:",
+                    storageError
+                );
+            }
 
-        lineStatus.textContent =
-            error.message || "ไม่สามารถเข้าสู่ระบบ LINE ได้";
+            liff.login({
+                redirectUri: redirectUrl.toString()
+            });
+
+        } catch (error) {
+            console.error("LINE Login Error:", error);
+
+            lineStatus.textContent =
+                error.message || "ไม่สามารถเข้าสู่ระบบ LINE ได้";
+
+            lineLoginButton.disabled = false;
+        }
     }
-}
+
+    // -------------------------------------
+    // Submit Registration
+    // -------------------------------------
 
     async function handleRegister(event) {
         event.preventDefault();
@@ -181,7 +240,7 @@ export function mountRegister(container, onBack) {
         errorBox.hidden = true;
         successBox.hidden = true;
 
-        if (!isReady) {
+        if (!isReady || !lineIdToken) {
             showError("กรุณายืนยันตัวตนผ่าน LINE ก่อน");
             return;
         }
@@ -190,11 +249,13 @@ export function mountRegister(container, onBack) {
         submitButton.textContent = "กำลังส่งคำขอ...";
 
         try {
-            // ขอ Token ใหม่ก่อนส่งข้อมูลสมัครสมาชิก
+            // ขอ Token ใหม่ก่อนส่งข้อมูล
             const freshToken = liff.getIDToken();
 
             if (!freshToken) {
-                throw new Error("ไม่สามารถยืนยันตัวตน LINE ได้ กรุณาเข้าสู่ระบบใหม่");
+                throw new Error(
+                    "ไม่สามารถยืนยันตัวตน LINE ได้ กรุณาเข้าสู่ระบบใหม่"
+                );
             }
 
             const data = {
@@ -228,9 +289,25 @@ export function mountRegister(container, onBack) {
         }
     }
 
+    // -------------------------------------
+    // Back to Login
+    // -------------------------------------
+
     function handleBack() {
+        try {
+            sessionStorage.removeItem(
+                "svb_register_after_line_login"
+            );
+        } catch (error) {
+            console.warn(error);
+        }
+
         onBack?.();
     }
+
+    // -------------------------------------
+    // Event Listeners
+    // -------------------------------------
 
     lineLoginButton.addEventListener("click", handleLineLogin);
     form.addEventListener("submit", handleRegister);

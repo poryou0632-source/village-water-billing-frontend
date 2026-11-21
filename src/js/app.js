@@ -58,6 +58,41 @@ const logoutButton = document.getElementById("logout-btn");
 
 
 // -------------------------------------
+// LINE Registration Return State
+// -------------------------------------
+
+function isReturningFromLINE() {
+    const url = new URL(window.location.href);
+
+    const hasUrlFlag =
+        url.searchParams.get("svb_line_register") === "1";
+
+    let hasSessionFlag = false;
+
+    try {
+        hasSessionFlag =
+            sessionStorage.getItem(
+                "svb_register_after_line_login"
+            ) === "1";
+    } catch (error) {
+        console.warn("Cannot read registration session:", error);
+    }
+
+    return hasUrlFlag || hasSessionFlag;
+}
+
+function clearLINERegistrationState() {
+    try {
+        sessionStorage.removeItem(
+            "svb_register_after_line_login"
+        );
+    } catch (error) {
+        console.warn("Cannot clear registration session:", error);
+    }
+}
+
+
+// -------------------------------------
 // Logout Button Event
 // -------------------------------------
 
@@ -122,6 +157,7 @@ function showRegisterScreen() {
     topbar.hidden = true;
 
     loginCleanup = mountRegister(content, () => {
+        clearLINERegistrationState();
         showLoginScreen();
     });
 }
@@ -256,21 +292,25 @@ async function checkApiStatus() {
 export function startApp() {
     const savedUser = getSavedUser();
 
-    // ตรวจสอบว่าผู้ใช้กลับมาจาก LINE เพื่อสมัครสมาชิกหรือไม่
-    const shouldReturnToRegister =
-        sessionStorage.getItem("svb_register_after_line_login") === "1";
+    // ตรวจสอบว่ากลับมาจาก LINE เพื่อสมัครสมาชิกหรือไม่
+    const shouldReturnToRegister = isReturningFromLINE();
 
+    // ถ้ากำลังสมัครสมาชิก ให้ไปหน้าสมัครสมาชิกก่อน
+    if (shouldReturnToRegister) {
+        clearLINERegistrationState();
+        showRegisterScreen();
+        return;
+    }
+
+    // ถ้ามี Session ผู้ใช้งาน ให้เข้าระบบตามปกติ
     if (savedUser) {
         showAuthenticatedApp();
-
-    } else if (shouldReturnToRegister) {
-        sessionStorage.removeItem("svb_register_after_line_login");
-        showRegisterScreen();
-
-    } else {
-        clearLoginSession();
-        showLoginScreen();
+        return;
     }
+
+    // ไม่มี Session ให้แสดงหน้า Login
+    clearLoginSession();
+    showLoginScreen();
 }
 
 
@@ -305,7 +345,7 @@ export function logout() {
     clearLoginSession();
 
     // ล้างสถานะกลับจาก LINE
-    sessionStorage.removeItem("svb_register_after_line_login");
+    clearLINERegistrationState();
 
     // หยุด Module ปัจจุบัน
     activeCleanup?.();

@@ -1,3 +1,4 @@
+
 // src/modules/meter/workspace/readingEvents.js
 
 import { validateMeterReading } from "../../../utils/validator.js";
@@ -15,19 +16,26 @@ export function bindReadingEvents() {
 }
 
 function handleClick(event) {
-    const requestButton = event.target.closest(".meter-change-request");
+    const target = event.target;
+
+    if (!(target instanceof Element)) return;
+
+    const requestButton = target.closest(".meter-change-request");
+
     if (requestButton) {
         openMeterChangeRequest(requestButton.dataset.id);
         return;
     }
 
-    const saveButton = event.target.closest(".save-reading");
+    const saveButton = target.closest(".save-reading");
+
     if (saveButton) {
         handleSave(saveButton);
         return;
     }
 
-    const editButton = event.target.closest(".edit-reading");
+    const editButton = target.closest(".edit-reading");
+
     if (editButton) {
         handleEdit(editButton);
     }
@@ -37,10 +45,12 @@ function openMeterChangeRequest(readingId) {
     const currentInput = document.querySelector(
         `.current-reading[data-id="${readingId}"]`
     );
+
     const currentValue = currentInput?.value ?? "";
 
     openModal({
         title: "คำร้องขอเปลี่ยน/แก้ไขมิเตอร์",
+
         bodyHtml: `
             <div class="meter-request-form">
                 <p class="meter-request-help">
@@ -91,6 +101,7 @@ function openMeterChangeRequest(readingId) {
                 </label>
             </div>
         `,
+
         buttons: [
             {
                 label: "ยกเลิก",
@@ -100,6 +111,7 @@ function openMeterChangeRequest(readingId) {
                 label: "ส่งคำร้อง",
                 className: "btn-primary",
                 closeOnClick: false,
+
                 onClick: async () => {
                     const requested =
                         document.getElementById("requestMeterValue")?.value;
@@ -113,13 +125,20 @@ function openMeterChangeRequest(readingId) {
                     const requester =
                         document.getElementById("requestMeterRequester")?.value.trim();
 
-                    if (requested === "" || !Number.isFinite(Number(requested))) {
+                    if (
+                        requested === "" ||
+                        requested == null ||
+                        !Number.isFinite(Number(requested)) ||
+                        Number(requested) < 0
+                    ) {
                         toast.warning("กรุณาระบุเลขมิเตอร์ที่ต้องการ");
                         return;
                     }
 
                     if (!subject || !reason || !requester) {
-                        toast.warning("กรุณากรอกหัวข้อ เหตุผล และชื่อผู้ยื่นคำร้อง");
+                        toast.warning(
+                            "กรุณากรอกหัวข้อ เหตุผล และชื่อผู้ยื่นคำร้อง"
+                        );
                         return;
                     }
 
@@ -132,10 +151,16 @@ function openMeterChangeRequest(readingId) {
                             RequesterName: requester
                         });
 
-                        toast.success("ส่งคำร้องให้เจ้าหน้าที่ตรวจสอบแล้ว");
+                        toast.success(
+                            "ส่งคำร้องให้เจ้าหน้าที่ตรวจสอบแล้ว"
+                        );
+
                         closeModal();
+
                     } catch (error) {
-                        toast.error(error.message || "ส่งคำร้องไม่สำเร็จ");
+                        toast.error(
+                            error.message || "ส่งคำร้องไม่สำเร็จ"
+                        );
                     }
                 }
             }
@@ -144,7 +169,12 @@ function openMeterChangeRequest(readingId) {
 }
 
 function handleInputChange(event) {
-    const input = event.target.closest(".current-reading");
+    const target = event.target;
+
+    if (!(target instanceof Element)) return;
+
+    const input = target.closest(".current-reading");
+
     if (!input) return;
 
     const usageElement = document.getElementById(
@@ -163,12 +193,7 @@ function handleInputChange(event) {
 
     if (!usageElement) return;
 
-    if (current === null) {
-        usageElement.textContent = "-";
-        return;
-    }
-
-    if (previous === null) {
+    if (current === null || previous === null) {
         usageElement.textContent = "-";
         return;
     }
@@ -207,9 +232,12 @@ async function handleSave(button) {
         `.current-reading[data-id="${id}"]`
     );
 
-    if (!input) return;
+    if (!input) {
+        toast.error("ไม่พบช่องกรอกเลขมิเตอร์");
+        return;
+    }
 
-    if (!input.value) {
+    if (input.value.trim() === "") {
         toast.warning("กรุณากรอกเลขมิเตอร์");
         input.focus();
         return;
@@ -220,7 +248,7 @@ async function handleSave(button) {
             ? null
             : Number(input.dataset.previous);
 
-    if (previous === null) {
+    if (previous === null || !Number.isFinite(previous)) {
         toast.warning(
             "ไม่สามารถบันทึกได้ เนื่องจากไม่มีข้อมูลเลขมิเตอร์ครั้งก่อน"
         );
@@ -229,24 +257,33 @@ async function handleSave(button) {
 
     const current = Number(input.value);
 
+    if (!Number.isFinite(current) || current < 0) {
+        toast.warning("กรุณากรอกเลขมิเตอร์ให้ถูกต้อง");
+        input.focus();
+        return;
+    }
+
     const result = validateMeterReading({
         previousReading: previous,
         currentReading: current
     });
 
     if (!result.valid) {
-        toast.error(result.warnings[0].message);
+        toast.error(
+            result.warnings[0]?.message || "เลขมิเตอร์ไม่ถูกต้อง"
+        );
+
         input.focus();
         return;
     }
 
+    const aiButton = document.querySelector(
+        `.ai-reading-btn[data-id="${id}"]`
+    );
+
     try {
         button.disabled = true;
         input.disabled = true;
-
-        const aiButton = document.querySelector(
-            `.ai-reading-btn[data-id="${id}"]`
-        );
 
         if (aiButton) {
             aiButton.disabled = true;
@@ -263,29 +300,37 @@ async function handleSave(button) {
         );
 
         if (usageElement) {
-            usageElement.textContent = Math.abs(current - previous);
+            usageElement.textContent = result.usage;
         }
 
         toast.success("บันทึกข้อมูลสำเร็จ");
 
         button.disabled = false;
-        button.classList.remove("save-reading", "btn-primary");
-        button.classList.add("edit-reading", "btn-warning");
+
+        button.classList.remove(
+            "save-reading",
+            "btn-primary"
+        );
+
+        button.classList.add(
+            "edit-reading",
+            "btn-warning"
+        );
+
         button.innerHTML = "✏️ แก้ไข";
+
     } catch (error) {
         input.disabled = false;
         button.disabled = false;
         button.innerHTML = "💾 บันทึก";
 
-        const aiButton = document.querySelector(
-            `.ai-reading-btn[data-id="${id}"]`
-        );
-
         if (aiButton) {
             aiButton.disabled = false;
         }
 
-        toast.error(error.message || "บันทึกข้อมูลไม่สำเร็จ");
+        toast.error(
+            error.message || "บันทึกข้อมูลไม่สำเร็จ"
+        );
     }
 }
 
@@ -296,7 +341,10 @@ function handleEdit(button) {
         `.current-reading[data-id="${id}"]`
     );
 
-    if (!input) return;
+    if (!input) {
+        toast.error("ไม่พบช่องกรอกเลขมิเตอร์");
+        return;
+    }
 
     input.disabled = false;
 
@@ -311,7 +359,82 @@ function handleEdit(button) {
     input.focus();
     input.select();
 
-    button.classList.remove("edit-reading", "btn-warning");
-    button.classList.add("save-reading", "btn-primary");
+    button.classList.remove(
+        "edit-reading",
+        "btn-warning"
+    );
+
+    button.classList.add(
+        "save-reading",
+        "btn-primary"
+    );
+
     button.innerHTML = "💾 บันทึก";
+}
+
+export function prepareManualReading(readingId, value) {
+    const input = document.querySelector(
+        `.current-reading[data-id="${readingId}"]`
+    );
+
+    if (!input) {
+        toast.error("ไม่พบช่องกรอกเลขมิเตอร์");
+        return false;
+    }
+
+    const textValue = String(value ?? "").trim();
+    const current = Number(textValue);
+
+    if (
+        textValue === "" ||
+        !Number.isFinite(current) ||
+        current < 0
+    ) {
+        toast.warning("กรุณากรอกเลขมิเตอร์ให้ถูกต้อง");
+        return false;
+    }
+
+    const saveButton = document.querySelector(
+        `.save-reading[data-id="${readingId}"]`
+    );
+
+    const editButton = document.querySelector(
+        `.edit-reading[data-id="${readingId}"]`
+    );
+
+    // ต้องมีปุ่มบันทึกหรือปุ่มแก้ไขอยู่จริง
+    if (!saveButton && !editButton) {
+        toast.error("ไม่พบปุ่มบันทึกเลขมิเตอร์");
+        return false;
+    }
+
+    input.disabled = false;
+    input.value = String(current);
+
+    input.dispatchEvent(
+        new Event("input", { bubbles: true })
+    );
+
+    // ถ้าปุ่มยังเป็นปุ่มแก้ไข ให้เปลี่ยนเป็นปุ่มบันทึก
+    if (editButton) {
+        editButton.classList.remove(
+            "edit-reading",
+            "btn-warning"
+        );
+
+        editButton.classList.add(
+            "save-reading",
+            "btn-primary"
+        );
+
+        editButton.innerHTML = "💾 บันทึก";
+    }
+
+    input.focus();
+
+    toast.success(
+        "นำเลขมิเตอร์ไปใส่ในช่องแล้ว กรุณากดบันทึก"
+    );
+
+    return true;
 }

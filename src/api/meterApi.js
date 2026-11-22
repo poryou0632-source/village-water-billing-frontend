@@ -82,6 +82,15 @@ export function uploadMeterImage(file, readingId) {
     return http.upload("/ai/read-meter", formData);
 }
 
+/**
+ * ตรวจสอบจำนวนครั้งที่เหลือสำหรับ OCR
+ */
+export function fetchMeterOCRQuota(readingId) {
+    return http.get(
+        `/ai/read-meter/${encodeURIComponent(readingId)}/quota`
+    );
+}
+
 // ======================================
 // Generate New Month
 // ======================================

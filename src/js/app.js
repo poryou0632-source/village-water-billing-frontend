@@ -7,8 +7,6 @@ import { initNavigation } from "./ui/navigation.js";
 import { appStore } from "./state/store.js";
 import { API_BASE_URL } from "../api/config.js";
 
-import { mountRegistrationRequestsModule } from "../modules/registrationRequests/index.js";
-
 import {
     mountLogin,
     getSavedUser,
@@ -17,6 +15,10 @@ import {
 
 import { mountRegister } from "../auth/register.js";
 
+// -------------------------------------
+// Modules
+// -------------------------------------
+
 import { mountDashboardModule } from "../modules/dashboard/index.js";
 import { mountCustomerModule } from "../modules/customer/index.js";
 import { mountMeterModule } from "../modules/meter/index.js";
@@ -24,6 +26,12 @@ import { mountBillingModule } from "../modules/billing/index.js";
 import { mountCollectionModule } from "../modules/collection/index.js";
 import { mountAnalyticsModule } from "../modules/analytics/index.js";
 import { mountMeterChangeRequestsModule } from "../modules/meterChangeRequests/index.js";
+import { mountRegistrationRequestsModule } from "../modules/registrationRequests/index.js";
+
+// Resident Modules
+import { mountResidentModule } from "../modules/resident/index.js";
+import { mountResidentBillsModule } from "../modules/resident/residentBills.js";
+import { mountResidentPaymentModule } from "../modules/resident/residentPayment.js";
 
 
 // -------------------------------------
@@ -31,6 +39,7 @@ import { mountMeterChangeRequestsModule } from "../modules/meterChangeRequests/i
 // -------------------------------------
 
 const MODULE_MOUNTERS = {
+    // Staff / Admin
     dashboard: mountDashboardModule,
     customers: mountCustomerModule,
     meters: mountMeterModule,
@@ -38,8 +47,25 @@ const MODULE_MOUNTERS = {
     "registration-requests": mountRegistrationRequestsModule,
     billing: mountBillingModule,
     collection: mountCollectionModule,
-    analytics: mountAnalyticsModule
+    analytics: mountAnalyticsModule,
+
+    // Resident
+    resident: mountResidentModule,
+    "resident-bills": mountResidentBillsModule,
+    "resident-payment": mountResidentPaymentModule
 };
+
+
+// -------------------------------------
+// Role Configuration
+// -------------------------------------
+
+const RESIDENT_ROUTES = [
+    "resident",
+    "resident-bills",
+    "resident-payment",
+    "resident-history"
+];
 
 
 // -------------------------------------
@@ -48,8 +74,12 @@ const MODULE_MOUNTERS = {
 
 let activeCleanup = null;
 let loginCleanup = null;
+
 let navigationInitialized = false;
 let apiStatusInterval = null;
+
+// ป้องกันการ Mount Module ซ้อนกัน
+let routeGeneration = 0;
 
 const content = document.getElementById("content");
 const sidebar = document.getElementById("sidebar");
@@ -148,6 +178,10 @@ if (logoutButton) {
 // -------------------------------------
 
 function showLoginScreen(lineLoginSuccess = false) {
+
+    // ยกเลิกการ Mount ที่กำลังทำงาน
+    routeGeneration++;
+
     // หยุด Module เดิม
     activeCleanup?.();
     activeCleanup = null;
@@ -156,15 +190,13 @@ function showLoginScreen(lineLoginSuccess = false) {
     loginCleanup?.();
     loginCleanup = null;
 
-    sidebar.hidden = true;
-    topbar.hidden = true;
+    if (sidebar) sidebar.hidden = true;
+    if (topbar) topbar.hidden = true;
 
     loginCleanup = mountLogin(
         content,
 
-        // ---------------------------------
         // Login สำเร็จ
-        // ---------------------------------
         () => {
             loginCleanup?.();
             loginCleanup = null;
@@ -172,18 +204,11 @@ function showLoginScreen(lineLoginSuccess = false) {
             showAuthenticatedApp();
         },
 
-        // ---------------------------------
-        // กดปุ่มสมัครสมาชิก / ดำเนินการลงทะเบียน
-        // ---------------------------------
+        // สมัครสมาชิก
         () => {
-            // ต้องเปิด Register พร้อมตรวจสอบ LINE อัตโนมัติ
-            // หากผู้ใช้กลับมาจาก LINE แล้ว LIFF จะดึง ID Token
-            // จากบัญชีที่เข้าสู่ระบบอยู่
             showRegisterScreen(true);
         },
 
-        // true = แสดงหน้าจอยืนยัน LINE สำเร็จ
-        // false = แสดงหน้า Login ปกติ
         lineLoginSuccess
     );
 }
@@ -194,6 +219,10 @@ function showLoginScreen(lineLoginSuccess = false) {
 // -------------------------------------
 
 function showRegisterScreen(autoStartLine = true) {
+
+    // ยกเลิกการ Mount ที่กำลังทำงาน
+    routeGeneration++;
+
     // หยุด Module เดิม
     activeCleanup?.();
     activeCleanup = null;
@@ -202,25 +231,56 @@ function showRegisterScreen(autoStartLine = true) {
     loginCleanup?.();
     loginCleanup = null;
 
-    sidebar.hidden = true;
-    topbar.hidden = true;
+    if (sidebar) sidebar.hidden = true;
+    if (topbar) topbar.hidden = true;
 
     loginCleanup = mountRegister(
         content,
 
-        // ---------------------------------
         // กลับไปหน้า Login
-        // ---------------------------------
         () => {
             clearLINERegistrationState();
             showLoginScreen();
         },
 
-        // ---------------------------------
-        // เริ่มตรวจสอบ LINE อัตโนมัติ
-        // ---------------------------------
         autoStartLine
     );
+}
+
+
+// -------------------------------------
+// Navigation Menu Visibility
+// -------------------------------------
+
+function updateNavigationVisibility(role) {
+
+    document
+        .querySelectorAll(".nav-item[data-route]")
+        .forEach(item => {
+
+            const route = item.dataset.route;
+            const requiredRole = item.dataset.role;
+
+            if (role === "Resident") {
+
+                // Resident เห็นเฉพาะเมนู Resident
+                item.hidden =
+                    !RESIDENT_ROUTES.includes(route) ||
+                    requiredRole !== "Resident";
+
+            } else if (requiredRole) {
+
+                // เมนูที่กำหนด Role
+                item.hidden = requiredRole !== role;
+
+            } else {
+
+                // เมนูทั่วไปของระบบเดิม
+                item.hidden = false;
+            }
+
+            item.classList.remove("active");
+        });
 }
 
 
@@ -229,54 +289,44 @@ function showRegisterScreen(autoStartLine = true) {
 // -------------------------------------
 
 function showAuthenticatedApp() {
+
     loginCleanup?.();
     loginCleanup = null;
 
-    sidebar.hidden = false;
-    topbar.hidden = false;
+    if (sidebar) sidebar.hidden = false;
+    if (topbar) topbar.hidden = false;
+
+    const user = getSavedUser();
+    const role = user?.Role;
 
     // Initialize navigation only once
     if (!navigationInitialized) {
+
         initNavigation(
             route => mountRoute(route),
-            getSavedUser()
+            user
         );
 
         registerNavigate(route => {
-            document
-                .querySelectorAll(".nav-item[data-route]")
-                .forEach(item => item.classList.remove("active"));
-
-            document
-                .querySelector(
-                    `.nav-item[data-route="${route}"]`
-                )
-                ?.classList.add("active");
-
             mountRoute(route);
         });
 
         navigationInitialized = true;
     }
 
-    // แสดงเมนูตามสิทธิ์ของผู้ใช้ปัจจุบัน
-    document
-        .querySelectorAll(".nav-item[data-role]")
-        .forEach(item => {
-            item.hidden =
-                item.dataset.role !== getSavedUser()?.Role;
-        });
+    // แสดงเมนูตาม Role
+    updateNavigationVisibility(role);
 
-    document
-        .querySelectorAll(".nav-item[data-route]")
-        .forEach(item => item.classList.remove("active"));
+    // กำหนดหน้าแรกตาม Role
+    const homeRoute =
+        role === "Resident"
+            ? "resident"
+            : "dashboard";
 
-    document
-        .querySelector('.nav-item[data-route="dashboard"]')
-        ?.classList.add("active");
+    // เปิดหน้าที่เหมาะสมกับผู้ใช้
+    mountRoute(homeRoute);
 
-    mountRoute("dashboard");
-
+    // ตรวจสอบสถานะ API
     checkApiStatus();
 
     if (!apiStatusInterval) {
@@ -292,27 +342,161 @@ function showAuthenticatedApp() {
 // Module Router
 // -------------------------------------
 
-function mountRoute(route) {
-    // ตรวจสอบสิทธิ์ Admin
+async function mountRoute(requestedRoute) {
+
+    const user = getSavedUser();
+    const role = user?.Role;
+
+    let route = requestedRoute;
+
+    // ---------------------------------
+    // Check Login
+    // ---------------------------------
+
+    if (!user) {
+        showLoginScreen();
+        return;
+    }
+
+    // ---------------------------------
+    // Resident Permission
+    // ---------------------------------
+
+    if (role === "Resident") {
+
+        // Resident เข้าได้เฉพาะ 4 หน้า
+        if (!RESIDENT_ROUTES.includes(route)) {
+            route = "resident";
+        }
+
+    } else {
+
+        // Role อื่นห้ามเข้าทุกหน้า Resident
+        if (RESIDENT_ROUTES.includes(route)) {
+            route = "dashboard";
+        }
+    }
+
+    // ---------------------------------
+    // Admin Permission
+    // ---------------------------------
+
     if (
         route === "registration-requests" &&
-        getSavedUser()?.Role !== "Admin"
+        role !== "Admin"
     ) {
         route = "dashboard";
     }
 
+    // ---------------------------------
+    // Check Module
+    // ---------------------------------
+
+    const mounter = MODULE_MOUNTERS[route];
+
+    if (typeof mounter !== "function") {
+        console.warn(
+            `Module not found for route: ${route}`
+        );
+
+        route = role === "Resident"
+            ? "resident"
+            : "dashboard";
+    }
+
+    // ---------------------------------
+    // Stop Previous Module
+    // ---------------------------------
+
+    routeGeneration++;
+
+    const currentGeneration = routeGeneration;
+
     activeCleanup?.();
     activeCleanup = null;
 
-    const mounter =
+    // ---------------------------------
+    // Update Active Navigation
+    // ---------------------------------
+
+    document
+        .querySelectorAll(".nav-item[data-route]")
+        .forEach(item => {
+
+            item.classList.toggle(
+                "active",
+                item.dataset.route === route
+            );
+        });
+
+    // ---------------------------------
+    // Mount Module
+    // ---------------------------------
+
+    const selectedMounter =
         MODULE_MOUNTERS[route] ||
         MODULE_MOUNTERS.dashboard;
 
-    activeCleanup = mounter(content) || null;
+    try {
 
-    appStore.setState({
-        currentRoute: route
-    });
+        // รองรับทั้ง Module ปกติและ Async Module
+        const cleanup = await selectedMounter(content);
+
+        // ถ้าระหว่างโหลดมีการเปลี่ยนหน้าแล้ว
+        // ให้ Cleanup Module เก่าทันที
+        if (currentGeneration !== routeGeneration) {
+
+            if (typeof cleanup === "function") {
+                cleanup();
+            }
+
+            return;
+        }
+
+        activeCleanup =
+            typeof cleanup === "function"
+                ? cleanup
+                : null;
+
+        // Update Application State
+        appStore.setState({
+            currentRoute: route
+        });
+
+    } catch (error) {
+
+        console.error(
+            `Cannot mount module: ${route}`,
+            error
+        );
+
+        if (currentGeneration !== routeGeneration) {
+            return;
+        }
+
+        content.innerHTML = `
+            <div class="card">
+                <div class="empty-state">
+                    <h3>ไม่สามารถเปิดหน้านี้ได้</h3>
+                    <p>เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณาลองใหม่อีกครั้ง</p>
+
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        id="retryModuleButton"
+                    >
+                        ลองอีกครั้ง
+                    </button>
+                </div>
+            </div>
+        `;
+
+        content
+            .querySelector("#retryModuleButton")
+            ?.addEventListener("click", () => {
+                mountRoute(route);
+            });
+    }
 }
 
 
@@ -321,12 +505,14 @@ function mountRoute(route) {
 // -------------------------------------
 
 async function checkApiStatus() {
+
     const dot = document.getElementById("apiStatusDot");
     const label = document.getElementById("apiStatusLabel");
 
     if (!dot || !label) return;
 
     try {
+
         const response = await fetch(
             `${API_BASE_URL}/customers`,
             {
@@ -340,22 +526,30 @@ async function checkApiStatus() {
             response.status === 403 ||
             response.status === 404
         ) {
+
             dot.classList.add("online");
             dot.classList.remove("offline");
 
             label.textContent = "API Connected";
 
         } else {
+
             throw new Error(
                 "API responded with an error"
             );
         }
 
-    } catch {
+    } catch (error) {
+
         dot.classList.add("offline");
         dot.classList.remove("online");
 
         label.textContent = "API Offline";
+
+        console.warn(
+            "API connection error:",
+            error
+        );
     }
 }
 
@@ -365,17 +559,15 @@ async function checkApiStatus() {
 // -------------------------------------
 
 export function startApp() {
-    const shouldReturnFromLINE = isReturningFromLINE();
 
-    // ---------------------------------
+    const shouldReturnFromLINE =
+        isReturningFromLINE();
+
     // กลับมาจาก LINE เพื่อสมัครสมาชิก
-    // ---------------------------------
     if (shouldReturnFromLINE) {
-        // ล้าง Flag ป้องกันการเปิดหน้าสำเร็จซ้ำ
+
         clearLINERegistrationState();
 
-        // แสดงหน้าจอยืนยันตัวตน LINE สำเร็จ
-        // ยังไม่เปิดหน้า Register ในขั้นตอนนี้
         showLoginScreen(true);
 
         return;
@@ -383,17 +575,15 @@ export function startApp() {
 
     const savedUser = getSavedUser();
 
-    // ---------------------------------
     // มี Session ผู้ใช้งาน
-    // ---------------------------------
     if (savedUser) {
+
         showAuthenticatedApp();
+
         return;
     }
 
-    // ---------------------------------
-    // ไม่มี Session ให้แสดงหน้า Login
-    // ---------------------------------
+    // ไม่มี Session
     clearLoginSession();
 
     showLoginScreen();
@@ -405,20 +595,13 @@ export function startApp() {
 // -------------------------------------
 
 export function navigate(route) {
+
     if (!getSavedUser()) {
+
         showLoginScreen();
+
         return;
     }
-
-    document
-        .querySelectorAll(".nav-item[data-route]")
-        .forEach(item => item.classList.remove("active"));
-
-    document
-        .querySelector(
-            `.nav-item[data-route="${route}"]`
-        )
-        ?.classList.add("active");
 
     mountRoute(route);
 }
@@ -429,10 +612,14 @@ export function navigate(route) {
 // -------------------------------------
 
 export function logout() {
+
+    // ยกเลิกการ Mount ที่กำลังทำงาน
+    routeGeneration++;
+
     // ล้าง Session ของผู้ใช้
     clearLoginSession();
 
-    // ล้างสถานะการสมัครสมาชิกผ่าน LINE
+    // ล้างสถานะ LINE
     clearLINERegistrationState();
 
     // หยุด Module ปัจจุบัน
@@ -445,7 +632,9 @@ export function logout() {
 
     // หยุดตรวจสอบ API อัตโนมัติ
     if (apiStatusInterval) {
+
         clearInterval(apiStatusInterval);
+
         apiStatusInterval = null;
     }
 

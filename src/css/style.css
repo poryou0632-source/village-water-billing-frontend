@@ -124,6 +124,49 @@
     text-align: center;
 }
 
+.line-login-success {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 26px 0 18px;
+    padding: 16px;
+    border-radius: 12px;
+    background: #ecfbf2;
+    color: #197446;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.line-login-success-icon {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #20bf6b;
+    color: #fff;
+    font-size: 17px;
+}
+
+.line-register-continue {
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    border-radius: 10px;
+    background: #356af5;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.line-register-continue:hover {
+    background: #2456d8;
+}
+
 body:has(.login-page) #sidebar,
 body:has(.login-page) .topbar {
     display: none;

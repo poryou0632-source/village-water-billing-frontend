@@ -63,20 +63,33 @@ const logoutButton = document.getElementById("logout-btn");
 
 function isReturningFromLINE() {
     try {
-        const url = new URL(window.location.href);
-
-        const hasUrlFlag =
-            url.searchParams.get("svb_line_register") === "1";
-
         const hasSessionFlag =
             sessionStorage.getItem(
                 "svb_register_after_line_login"
             ) === "1";
 
-        return hasUrlFlag || hasSessionFlag;
+        const hasPersistentFlag =
+            localStorage.getItem(
+                "svb_register_after_line_login"
+            ) === "1";
+
+        const url = new URL(window.location.href);
+
+        const hasUrlFlag =
+            url.searchParams.get("svb_line_register") === "1";
+
+        return (
+            hasSessionFlag ||
+            hasPersistentFlag ||
+            hasUrlFlag
+        );
 
     } catch (error) {
-        console.warn("Cannot read LINE registration state:", error);
+        console.warn(
+            "Cannot read LINE registration state:",
+            error
+        );
+
         return false;
     }
 }
@@ -85,6 +98,10 @@ function isReturningFromLINE() {
 function clearLINERegistrationState() {
     try {
         sessionStorage.removeItem(
+            "svb_register_after_line_login"
+        );
+
+        localStorage.removeItem(
             "svb_register_after_line_login"
         );
 
@@ -101,7 +118,10 @@ function clearLINERegistrationState() {
         }
 
     } catch (error) {
-        console.warn("Cannot clear LINE registration state:", error);
+        console.warn(
+            "Cannot clear LINE registration state:",
+            error
+        );
     }
 }
 
@@ -127,10 +147,12 @@ if (logoutButton) {
 // Login Screen
 // -------------------------------------
 
-function showLoginScreen() {
+function showLoginScreen(lineLoginSuccess = false) {
+    // หยุด Module เดิม
     activeCleanup?.();
     activeCleanup = null;
 
+    // หยุดหน้า Login/Register เดิม
     loginCleanup?.();
     loginCleanup = null;
 
@@ -140,7 +162,9 @@ function showLoginScreen() {
     loginCleanup = mountLogin(
         content,
 
+        // ---------------------------------
         // Login สำเร็จ
+        // ---------------------------------
         () => {
             loginCleanup?.();
             loginCleanup = null;
@@ -148,10 +172,19 @@ function showLoginScreen() {
             showAuthenticatedApp();
         },
 
-        // กดสมัครสมาชิกผ่าน LINE
+        // ---------------------------------
+        // กดปุ่มสมัครสมาชิก / ดำเนินการลงทะเบียน
+        // ---------------------------------
         () => {
+            // ต้องเปิด Register พร้อมตรวจสอบ LINE อัตโนมัติ
+            // หากผู้ใช้กลับมาจาก LINE แล้ว LIFF จะดึง ID Token
+            // จากบัญชีที่เข้าสู่ระบบอยู่
             showRegisterScreen(true);
-        }
+        },
+
+        // true = แสดงหน้าจอยืนยัน LINE สำเร็จ
+        // false = แสดงหน้า Login ปกติ
+        lineLoginSuccess
     );
 }
 
@@ -161,9 +194,11 @@ function showLoginScreen() {
 // -------------------------------------
 
 function showRegisterScreen(autoStartLine = true) {
+    // หยุด Module เดิม
     activeCleanup?.();
     activeCleanup = null;
 
+    // หยุดหน้า Login เดิม
     loginCleanup?.();
     loginCleanup = null;
 
@@ -173,13 +208,17 @@ function showRegisterScreen(autoStartLine = true) {
     loginCleanup = mountRegister(
         content,
 
+        // ---------------------------------
         // กลับไปหน้า Login
+        // ---------------------------------
         () => {
             clearLINERegistrationState();
             showLoginScreen();
         },
 
-        // เริ่ม LINE Login อัตโนมัติ
+        // ---------------------------------
+        // เริ่มตรวจสอบ LINE อัตโนมัติ
+        // ---------------------------------
         autoStartLine
     );
 }
@@ -209,7 +248,9 @@ function showAuthenticatedApp() {
                 .forEach(item => item.classList.remove("active"));
 
             document
-                .querySelector(`.nav-item[data-route="${route}"]`)
+                .querySelector(
+                    `.nav-item[data-route="${route}"]`
+                )
                 ?.classList.add("active");
 
             mountRoute(route);
@@ -239,7 +280,10 @@ function showAuthenticatedApp() {
     checkApiStatus();
 
     if (!apiStatusInterval) {
-        apiStatusInterval = setInterval(checkApiStatus, 30000);
+        apiStatusInterval = setInterval(
+            checkApiStatus,
+            30000
+        );
     }
 }
 
@@ -261,7 +305,8 @@ function mountRoute(route) {
     activeCleanup = null;
 
     const mounter =
-        MODULE_MOUNTERS[route] || MODULE_MOUNTERS.dashboard;
+        MODULE_MOUNTERS[route] ||
+        MODULE_MOUNTERS.dashboard;
 
     activeCleanup = mounter(content) || null;
 
@@ -282,9 +327,12 @@ async function checkApiStatus() {
     if (!dot || !label) return;
 
     try {
-        const response = await fetch(`${API_BASE_URL}/customers`, {
-            method: "GET"
-        });
+        const response = await fetch(
+            `${API_BASE_URL}/customers`,
+            {
+                method: "GET"
+            }
+        );
 
         if (
             response.ok ||
@@ -294,14 +342,19 @@ async function checkApiStatus() {
         ) {
             dot.classList.add("online");
             dot.classList.remove("offline");
+
             label.textContent = "API Connected";
+
         } else {
-            throw new Error("API responded with an error");
+            throw new Error(
+                "API responded with an error"
+            );
         }
 
     } catch {
         dot.classList.add("offline");
         dot.classList.remove("online");
+
         label.textContent = "API Offline";
     }
 }
@@ -312,27 +365,37 @@ async function checkApiStatus() {
 // -------------------------------------
 
 export function startApp() {
-    const savedUser = getSavedUser();
+    const shouldReturnFromLINE = isReturningFromLINE();
 
-    // ตรวจสอบว่าผู้ใช้กลับมาจาก LINE เพื่อสมัครสมาชิกหรือไม่
-    const shouldReturnToRegister = isReturningFromLINE();
-
-    if (shouldReturnToRegister) {
+    // ---------------------------------
+    // กลับมาจาก LINE เพื่อสมัครสมาชิก
+    // ---------------------------------
+    if (shouldReturnFromLINE) {
+        // ล้าง Flag ป้องกันการเปิดหน้าสำเร็จซ้ำ
         clearLINERegistrationState();
 
-        // เปิดหน้าสมัครสมาชิกโดยไม่ต้องกดปุ่ม LINE ซ้ำ
-        showRegisterScreen(true);
+        // แสดงหน้าจอยืนยันตัวตน LINE สำเร็จ
+        // ยังไม่เปิดหน้า Register ในขั้นตอนนี้
+        showLoginScreen(true);
+
         return;
     }
 
-    // ถ้ามี Session ผู้ใช้งาน ให้เข้าระบบตามปกติ
+    const savedUser = getSavedUser();
+
+    // ---------------------------------
+    // มี Session ผู้ใช้งาน
+    // ---------------------------------
     if (savedUser) {
         showAuthenticatedApp();
         return;
     }
 
+    // ---------------------------------
     // ไม่มี Session ให้แสดงหน้า Login
+    // ---------------------------------
     clearLoginSession();
+
     showLoginScreen();
 }
 
@@ -352,7 +415,9 @@ export function navigate(route) {
         .forEach(item => item.classList.remove("active"));
 
     document
-        .querySelector(`.nav-item[data-route="${route}"]`)
+        .querySelector(
+            `.nav-item[data-route="${route}"]`
+        )
         ?.classList.add("active");
 
     mountRoute(route);
@@ -367,12 +432,16 @@ export function logout() {
     // ล้าง Session ของผู้ใช้
     clearLoginSession();
 
-    // ล้างสถานะกลับจาก LINE
+    // ล้างสถานะการสมัครสมาชิกผ่าน LINE
     clearLINERegistrationState();
 
     // หยุด Module ปัจจุบัน
     activeCleanup?.();
     activeCleanup = null;
+
+    // หยุดหน้า Login/Register
+    loginCleanup?.();
+    loginCleanup = null;
 
     // หยุดตรวจสอบ API อัตโนมัติ
     if (apiStatusInterval) {

@@ -4,10 +4,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Village Water Billing System</title>
+  <meta name="theme-color" content="#f5f8ff" />
+
+  <title>Smart Village - Water Billing System</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
   <link
     href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
     rel="stylesheet"
@@ -24,10 +27,9 @@
 <body>
   <div id="app">
 
-    <!-- Sidebar -->
+    <!-- Sidebar: Admin / Staff / Desktop Resident -->
     <aside class="sidebar" id="sidebar">
 
-      <!-- Brand -->
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 40 40" width="28" height="28">
@@ -53,27 +55,15 @@
         </div>
       </div>
 
-      <!-- Navigation -->
       <nav class="nav" id="mainNav" aria-label="เมนูหลัก">
 
-        <!-- ============================= -->
-        <!-- Admin / Staff Navigation      -->
-        <!-- ============================= -->
-
-        <button
-          type="button"
-          class="nav-item"
-          data-route="dashboard"
-        >
+        <!-- Admin / Staff -->
+        <button type="button" class="nav-item" data-route="dashboard">
           <span class="nav-icon">⌂</span>
           ภาพรวม
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="customers"
-        >
+        <button type="button" class="nav-item" data-route="customers">
           <span class="nav-icon">☰</span>
           จัดการผู้ใช้น้ำ
         </button>
@@ -88,56 +78,32 @@
           คำขอสมัครสมาชิก
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="meters"
-        >
+        <button type="button" class="nav-item" data-route="meters">
           <span class="nav-icon">◔</span>
           บันทึกมิเตอร์น้ำ
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="meter-requests"
-        >
+        <button type="button" class="nav-item" data-route="meter-requests">
           <span class="nav-icon">✓</span>
           ตรวจคำร้องมิเตอร์
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="billing"
-        >
+        <button type="button" class="nav-item" data-route="billing">
           <span class="nav-icon">▤</span>
           การออกใบแจ้งหนี้
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="collection"
-        >
+        <button type="button" class="nav-item" data-route="collection">
           <span class="nav-icon">฿</span>
           รับชำระเงิน
         </button>
 
-        <button
-          type="button"
-          class="nav-item"
-          data-route="analytics"
-        >
+        <button type="button" class="nav-item" data-route="analytics">
           <span class="nav-icon">◪</span>
           วิเคราะห์ข้อมูล
         </button>
 
-
-        <!-- ============================= -->
-        <!-- Resident Navigation           -->
-        <!-- ============================= -->
-
+        <!-- Resident: Desktop Sidebar -->
         <button
           type="button"
           class="nav-item"
@@ -155,35 +121,13 @@
           data-role="Resident"
         >
           <span class="nav-icon">▤</span>
-          บิลค่าน้ำของฉัน
-        </button>
-
-        <button
-          type="button"
-          class="nav-item"
-          data-route="resident-payment"
-          data-role="Resident"
-        >
-          <span class="nav-icon">฿</span>
-          ชำระค่าน้ำ
-        </button>
-
-        <button
-          type="button"
-          class="nav-item"
-          data-route="resident-history"
-          data-role="Resident"
-        >
-          <span class="nav-icon">◷</span>
-          ประวัติการชำระเงิน
+          บิลค่าน้ำและการชำระเงิน
         </button>
 
       </nav>
 
-      <!-- Sidebar Footer -->
       <div class="sidebar-footer">
 
-        <!-- Logout Button -->
         <button
           type="button"
           class="sidebar-logout-btn"
@@ -193,7 +137,6 @@
           <span>ออกจากระบบ</span>
         </button>
 
-        <!-- API Status -->
         <div class="api-status" id="apiStatus">
           <span class="status-dot" id="apiStatusDot"></span>
           <span id="apiStatusLabel">Checking API…</span>
@@ -202,14 +145,14 @@
       </div>
     </aside>
 
-    <!-- Main -->
+    <!-- Main Application -->
     <div class="main">
 
-      <!-- Topbar -->
       <header class="topbar">
         <button
           class="hamburger"
           id="hamburgerBtn"
+          type="button"
           aria-label="เปิดหรือปิดเมนู"
         >
           ☰
@@ -222,12 +165,58 @@
         <div class="topbar-spacer"></div>
       </header>
 
-      <!-- Page Content -->
+      <!-- Dynamic Page Content -->
       <main
         class="content"
         id="content"
         tabindex="-1"
       ></main>
+
+      <!-- Resident Bottom Navigation -->
+      <nav
+        class="resident-bottom-nav"
+        id="residentBottomNav"
+        aria-label="เมนูสำหรับลูกบ้าน"
+        hidden
+      >
+
+        <button
+          type="button"
+          class="resident-bottom-item active"
+          data-resident-route="resident"
+        >
+          <span class="resident-bottom-icon" aria-hidden="true">⌂</span>
+          <span>หน้าหลัก</span>
+        </button>
+
+        <button
+          type="button"
+          class="resident-bottom-item"
+          data-resident-route="resident-bills"
+        >
+          <span class="resident-bottom-icon" aria-hidden="true">▤</span>
+          <span>บิลและชำระเงิน</span>
+        </button>
+
+        <button
+          type="button"
+          class="resident-bottom-item"
+          data-resident-route="resident-usage"
+        >
+          <span class="resident-bottom-icon" aria-hidden="true">▥</span>
+          <span>การใช้น้ำ</span>
+        </button>
+
+        <button
+          type="button"
+          class="resident-bottom-item"
+          data-resident-route="resident-account"
+        >
+          <span class="resident-bottom-icon" aria-hidden="true">♙</span>
+          <span>บัญชีของฉัน</span>
+        </button>
+
+      </nav>
 
     </div>
   </div>
@@ -244,10 +233,7 @@
   <div id="modalRoot"></div>
 
   <!-- Application -->
-  <script
-    type="module"
-    src="/src/main.js"
-  ></script>
+  <script type="module" src="/src/main.js"></script>
 
 </body>
 </html>

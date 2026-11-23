@@ -1,5 +1,8 @@
 
-import { fetchResidentBills } from "../../api/residentApi.js";
+import {
+    fetchResidentBills,
+    submitResidentPayment
+} from "../../api/residentApi.js";
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -98,6 +101,8 @@ export function mountResidentPaymentModule(root) {
     let bills = [];
     let selectedBillId = null;
     let selectedSlip = null;
+    let slipPreviewUrl = null;
+    let isSubmitting = false;
 
     root.innerHTML = `
         <section class="resident-payment-page">
@@ -128,6 +133,15 @@ export function mountResidentPaymentModule(root) {
 
     const content = root.querySelector("#residentPaymentContent");
     const refreshButton = root.querySelector("#residentPaymentRefresh");
+
+    function clearSlipPreview() {
+        if (slipPreviewUrl) {
+            URL.revokeObjectURL(slipPreviewUrl);
+            slipPreviewUrl = null;
+        }
+
+        selectedSlip = null;
+    }
 
     function render() {
         if (disposed) return;
@@ -260,8 +274,9 @@ export function mountResidentPaymentModule(root) {
     }
 
     function selectBill(billId) {
+        clearSlipPreview();
+
         selectedBillId = String(billId);
-        selectedSlip = null;
         renderPaymentDetail();
 
         content
@@ -281,7 +296,7 @@ export function mountResidentPaymentModule(root) {
             (item) => String(item.BillID) === selectedBillId
         );
 
-        if (!bill) {
+        if (!bill || !isPayable(bill)) {
             panel.innerHTML = "";
             return;
         }
@@ -348,7 +363,7 @@ export function mountResidentPaymentModule(root) {
                     >
                         <span class="resident-payment-upload-icon">＋</span>
                         <strong>เลือกไฟล์รูปภาพสลิป</strong>
-                        <span>รองรับ JPG, JPEG และ PNG</span>
+                        <span>รองรับ JPG, PNG และ WebP</span>
                     </label>
 
                     <input
@@ -390,11 +405,13 @@ export function mountResidentPaymentModule(root) {
         const message = panel.querySelector("#residentPaymentMessage");
 
         fileInput.addEventListener("change", () => {
-            const file = fileInput.files?.[0];
+            clearSlipPreview();
 
-            selectedSlip = null;
             preview.innerHTML = "";
             submitButton.disabled = true;
+            message.textContent = "";
+
+            const file = fileInput.files?.[0];
 
             if (!file) return;
 
@@ -405,7 +422,7 @@ export function mountResidentPaymentModule(root) {
             ];
 
             if (!allowedTypes.includes(file.type)) {
-                message.textContent = "กรุณาเลือกไฟล์ JPG, PNG หรือ WEBP";
+                message.textContent = "กรุณาเลือกไฟล์ JPG, PNG หรือ WebP";
                 fileInput.value = "";
                 return;
             }
@@ -417,13 +434,12 @@ export function mountResidentPaymentModule(root) {
             }
 
             selectedSlip = file;
-
-            const imageUrl = URL.createObjectURL(file);
+            slipPreviewUrl = URL.createObjectURL(file);
 
             preview.innerHTML = `
                 <div class="resident-payment-slip-preview">
                     <img
-                        src="${imageUrl}"
+                        src="${slipPreviewUrl}"
                         alt="ตัวอย่างสลิปที่เลือก"
                     />
 
@@ -435,17 +451,66 @@ export function mountResidentPaymentModule(root) {
             `;
 
             submitButton.disabled = false;
-            message.textContent = "";
         });
 
-        submitButton.addEventListener("click", () => {
-            message.textContent =
-                "เลือกไฟล์เรียบร้อยแล้ว แต่ยังไม่สามารถส่งสลิปได้จนกว่าจะเชื่อม API อัปโหลดหลักฐานของ Backend";
+        submitButton.addEventListener("click", async () => {
+            if (isSubmitting) return;
+
+            if (!selectedSlip) {
+                message.textContent = "กรุณาเลือกรูปภาพสลิปก่อนส่ง";
+                return;
+            }
+
+            const currentBill = bills.find(
+                (item) => String(item.BillID) === selectedBillId
+            );
+
+            if (!currentBill || !isPayable(currentBill)) {
+                message.textContent = "ไม่พบบิลที่สามารถชำระได้ กรุณารีเฟรชรายการบิล";
+                return;
+            }
+
+            isSubmitting = true;
+            submitButton.disabled = true;
+            fileInput.disabled = true;
+            message.textContent = "กำลังอัปโหลดหลักฐานการชำระเงิน กรุณารอสักครู่...";
+
+            try {
+                await submitResidentPayment({
+                    BillID: currentBill.BillID,
+                    Amount: getAmount(currentBill),
+                    SlipImage: selectedSlip
+                });
+
+                if (disposed) return;
+
+                clearSlipPreview();
+                selectedBillId = null;
+
+                message.textContent = "ส่งหลักฐานการชำระเงินเรียบร้อยแล้ว";
+
+                await loadBills();
+
+            } catch (error) {
+                if (disposed) return;
+
+                console.error("Submit resident payment error:", error);
+
+                message.textContent =
+                    error.message || "ไม่สามารถส่งหลักฐานได้ กรุณาลองใหม่อีกครั้ง";
+
+                submitButton.disabled = false;
+                fileInput.disabled = false;
+
+            } finally {
+                isSubmitting = false;
+            }
         });
     }
 
     async function loadBills() {
         refreshButton.disabled = true;
+
         content.innerHTML = `
             <div class="card">
                 <p>กำลังโหลดรายการบิล...</p>
@@ -459,7 +524,7 @@ export function mountResidentPaymentModule(root) {
 
             bills = unwrapBills(response);
             selectedBillId = null;
-            selectedSlip = null;
+            clearSlipPreview();
 
             render();
 
@@ -501,6 +566,7 @@ export function mountResidentPaymentModule(root) {
 
     return () => {
         disposed = true;
+        clearSlipPreview();
         refreshButton.removeEventListener("click", loadBills);
         root.innerHTML = "";
     };

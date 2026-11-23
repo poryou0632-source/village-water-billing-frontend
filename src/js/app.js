@@ -55,19 +55,15 @@ const MODULE_MOUNTERS = {
     "resident-payment": mountResidentPaymentModule
 };
 
-
 // -------------------------------------
 // Role Configuration
 // -------------------------------------
-
 const RESIDENT_ROUTES = [
     "resident",
     "resident-bills",
-    "resident-payment",
-    "resident-history"
+    "resident-usage",
+    "resident-account"
 ];
-
-
 // -------------------------------------
 // Application State
 // -------------------------------------
@@ -85,7 +81,48 @@ const content = document.getElementById("content");
 const sidebar = document.getElementById("sidebar");
 const topbar = document.querySelector(".topbar");
 const logoutButton = document.getElementById("logout-btn");
+const residentBottomNav = document.getElementById(
+    "residentBottomNav"
+);
 
+// -------------------------------------
+// Resident Bottom Navigation
+// -------------------------------------
+
+let residentNavigationInitialized = false;
+
+function initResidentBottomNavigation() {
+    if (!residentBottomNav || residentNavigationInitialized) {
+        return;
+    }
+
+    residentBottomNav
+        .querySelectorAll("[data-resident-route]")
+        .forEach(button => {
+            button.addEventListener("click", () => {
+                const route = button.dataset.residentRoute;
+
+                if (!route) return;
+
+                mountRoute(route);
+            });
+        });
+
+    residentNavigationInitialized = true;
+}
+
+function updateResidentBottomNavigation(route) {
+    if (!residentBottomNav) return;
+
+    residentBottomNav
+        .querySelectorAll("[data-resident-route]")
+        .forEach(button => {
+            button.classList.toggle(
+                "active",
+                button.dataset.residentRoute === route
+            );
+        });
+}
 
 // -------------------------------------
 // LINE Registration State
@@ -317,21 +354,28 @@ function updateNavigationVisibility(role) {
 // -------------------------------------
 // Authenticated Application
 // -------------------------------------
-
 function showAuthenticatedApp() {
-
     loginCleanup?.();
     loginCleanup = null;
 
-    if (sidebar) sidebar.hidden = false;
-    if (topbar) topbar.hidden = false;
-
     const user = getSavedUser();
     const role = user?.Role;
+    const isResident = role === "Resident";
+
+    if (sidebar) {
+        sidebar.hidden = isResident;
+    }
+
+    if (topbar) {
+        topbar.hidden = false;
+    }
+
+    if (residentBottomNav) {
+        residentBottomNav.hidden = !isResident;
+    }
 
     // Initialize navigation only once
     if (!navigationInitialized) {
-
         initNavigation(
             route => mountRoute(route),
             user
@@ -347,16 +391,18 @@ function showAuthenticatedApp() {
     // แสดงเมนูตาม Role
     updateNavigationVisibility(role);
 
-    // กำหนดหน้าแรกตาม Role
-    const homeRoute =
-        role === "Resident"
-            ? "resident"
-            : "dashboard";
+    // เตรียม Bottom Navigation สำหรับลูกบ้าน
+    if (isResident) {
+        initResidentBottomNavigation();
+    }
 
-    // เปิดหน้าที่เหมาะสมกับผู้ใช้
+    // กำหนดหน้าแรกตาม Role
+    const homeRoute = isResident
+        ? "resident"
+        : "dashboard";
+
     mountRoute(homeRoute);
 
-    // ตรวจสอบสถานะ API
     checkApiStatus();
 
     if (!apiStatusInterval) {
@@ -366,8 +412,6 @@ function showAuthenticatedApp() {
         );
     }
 }
-
-
 // -------------------------------------
 // Module Router
 // -------------------------------------
@@ -446,19 +490,23 @@ async function mountRoute(requestedRoute) {
     activeCleanup = null;
 
     // ---------------------------------
+    // ---------------------------------
     // Update Active Navigation
     // ---------------------------------
 
     document
         .querySelectorAll(".nav-item[data-route]")
         .forEach(item => {
-
             item.classList.toggle(
                 "active",
                 item.dataset.route === route
             );
         });
 
+    // อัปเดตเมนูด้านล่างของลูกบ้าน
+    if (role === "Resident") {
+        updateResidentBottomNavigation(route);
+    }
     // ---------------------------------
     // Mount Module
     // ---------------------------------

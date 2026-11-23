@@ -1,5 +1,6 @@
+
 // src/js/ui/navigation.js
-// Handles sidebar nav highlighting, mobile toggle, and route change events.
+// Handles navigation visibility, active route, mobile toggle and route changes.
 
 const ROUTE_TITLES = {
     dashboard: "แดชบอร์ด",
@@ -9,8 +10,20 @@ const ROUTE_TITLES = {
     "registration-requests": "คำขอสมัครสมาชิก",
     billing: "การออกใบแจ้งหนี้",
     collection: "รับชำระเงิน",
-    analytics: "วิเคราะห์ข้อมูล"
+    analytics: "วิเคราะห์ข้อมูล",
+
+    resident: "ภาพรวมของฉัน",
+    "resident-bills": "บิลค่าน้ำและการชำระเงิน",
+    "resident-payment": "บิลค่าน้ำและการชำระเงิน",
+    "resident-history": "บิลค่าน้ำและการชำระเงิน"
 };
+
+const RESIDENT_ROUTES = new Set([
+    "resident",
+    "resident-bills",
+    "resident-payment",
+    "resident-history"
+]);
 
 export function initNavigation(onRouteChange, user = null) {
     const navItems = document.querySelectorAll(".nav-item");
@@ -19,44 +32,79 @@ export function initNavigation(onRouteChange, user = null) {
     const pageTitle = document.getElementById("pageTitle");
     const content = document.getElementById("content");
 
+    const role = user?.Role;
+
     // แสดงเมนูตาม Role
-    navItems.forEach(item => {
-        const requiredRole = item.dataset.role;
+    navItems.forEach((item) => {
+        const route = item.dataset.route;
+        const isResidentRoute = RESIDENT_ROUTES.has(route);
 
-        item.hidden = Boolean(
-            requiredRole && user?.Role !== requiredRole
-        );
-    });
+        if (role === "Resident") {
+            // ลูกบ้านเห็นเฉพาะเมนู Resident
+            item.hidden = !isResidentRoute;
+        } else {
+            // Admin และเจ้าหน้าที่ไม่เห็นเมนู Resident
+            item.hidden = isResidentRoute;
 
-    navItems.forEach(item => {
-        item.addEventListener("click", () => {
-            if (item.hidden) return;
+            // รักษาเงื่อนไข data-role เดิม
+            const requiredRole = item.dataset.role;
 
-            const route = item.dataset.route;
-
-            setActiveRoute(route);
-            sidebar.classList.remove("open");
-            onRouteChange(route);
-        });
-    });
-
-    hamburger?.addEventListener("click", () => {
-        sidebar.classList.toggle("open");
+            if (requiredRole && requiredRole !== role) {
+                item.hidden = true;
+            }
+        }
     });
 
     function setActiveRoute(route) {
-        navItems.forEach(item => {
+        navItems.forEach((item) => {
             item.classList.toggle(
                 "active",
                 item.dataset.route === route
             );
         });
 
-        pageTitle.textContent = ROUTE_TITLES[route] || "ภาพรวม";
-        content.focus();
+        if (pageTitle) {
+            pageTitle.textContent = ROUTE_TITLES[route] || "ภาพรวม";
+        }
+
+        content?.focus();
     }
 
-    return { setActiveRoute };
+    // ผูก Event ให้เฉพาะเมนูที่มีสิทธิ์
+    navItems.forEach((item) => {
+        item.addEventListener("click", () => {
+            if (item.hidden) return;
+
+            const route = item.dataset.route;
+
+            if (!route) return;
+
+            // ป้องกัน Resident เข้าหน้าเจ้าหน้าที่
+            if (role === "Resident" && !RESIDENT_ROUTES.has(route)) {
+                return;
+            }
+
+            // ป้องกัน Role อื่นเข้าหน้า Resident
+            if (role !== "Resident" && RESIDENT_ROUTES.has(route)) {
+                return;
+            }
+
+            setActiveRoute(route);
+
+            sidebar?.classList.remove("open");
+
+            onRouteChange?.(route);
+        });
+    });
+
+    // เปิด/ปิด Sidebar บนมือถือ
+    hamburger?.addEventListener("click", () => {
+        sidebar?.classList.toggle("open");
+    });
+
+    return {
+        setActiveRoute
+    };
 }
 
 export function getRouteTitle(route) {

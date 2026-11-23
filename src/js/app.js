@@ -1,5 +1,5 @@
 
-// src/js/app.js
+ // src/js/app.js
 // Application entry / router / authentication
 
 import { registerNavigate } from "./router.js";
@@ -157,6 +157,34 @@ function clearLINERegistrationState() {
 
 
 // -------------------------------------
+// Authentication Page URL
+// -------------------------------------
+
+function setAuthPage(page) {
+    const url = new URL(window.location.href);
+
+    url.searchParams.set("page", page);
+
+    // เปลี่ยน URL โดยไม่ Reload หน้าเว็บ
+    window.history.replaceState(
+        {},
+        document.title,
+        url.pathname + url.search + url.hash
+    );
+}
+
+
+function getRequestedAuthPage() {
+    const url = new URL(window.location.href);
+    const page = url.searchParams.get("page");
+
+    return page === "login" || page === "register"
+        ? page
+        : null;
+}
+
+
+// -------------------------------------
 // Logout Button Event
 // -------------------------------------
 
@@ -206,6 +234,7 @@ function showLoginScreen(lineLoginSuccess = false) {
 
         // สมัครสมาชิก
         () => {
+            setAuthPage("register");
             showRegisterScreen(true);
         },
 
@@ -240,6 +269,7 @@ function showRegisterScreen(autoStartLine = true) {
         // กลับไปหน้า Login
         () => {
             clearLINERegistrationState();
+            setAuthPage("login");
             showLoginScreen();
         },
 
@@ -560,14 +590,16 @@ async function checkApiStatus() {
 
 export function startApp() {
 
+    // ตรวจสอบการกลับจาก LINE ก่อนอ่าน page parameter
+    // เพื่อรักษากระบวนการ LINE Login เดิม
     const shouldReturnFromLINE =
         isReturningFromLINE();
 
-    // กลับมาจาก LINE เพื่อสมัครสมาชิก
     if (shouldReturnFromLINE) {
 
         clearLINERegistrationState();
 
+        // คงพฤติกรรมเดิมของระบบหลังกลับจาก LINE
         showLoginScreen(true);
 
         return;
@@ -575,7 +607,8 @@ export function startApp() {
 
     const savedUser = getSavedUser();
 
-    // มี Session ผู้ใช้งาน
+    // ถ้ามี Session อยู่แล้ว ให้เข้าสู่ระบบตาม Role
+    // ไม่บังคับผู้ใช้ที่ Login แล้วกลับไปหน้า Login/Register
     if (savedUser) {
 
         showAuthenticatedApp();
@@ -583,9 +616,20 @@ export function startApp() {
         return;
     }
 
-    // ไม่มี Session
+    // ไม่มี Session ผู้ใช้งาน
     clearLoginSession();
 
+    // อ่านหน้าที่ต้องการจาก URL
+    const requestedPage = getRequestedAuthPage();
+
+    if (requestedPage === "register") {
+
+        showRegisterScreen(true);
+
+        return;
+    }
+
+    // ค่าเริ่มต้นและ page=login ให้เปิดหน้า Login
     showLoginScreen();
 }
 
@@ -639,5 +683,6 @@ export function logout() {
     }
 
     // กลับไปหน้า Login
+    setAuthPage("login");
     showLoginScreen();
 }

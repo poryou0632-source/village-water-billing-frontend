@@ -1,8 +1,12 @@
-
+import "./residentPayment.css";
 import {
     fetchResidentBills,
     submitResidentPayment
 } from "../../api/residentApi.js";
+
+// -------------------------------------
+// Helpers
+// -------------------------------------
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -75,6 +79,15 @@ function isPending(bill) {
     );
 }
 
+function isPaid(bill) {
+    const status = getStatus(bill);
+
+    return (
+        status === "paid" ||
+        status === "ชำระแล้ว"
+    );
+}
+
 function unwrapBills(response) {
     const data = response?.data ?? response;
 
@@ -96,6 +109,10 @@ function getQrSource(bill) {
     );
 }
 
+// -------------------------------------
+// Resident Payment Module
+// -------------------------------------
+
 export function mountResidentPaymentModule(root) {
     let disposed = false;
     let bills = [];
@@ -103,14 +120,15 @@ export function mountResidentPaymentModule(root) {
     let selectedSlip = null;
     let slipPreviewUrl = null;
     let isSubmitting = false;
+    let notice = null;
 
     root.innerHTML = `
         <section class="resident-payment-page">
 
             <header class="page-header">
                 <div>
-                    <h2>ชำระค่าน้ำ</h2>
-                    <p>เลือกบิลที่ต้องการชำระและตรวจสอบรายละเอียดก่อนชำระเงิน</p>
+                    <h2>บิลและชำระเงิน</h2>
+                    <p>ตรวจสอบบิลและส่งหลักฐานการชำระค่าน้ำ</p>
                 </div>
 
                 <button
@@ -134,6 +152,10 @@ export function mountResidentPaymentModule(root) {
     const content = root.querySelector("#residentPaymentContent");
     const refreshButton = root.querySelector("#residentPaymentRefresh");
 
+    // -------------------------------------
+    // Slip Preview Cleanup
+    // -------------------------------------
+
     function clearSlipPreview() {
         if (slipPreviewUrl) {
             URL.revokeObjectURL(slipPreviewUrl);
@@ -143,13 +165,24 @@ export function mountResidentPaymentModule(root) {
         selectedSlip = null;
     }
 
+    // -------------------------------------
+    // Render Main Page
+    // -------------------------------------
+
     function render() {
         if (disposed) return;
 
         const payableBills = bills.filter(isPayable);
         const pendingBills = bills.filter(isPending);
+        const paidBills = bills.filter(isPaid);
 
         content.innerHTML = `
+            ${notice ? `
+                <div class="card" role="status">
+                    <strong>${escapeHTML(notice)}</strong>
+                </div>
+            ` : ""}
+
             <div class="stat-grid">
 
                 <div class="card stat-card">
@@ -161,6 +194,12 @@ export function mountResidentPaymentModule(root) {
                 <div class="card stat-card">
                     <div class="stat-label">รอตรวจสอบการชำระ</div>
                     <div class="stat-value">${pendingBills.length}</div>
+                    <div class="stat-meta">รายการ</div>
+                </div>
+
+                <div class="card stat-card">
+                    <div class="stat-label">ชำระแล้ว</div>
+                    <div class="stat-value">${paidBills.length}</div>
                     <div class="stat-meta">รายการ</div>
                 </div>
 
@@ -180,7 +219,7 @@ export function mountResidentPaymentModule(root) {
             </div>
 
             <div class="section-heading">
-                <h3>เลือกบิลที่ต้องการชำระ</h3>
+                <h3>บิลที่รอชำระ</h3>
             </div>
 
             <div class="resident-payment-bill-list">
@@ -188,6 +227,7 @@ export function mountResidentPaymentModule(root) {
                     payableBills.length
                         ? payableBills.map((bill) => `
                             <article class="card resident-payment-bill">
+
                                 <div class="resident-payment-bill-info">
                                     <div>
                                         <span class="stat-label">เลขที่บิล</span>
@@ -244,14 +284,70 @@ export function mountResidentPaymentModule(root) {
                                         เลือกชำระบิลนี้
                                     </button>
                                 </div>
+
                             </article>
                         `).join("")
                         : `
                             <div class="card">
                                 <div class="empty-state">
                                     <h3>ไม่มีบิลที่รอชำระ</h3>
-                                    <p>หากชำระเงินแล้ว รายการจะอยู่ในขั้นตอนตรวจสอบหรือประวัติการชำระเงิน</p>
+                                    <p>ขณะนี้ไม่มีรายการบิลที่ต้องชำระ</p>
                                 </div>
+                            </div>
+                        `
+                }
+            </div>
+
+            <div class="section-heading">
+                <h3>รายการรอตรวจสอบ</h3>
+            </div>
+
+            <div class="resident-payment-pending-list">
+                ${
+                    pendingBills.length
+                        ? pendingBills.map((bill) => `
+                            <article class="card resident-payment-bill">
+
+                                <div class="resident-payment-bill-info">
+                                    <div>
+                                        <span class="stat-label">เลขที่บิล</span>
+                                        <h3>#${escapeHTML(bill.BillID)}</h3>
+                                    </div>
+
+                                    <span class="badge badge-warning">
+                                        รอตรวจสอบ
+                                    </span>
+                                </div>
+
+                                <div class="resident-payment-bill-detail">
+                                    <div>
+                                        <span>ประจำเดือน</span>
+                                        <strong>
+                                            ${escapeHTML(
+                                                bill.BillingMonth ??
+                                                bill.BillMonth ??
+                                                "-"
+                                            )}
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>ยอดชำระ</span>
+                                        <strong>
+                                            ฿${money(getAmount(bill))}
+                                        </strong>
+                                    </div>
+                                </div>
+
+                                <p class="resident-payment-warning">
+                                    ระบบได้รับรายการแล้ว กรุณารอเจ้าหน้าที่ตรวจสอบหลักฐาน
+                                </p>
+
+                            </article>
+                        `).join("")
+                        : `
+                            <div class="card">
+                                <p>ไม่มีรายการที่รอตรวจสอบ</p>
                             </div>
                         `
                 }
@@ -273,10 +369,15 @@ export function mountResidentPaymentModule(root) {
         }
     }
 
+    // -------------------------------------
+    // Select Bill
+    // -------------------------------------
+
     function selectBill(billId) {
         clearSlipPreview();
 
         selectedBillId = String(billId);
+
         renderPaymentDetail();
 
         content
@@ -286,6 +387,10 @@ export function mountResidentPaymentModule(root) {
                 block: "start"
             });
     }
+
+    // -------------------------------------
+    // Payment Detail
+    // -------------------------------------
 
     function renderPaymentDetail() {
         const panel = content.querySelector("#residentPaymentDetail");
@@ -363,7 +468,7 @@ export function mountResidentPaymentModule(root) {
                     >
                         <span class="resident-payment-upload-icon">＋</span>
                         <strong>เลือกไฟล์รูปภาพสลิป</strong>
-                        <span>รองรับ JPG, PNG และ WebP</span>
+                        <span>รองรับ JPG, PNG และ WebP ขนาดไม่เกิน 5 MB</span>
                     </label>
 
                     <input
@@ -404,6 +509,10 @@ export function mountResidentPaymentModule(root) {
         const submitButton = panel.querySelector("#residentPaymentSubmit");
         const message = panel.querySelector("#residentPaymentMessage");
 
+        // -------------------------------------
+        // Select Slip Image
+        // -------------------------------------
+
         fileInput.addEventListener("change", () => {
             clearSlipPreview();
 
@@ -422,13 +531,17 @@ export function mountResidentPaymentModule(root) {
             ];
 
             if (!allowedTypes.includes(file.type)) {
-                message.textContent = "กรุณาเลือกไฟล์ JPG, PNG หรือ WebP";
+                message.textContent =
+                    "กรุณาเลือกไฟล์ JPG, PNG หรือ WebP";
+
                 fileInput.value = "";
                 return;
             }
 
             if (file.size > 5 * 1024 * 1024) {
-                message.textContent = "ไฟล์ต้องมีขนาดไม่เกิน 5 MB";
+                message.textContent =
+                    "ไฟล์ต้องมีขนาดไม่เกิน 5 MB";
+
                 fileInput.value = "";
                 return;
             }
@@ -438,6 +551,7 @@ export function mountResidentPaymentModule(root) {
 
             preview.innerHTML = `
                 <div class="resident-payment-slip-preview">
+
                     <img
                         src="${slipPreviewUrl}"
                         alt="ตัวอย่างสลิปที่เลือก"
@@ -447,17 +561,23 @@ export function mountResidentPaymentModule(root) {
                         <strong>${escapeHTML(file.name)}</strong>
                         <p>${(file.size / 1024).toFixed(1)} KB</p>
                     </div>
+
                 </div>
             `;
 
             submitButton.disabled = false;
         });
 
+        // -------------------------------------
+        // Submit Payment
+        // -------------------------------------
+
         submitButton.addEventListener("click", async () => {
             if (isSubmitting) return;
 
             if (!selectedSlip) {
-                message.textContent = "กรุณาเลือกรูปภาพสลิปก่อนส่ง";
+                message.textContent =
+                    "กรุณาเลือกรูปภาพสลิปก่อนส่ง";
                 return;
             }
 
@@ -466,14 +586,20 @@ export function mountResidentPaymentModule(root) {
             );
 
             if (!currentBill || !isPayable(currentBill)) {
-                message.textContent = "ไม่พบบิลที่สามารถชำระได้ กรุณารีเฟรชรายการบิล";
+                message.textContent =
+                    "ไม่พบบิลที่สามารถชำระได้ กรุณารีเฟรชรายการบิล";
                 return;
             }
 
             isSubmitting = true;
+
             submitButton.disabled = true;
             fileInput.disabled = true;
-            message.textContent = "กำลังอัปโหลดหลักฐานการชำระเงิน กรุณารอสักครู่...";
+            refreshButton.disabled = true;
+
+            submitButton.textContent = "กำลังส่งหลักฐาน...";
+            message.textContent =
+                "กำลังอัปโหลดหลักฐานการชำระเงิน กรุณารอสักครู่...";
 
             try {
                 await submitResidentPayment({
@@ -487,28 +613,45 @@ export function mountResidentPaymentModule(root) {
                 clearSlipPreview();
                 selectedBillId = null;
 
-                message.textContent = "ส่งหลักฐานการชำระเงินเรียบร้อยแล้ว";
+                notice =
+                    "ส่งหลักฐานการชำระเงินเรียบร้อยแล้ว กรุณารอเจ้าหน้าที่ตรวจสอบ";
 
                 await loadBills();
 
             } catch (error) {
                 if (disposed) return;
 
-                console.error("Submit resident payment error:", error);
+                console.error(
+                    "Submit resident payment error:",
+                    error
+                );
 
                 message.textContent =
-                    error.message || "ไม่สามารถส่งหลักฐานได้ กรุณาลองใหม่อีกครั้ง";
+                    error.message ||
+                    "ไม่สามารถส่งหลักฐานได้ กรุณาลองใหม่อีกครั้ง";
 
                 submitButton.disabled = false;
                 fileInput.disabled = false;
+                submitButton.textContent =
+                    "ส่งหลักฐานการชำระเงิน";
 
             } finally {
                 isSubmitting = false;
+
+                if (!disposed) {
+                    refreshButton.disabled = false;
+                }
             }
         });
     }
 
+    // -------------------------------------
+    // Load Bills
+    // -------------------------------------
+
     async function loadBills() {
+        if (disposed) return;
+
         refreshButton.disabled = true;
 
         content.innerHTML = `
@@ -523,6 +666,7 @@ export function mountResidentPaymentModule(root) {
             if (disposed) return;
 
             bills = unwrapBills(response);
+
             selectedBillId = null;
             clearSlipPreview();
 
@@ -531,13 +675,24 @@ export function mountResidentPaymentModule(root) {
         } catch (error) {
             if (disposed) return;
 
-            console.error("Load resident payment bills error:", error);
+            console.error(
+                "Load resident payment bills error:",
+                error
+            );
 
             content.innerHTML = `
                 <div class="card">
                     <div class="empty-state">
+
                         <h3>ไม่สามารถโหลดรายการบิลได้</h3>
-                        <p>${escapeHTML(error.message || "กรุณาลองใหม่อีกครั้ง")}</p>
+
+                        <p>
+                            ${escapeHTML(
+                                error.message ||
+                                "กรุณาลองใหม่อีกครั้ง"
+                            )}
+                        </p>
+
                         <button
                             type="button"
                             class="btn btn-primary"
@@ -545,6 +700,7 @@ export function mountResidentPaymentModule(root) {
                         >
                             ลองอีกครั้ง
                         </button>
+
                     </div>
                 </div>
             `;
@@ -560,14 +716,31 @@ export function mountResidentPaymentModule(root) {
         }
     }
 
-    refreshButton.addEventListener("click", loadBills);
+    // -------------------------------------
+    // Initialize
+    // -------------------------------------
+
+    refreshButton.addEventListener("click", () => {
+        notice = null;
+        loadBills();
+    });
 
     loadBills();
 
+    // -------------------------------------
+    // Cleanup
+    // -------------------------------------
+
     return () => {
         disposed = true;
+
         clearSlipPreview();
-        refreshButton.removeEventListener("click", loadBills);
+
+        refreshButton.removeEventListener(
+            "click",
+            loadBills
+        );
+
         root.innerHTML = "";
     };
 }

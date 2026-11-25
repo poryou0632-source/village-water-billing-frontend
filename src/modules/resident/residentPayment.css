@@ -1,0 +1,627 @@
+
+/* =========================================
+   RESIDENT PAYMENT PAGE
+   Smart Village Water Billing System
+========================================= */
+
+.resident-payment-page {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    color: #243247;
+    box-sizing: border-box;
+}
+
+.resident-payment-page * {
+    box-sizing: border-box;
+}
+
+/* =========================================
+   PAGE HEADER
+========================================= */
+
+.resident-payment-page .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.resident-payment-page .page-header h2 {
+    margin: 0 0 6px;
+    font-size: 25px;
+    font-weight: 700;
+    color: #1e3a5f;
+}
+
+.resident-payment-page .page-header p {
+    margin: 0;
+    color: #718096;
+    font-size: 14px;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.resident-payment-page .btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.resident-payment-page .btn-primary {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.resident-payment-page .btn-primary:hover:not(:disabled) {
+    background: #1d4ed8;
+    transform: translateY(-1px);
+}
+
+.resident-payment-page .btn-secondary {
+    background: #eff4fa;
+    color: #36516f;
+    border: 1px solid #dce5ef;
+}
+
+.resident-payment-page .btn-secondary:hover:not(:disabled) {
+    background: #e1eaf5;
+}
+
+.resident-payment-page .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* =========================================
+   CARD
+========================================= */
+
+.resident-payment-page .card {
+    background: #ffffff;
+    border: 1px solid #e7edf4;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 3px 12px rgba(30, 58, 95, 0.04);
+}
+
+/* =========================================
+   STATISTICS
+========================================= */
+
+.resident-payment-page .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 30px;
+}
+
+.resident-payment-page .stat-card {
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+}
+
+.resident-payment-page .stat-label {
+    display: block;
+    color: #718096;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.resident-payment-page .stat-value {
+    color: #1e3a5f;
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.resident-payment-page .stat-meta {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* =========================================
+   SECTION HEADING
+========================================= */
+
+.resident-payment-page .section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 28px 0 14px;
+}
+
+.resident-payment-page .section-heading h3 {
+    margin: 0;
+    color: #1e3a5f;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.resident-payment-page .section-heading p {
+    margin: 5px 0 0;
+    color: #718096;
+    font-size: 13px;
+}
+
+/* =========================================
+   BILL LIST
+========================================= */
+
+.resident-payment-page .resident-payment-bill-list,
+.resident-payment-page .resident-payment-pending-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.resident-payment-page .resident-payment-bill {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    transition: 0.2s ease;
+}
+
+.resident-payment-page .resident-payment-bill:hover {
+    border-color: #bfdbfe;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.07);
+}
+
+.resident-payment-page .resident-payment-bill-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.resident-payment-page .resident-payment-bill-info h3 {
+    margin: 5px 0 0;
+    font-size: 19px;
+    color: #1e3a5f;
+}
+
+.resident-payment-page .resident-payment-bill-detail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.resident-payment-page .resident-payment-bill-detail > div,
+.resident-payment-page .resident-payment-bill-footer > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.resident-payment-page .resident-payment-bill-detail span,
+.resident-payment-page .resident-payment-bill-footer span {
+    color: #8492a6;
+    font-size: 12px;
+}
+
+.resident-payment-page .resident-payment-bill-detail strong {
+    color: #34465d;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.resident-payment-page .resident-payment-bill-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-top: 15px;
+    border-top: 1px solid #edf1f6;
+}
+
+.resident-payment-page .resident-payment-amount {
+    color: #2563eb;
+    font-size: 21px;
+    font-weight: 700;
+}
+
+/* =========================================
+   STATUS BADGES
+========================================= */
+
+.resident-payment-page .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 11px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.resident-payment-page .badge-warning {
+    background: #fff5db;
+    color: #a66a00;
+}
+
+/* =========================================
+   PAYMENT DETAIL
+========================================= */
+
+.resident-payment-page .resident-payment-detail {
+    margin-top: 28px;
+    padding: 26px;
+    border: 1px solid #dbeafe;
+    background: #ffffff;
+}
+
+.resident-payment-page .resident-payment-detail .section-heading {
+    margin-top: 0;
+}
+
+.resident-payment-page .resident-payment-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    margin-bottom: 24px;
+    background: #eff6ff;
+    border-radius: 12px;
+}
+
+.resident-payment-page .resident-payment-total span {
+    color: #52677f;
+    font-size: 14px;
+}
+
+.resident-payment-page .resident-payment-total strong {
+    color: #1d4ed8;
+    font-size: 26px;
+    font-weight: 700;
+}
+
+/* =========================================
+   QR CODE
+========================================= */
+
+.resident-payment-page .resident-payment-qr {
+    text-align: center;
+    padding: 10px 0 24px;
+}
+
+.resident-payment-page .resident-payment-qr h3 {
+    margin: 0 0 18px;
+    color: #263d59;
+    font-size: 17px;
+}
+
+.resident-payment-page .resident-payment-qr-image {
+    display: block;
+    width: 240px;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+    padding: 10px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    object-fit: contain;
+}
+
+.resident-payment-page .resident-payment-qr-placeholder {
+    max-width: 340px;
+    margin: 0 auto;
+    padding: 28px 20px;
+    border: 2px dashed #cbd5e1;
+    border-radius: 14px;
+    background: #f8fafc;
+}
+
+.resident-payment-page .resident-payment-qr-icon {
+    margin-bottom: 12px;
+    color: #94a3b8;
+    font-size: 42px;
+}
+
+.resident-payment-page .resident-payment-qr-placeholder strong {
+    display: block;
+    color: #475569;
+    font-size: 14px;
+}
+
+.resident-payment-page .resident-payment-qr-placeholder p,
+.resident-payment-page .resident-payment-qr-note {
+    color: #8492a6;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.resident-payment-page .resident-payment-qr-note {
+    margin: 14px 0 0;
+}
+
+/* =========================================
+   SLIP UPLOAD
+========================================= */
+
+.resident-payment-page .resident-payment-upload {
+    padding-top: 24px;
+    border-top: 1px solid #edf1f6;
+}
+
+.resident-payment-page .resident-payment-upload h3 {
+    margin: 0 0 8px;
+    color: #263d59;
+    font-size: 17px;
+}
+
+.resident-payment-page .resident-payment-upload > p {
+    color: #718096;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.resident-payment-page .resident-payment-upload-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    min-height: 150px;
+    margin-top: 16px;
+    padding: 20px;
+    border: 2px dashed #93b4e8;
+    border-radius: 14px;
+    background: #f5f9ff;
+    color: #315c96;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.resident-payment-page .resident-payment-upload-box:hover {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.resident-payment-page .resident-payment-upload-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #2563eb;
+    font-size: 28px;
+}
+
+.resident-payment-page .resident-payment-upload-box strong {
+    font-size: 15px;
+}
+
+.resident-payment-page .resident-payment-upload-box span:last-child {
+    color: #8492a6;
+    font-size: 12px;
+}
+
+/* =========================================
+   SLIP PREVIEW
+========================================= */
+
+.resident-payment-page .resident-payment-slip-preview {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    background: #f8fbff;
+}
+
+.resident-payment-page .resident-payment-slip-preview img {
+    width: 90px;
+    height: 110px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    object-fit: cover;
+    background: #ffffff;
+}
+
+.resident-payment-page .resident-payment-slip-preview strong {
+    display: block;
+    color: #34465d;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.resident-payment-page .resident-payment-slip-preview p {
+    margin: 6px 0 0;
+    color: #8492a6;
+    font-size: 12px;
+}
+
+/* =========================================
+   WARNING / MESSAGE / NOTICE
+========================================= */
+
+.resident-payment-page .resident-payment-warning {
+    margin: 16px 0;
+    padding: 12px 14px;
+    border-left: 4px solid #eab308;
+    border-radius: 8px;
+    background: #fffbeb;
+    color: #946200;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.resident-payment-page #residentPaymentMessage {
+    min-height: 20px;
+    margin: 12px 0 0;
+    color: #dc2626;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.resident-payment-page #residentPaymentSubmit {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 12px;
+}
+
+.resident-payment-page [role="status"].card {
+    margin-bottom: 18px;
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+/* =========================================
+   EMPTY STATE
+========================================= */
+
+.resident-payment-page .empty-state {
+    padding: 25px 15px;
+    text-align: center;
+}
+
+.resident-payment-page .empty-state h3 {
+    margin: 0 0 8px;
+    color: #475569;
+    font-size: 16px;
+}
+
+.resident-payment-page .empty-state p {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* =========================================
+   RESPONSIVE - TABLET
+========================================= */
+
+@media (max-width: 900px) {
+    .resident-payment-page .stat-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .resident-payment-page .resident-payment-bill-list,
+    .resident-payment-page .resident-payment-pending-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================================
+   RESPONSIVE - MOBILE
+========================================= */
+
+@media (max-width: 600px) {
+    .resident-payment-page {
+        padding: 14px;
+        padding-bottom: 90px;
+    }
+
+    .resident-payment-page .page-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .resident-payment-page .page-header h2 {
+        font-size: 21px;
+    }
+
+    .resident-payment-page .page-header .btn {
+        width: 100%;
+    }
+
+    .resident-payment-page .stat-grid {
+        gap: 10px;
+        margin-bottom: 24px;
+    }
+
+    .resident-payment-page .stat-card {
+        min-height: 105px;
+        padding: 14px;
+    }
+
+    .resident-payment-page .stat-label {
+        font-size: 12px;
+    }
+
+    .resident-payment-page .stat-value {
+        font-size: 22px;
+    }
+
+    .resident-payment-page .card {
+        padding: 16px;
+        border-radius: 13px;
+    }
+
+    .resident-payment-page .section-heading h3 {
+        font-size: 16px;
+    }
+
+    .resident-payment-page .resident-payment-bill-detail {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 10px;
+    }
+
+    .resident-payment-page .resident-payment-bill-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .resident-payment-page .resident-payment-bill-footer .btn {
+        width: 100%;
+    }
+
+    .resident-payment-page .resident-payment-amount {
+        font-size: 22px;
+    }
+
+    .resident-payment-page .resident-payment-detail {
+        padding: 17px;
+    }
+
+    .resident-payment-page .resident-payment-total {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+        padding: 15px;
+    }
+
+    .resident-payment-page .resident-payment-total strong {
+        font-size: 24px;
+    }
+
+    .resident-payment-page .resident-payment-slip-preview {
+        align-items: flex-start;
+    }
+
+    .resident-payment-page .resident-payment-slip-preview img {
+        width: 75px;
+        height: 95px;
+    }
+}

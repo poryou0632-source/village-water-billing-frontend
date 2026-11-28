@@ -1,11 +1,125 @@
+
 @import './tokens.css';
 @import './base.css';
 @import './layout.css';
 @import './components.css';
 @import './overlay.css';
 
+/* =========================================
+   RESIDENT LAYOUT
+   ลูกบ้านใช้ Bottom Navigation เท่านั้น
+========================================= */
 
-/* ===== หน้าเข้าสู่ระบบ ===== */
+/* ซ่อน Sidebar ของลูกบ้านทุกขนาดหน้าจอ */
+body.resident-layout #sidebar {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* ซ่อน Hamburger ของลูกบ้าน */
+body.resident-layout #hamburgerBtn {
+    display: none !important;
+}
+
+/* ปรับพื้นที่ Main ให้เต็มหน้าจอ */
+body.resident-layout .main {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+}
+
+/* เนื้อหาลูกบ้านเต็มความกว้าง */
+body.resident-layout .content {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+
+/* Topbar ของลูกบ้าน */
+body.resident-layout .topbar {
+    width: 100%;
+    margin-left: 0 !important;
+    padding-left: 18px;
+}
+
+/* Bottom Navigation */
+body.resident-layout .resident-bottom-nav {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    width: 100%;
+    min-height: 68px;
+
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+
+    background: rgba(255, 255, 255, 0.97);
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.07);
+
+    box-sizing: border-box;
+}
+
+/* ปุ่มเมนูด้านล่าง */
+body.resident-layout .resident-bottom-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+
+    min-width: 0;
+    min-height: 52px;
+    padding: 5px 2px;
+
+    border: 0;
+    border-radius: 10px;
+
+    background: transparent;
+    color: #64748b;
+
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Icon */
+body.resident-layout .resident-bottom-icon {
+    display: block;
+    font-size: 21px;
+    line-height: 1.2;
+}
+
+/* เมนูที่กำลังเปิด */
+body.resident-layout .resident-bottom-item.active {
+    color: #356af5;
+    background: #eff4ff;
+    font-weight: 700;
+}
+
+/* ป้องกัน CSS เดิมแสดง Bottom Nav ของลูกบ้านซ้ำ */
+body:not(.resident-layout) .resident-bottom-nav {
+    display: none !important;
+}
+
+/* รองรับ hidden attribute */
+[hidden] {
+    display: none !important;
+}
+
+/* =========================================
+   LOGIN PAGE
+========================================= */
 
 .login-page {
     min-height: 100vh;
@@ -168,24 +282,14 @@
 }
 
 body:has(.login-page) #sidebar,
-body:has(.login-page) .topbar {
-    display: none;
+body:has(.login-page) .topbar,
+body:has(.login-page) #residentBottomNav {
+    display: none !important;
 }
 
 body:has(.login-page) #content {
     padding: 0;
 }
-
-@media (max-width: 480px) {
-    .login-card {
-        padding: 26px 20px;
-    }
-
-    .login-card h1 {
-        font-size: 22px;
-    }
-}
-
 
 .login-village-name {
     margin: -4px 0 12px;
@@ -196,7 +300,9 @@ body:has(.login-page) #content {
     line-height: 1.5;
 }
 
-/* Sidebar Logout Button */
+/* =========================================
+   SIDEBAR LOGOUT BUTTON
+========================================= */
 
 .sidebar-logout-btn {
     display: flex;
@@ -231,12 +337,10 @@ body:has(.login-page) #content {
     font-size: 18px;
 }
 
-
 /* =========================================
-   REGISTER FORM - SPACING & RESPONSIVE
+   REGISTER FORM
 ========================================= */
 
-/* แบบฟอร์มสมัครสมาชิก */
 #registerForm {
     display: flex;
     flex-direction: column;
@@ -246,12 +350,10 @@ body:has(.login-page) #content {
     text-align: left;
 }
 
-/* ซ่อนฟอร์มเมื่อยังไม่ได้ยืนยัน LINE */
 #registerForm[hidden] {
     display: none !important;
 }
 
-/* หัวข้อของแต่ละช่อง */
 #registerForm label {
     display: block;
     margin-top: 12px;
@@ -262,7 +364,6 @@ body:has(.login-page) #content {
     line-height: 1.5;
 }
 
-/* ช่องกรอกข้อมูล */
 #registerForm input {
     display: block;
     width: 100%;
@@ -280,45 +381,47 @@ body:has(.login-page) #content {
     font-size: 15px;
 
     outline: none;
-    transition: border-color 0.2s ease,
-                box-shadow 0.2s ease;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* Placeholder */
 #registerForm input::placeholder {
     color: #a0a8b7;
     font-size: 14px;
 }
 
-/* เมื่อคลิกช่องกรอก */
 #registerForm input:focus {
     border-color: #3b6ff6;
     box-shadow: 0 0 0 3px rgba(59, 111, 246, 0.12);
 }
 
-/* ปุ่มส่งคำขอ */
 #registerSubmit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
     width: 100%;
-    min-height: 52px;
-    margin-top: 18px;
-    padding: 13px 18px;
+    min-height: 54px;
+    margin-top: 22px;
+    padding: 14px 18px;
 
-    border: none;
-    border-radius: 12px;
     background: #386df5;
-
     color: #ffffff;
+
+    border: 2px solid #386df5;
+    border-radius: 12px;
+
     font-family: inherit;
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 700;
 
     cursor: pointer;
-    transition: background 0.2s ease,
-                transform 0.2s ease;
+    box-shadow: 0 4px 10px rgba(56, 109, 245, 0.18);
+    transition: all 0.2s ease;
 }
 
 #registerSubmit:hover {
     background: #2859dc;
+    border-color: #2859dc;
 }
 
 #registerSubmit:active {
@@ -326,11 +429,11 @@ body:has(.login-page) #content {
 }
 
 #registerSubmit:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
     cursor: not-allowed;
+    box-shadow: none;
 }
 
-/* ข้อความแจ้งเตือน */
 #registerError {
     margin: 8px 0;
     padding: 12px;
@@ -341,7 +444,6 @@ body:has(.login-page) #content {
     line-height: 1.5;
 }
 
-/* ข้อความสมัครสำเร็จ */
 #registerSuccess {
     margin-top: 24px;
     padding: 16px;
@@ -352,41 +454,10 @@ body:has(.login-page) #content {
     line-height: 1.7;
 }
 
-/* ปรับหน้าจอมือถือ */
-@media (max-width: 600px) {
-    #registerForm {
-        gap: 8px;
-        margin-top: 24px;
-    }
-
-    #registerForm label {
-        margin-top: 10px;
-        font-size: 14px;
-    }
-
-    #registerForm input {
-        min-height: 52px;
-        padding: 13px 14px;
-        font-size: 16px;
-        border-radius: 11px;
-    }
-
-    #registerForm input::placeholder {
-        font-size: 14px;
-    }
-
-    #registerSubmit {
-        min-height: 54px;
-        margin-top: 16px;
-        font-size: 16px;
-    }
-}
-
 /* =========================================
-   BUTTON STYLE - LOGIN & REGISTER
+   LOGIN & REGISTER BUTTONS
 ========================================= */
 
-/* ปุ่ม LINE */
 #lineLoginButton {
     display: flex;
     align-items: center;
@@ -410,7 +481,6 @@ body:has(.login-page) #content {
 
     cursor: pointer;
     box-shadow: 0 4px 10px rgba(6, 199, 85, 0.18);
-
     transition: all 0.2s ease;
 }
 
@@ -430,49 +500,6 @@ body:has(.login-page) #content {
     box-shadow: none;
 }
 
-/* ปุ่มส่งคำขอสมัครสมาชิก */
-#registerSubmit {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 100%;
-    min-height: 54px;
-    margin-top: 22px;
-    padding: 14px 18px;
-
-    background: #386df5;
-    color: #ffffff;
-
-    border: 2px solid #386df5;
-    border-radius: 12px;
-
-    font-family: inherit;
-    font-size: 16px;
-    font-weight: 700;
-
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(56, 109, 245, 0.18);
-
-    transition: all 0.2s ease;
-}
-
-#registerSubmit:hover {
-    background: #2859dc;
-    border-color: #2859dc;
-}
-
-#registerSubmit:active {
-    transform: scale(0.98);
-}
-
-#registerSubmit:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-    box-shadow: none;
-}
-
-/* ปุ่มกลับหน้า Login */
 #backToLogin {
     display: flex;
     align-items: center;
@@ -506,7 +533,6 @@ body:has(.login-page) #content {
     transform: scale(0.98);
 }
 
-/* ปุ่มทุกปุ่มแสดงสถานะเมื่อใช้คีย์บอร์ด */
 #lineLoginButton:focus-visible,
 #registerSubmit:focus-visible,
 #backToLogin:focus-visible {
@@ -514,7 +540,6 @@ body:has(.login-page) #content {
     outline-offset: 3px;
 }
 
-/* ข้อความสถานะ LINE */
 #lineStatus {
     margin-top: 14px;
     color: #68758b;
@@ -523,8 +548,47 @@ body:has(.login-page) #content {
     text-align: center;
 }
 
-/* ปรับบนมือถือ */
+/* =========================================
+   RESPONSIVE
+========================================= */
+
 @media (max-width: 600px) {
+
+    .login-card {
+        padding: 26px 20px;
+    }
+
+    .login-card h1 {
+        font-size: 22px;
+    }
+
+    #registerForm {
+        gap: 8px;
+        margin-top: 24px;
+    }
+
+    #registerForm label {
+        margin-top: 10px;
+        font-size: 14px;
+    }
+
+    #registerForm input {
+        min-height: 52px;
+        padding: 13px 14px;
+        font-size: 16px;
+        border-radius: 11px;
+    }
+
+    #registerForm input::placeholder {
+        font-size: 14px;
+    }
+
+    #registerSubmit {
+        min-height: 54px;
+        margin-top: 16px;
+        font-size: 16px;
+    }
+
     #lineLoginButton,
     #registerSubmit {
         min-height: 56px;
@@ -534,5 +598,37 @@ body:has(.login-page) #content {
     #backToLogin {
         min-height: 50px;
         font-size: 15px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .login-card {
+        padding: 26px 20px;
+    }
+
+    .login-card h1 {
+        font-size: 22px;
+    }
+}
+
+/* =========================================
+   RESIDENT: DESKTOP + MOBILE
+========================================= */
+
+@media (min-width: 601px) {
+
+    body.resident-layout .resident-bottom-nav {
+        min-height: 76px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    body.resident-layout .resident-bottom-item {
+        font-size: 13px;
+    }
+
+    body.resident-layout .resident-bottom-icon {
+        font-size: 23px;
     }
 }

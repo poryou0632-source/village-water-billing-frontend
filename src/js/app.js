@@ -25,6 +25,7 @@ import { mountMeterModule } from "../modules/meter/index.js";
 import { mountBillingModule } from "../modules/billing/index.js";
 import { mountCollectionModule } from "../modules/collection/index.js";
 import { mountAnalyticsModule } from "../modules/analytics/index.js";
+
 import {
     mountMeterChangeRequestsModule
 } from "../modules/meterChangeRequests/index.js";
@@ -66,22 +67,12 @@ const MODULE_MOUNTERS = {
     customers: mountCustomerModule,
     meters: mountMeterModule,
 
-    // ตรวจคำร้องเปลี่ยนมิเตอร์
     "meter-requests": mountMeterChangeRequestsModule,
-
-    // คำขอสมัครสมาชิก
     "registration-requests": mountRegistrationRequestsModule,
 
-    // ระบบออกบิล
     billing: mountBillingModule,
-
-    // ระบบรับชำระเงิน
     collection: mountCollectionModule,
-
-    // วิเคราะห์ข้อมูล
     analytics: mountAnalyticsModule,
-
-    // ตรวจสอบความถูกต้องของ OCR
     verification: mountVerificationModule,
 
     // Resident
@@ -103,6 +94,12 @@ const RESIDENT_ROUTES = [
     "resident-account"
 ];
 
+const VERIFICATION_ROLES = [
+    "Admin",
+    "MeterReader",
+    "Collector"
+];
+
 // -------------------------------------
 // Application State
 // -------------------------------------
@@ -111,14 +108,21 @@ let activeCleanup = null;
 let loginCleanup = null;
 
 let navigationInitialized = false;
-let apiStatusInterval = null;
+let residentNavigationInitialized = false;
 
-// ป้องกันการ Mount Module ซ้อนกัน
+let apiStatusInterval = null;
 let routeGeneration = 0;
+
+// -------------------------------------
+// DOM Elements
+// -------------------------------------
 
 const content = document.getElementById("content");
 const sidebar = document.getElementById("sidebar");
 const topbar = document.querySelector(".topbar");
+
+const hamburgerButton = document.getElementById("hamburgerBtn");
+
 const logoutButton = document.getElementById("logout-btn");
 
 const residentBottomNav = document.getElementById(
@@ -126,14 +130,69 @@ const residentBottomNav = document.getElementById(
 );
 
 // -------------------------------------
+// Layout Helpers
+// -------------------------------------
+
+function setElementVisible(element, visible) {
+
+    if (!element) return;
+
+    element.hidden = !visible;
+
+    // ป้องกัน CSS display ทับ hidden attribute
+    element.style.display = visible ? "" : "none";
+}
+
+function applyResidentLayout(isResident) {
+
+    // Resident: ไม่มี Sidebar
+    // Staff/Admin: ใช้ Sidebar ตามปกติ
+    setElementVisible(sidebar, !isResident);
+
+    // Resident: ไม่มี Hamburger
+    // Staff/Admin: มี Hamburger ตามปกติ
+    setElementVisible(hamburgerButton, !isResident);
+
+    // Topbar ยังคงแสดงทั้งสองกลุ่ม
+    setElementVisible(topbar, true);
+
+    // Bottom Navigation เฉพาะ Resident
+    setElementVisible(residentBottomNav, isResident);
+
+    document.body.classList.toggle(
+        "resident-layout",
+        isResident
+    );
+
+    document.body.classList.toggle(
+        "staff-layout",
+        !isResident
+    );
+}
+
+function hideApplicationNavigation() {
+
+    setElementVisible(sidebar, false);
+    setElementVisible(hamburgerButton, false);
+    setElementVisible(topbar, false);
+    setElementVisible(residentBottomNav, false);
+
+    document.body.classList.remove(
+        "resident-layout",
+        "staff-layout"
+    );
+}
+
+// -------------------------------------
 // Resident Bottom Navigation
 // -------------------------------------
 
-let residentNavigationInitialized = false;
-
 function initResidentBottomNavigation() {
 
-    if (!residentBottomNav || residentNavigationInitialized) {
+    if (
+        !residentBottomNav ||
+        residentNavigationInitialized
+    ) {
         return;
     }
 
@@ -302,12 +361,7 @@ function showLoginScreen(lineLoginSuccess = false) {
     loginCleanup?.();
     loginCleanup = null;
 
-    if (sidebar) sidebar.hidden = true;
-    if (topbar) topbar.hidden = true;
-
-    if (residentBottomNav) {
-        residentBottomNav.hidden = true;
-    }
+    hideApplicationNavigation();
 
     loginCleanup = mountLogin(
         content,
@@ -346,12 +400,7 @@ function showRegisterScreen(autoStartLine = true) {
     loginCleanup?.();
     loginCleanup = null;
 
-    if (sidebar) sidebar.hidden = true;
-    if (topbar) topbar.hidden = true;
-
-    if (residentBottomNav) {
-        residentBottomNav.hidden = true;
-    }
+    hideApplicationNavigation();
 
     loginCleanup = mountRegister(
         content,
@@ -413,22 +462,18 @@ function showAuthenticatedApp() {
 
     const user = getSavedUser();
 
-    const role = user?.Role;
+    if (!user) {
+        showLoginScreen();
+        return;
+    }
+
+    const role = user.Role;
     const isResident = role === "Resident";
 
-    if (sidebar) {
-        sidebar.hidden = isResident;
-    }
+    // กำหนด Layout ตาม Role
+    applyResidentLayout(isResident);
 
-    if (topbar) {
-        topbar.hidden = false;
-    }
-
-    if (residentBottomNav) {
-        residentBottomNav.hidden = !isResident;
-    }
-
-    // Initialize navigation only once
+    // Initialize Staff Navigation only once
     if (!navigationInitialized) {
 
         initNavigation(
@@ -491,11 +536,16 @@ async function mountRoute(requestedRoute) {
         return;
     }
 
+    const isResident = role === "Resident";
+
+    // บังคับ Layout ให้ตรงกับ Role ทุกครั้งที่เปลี่ยนหน้า
+    applyResidentLayout(isResident);
+
     // ---------------------------------
     // Resident Permission
     // ---------------------------------
 
-    if (role === "Resident") {
+    if (isResident) {
 
         if (!RESIDENT_ROUTES.includes(route)) {
             route = "resident";
@@ -523,15 +573,9 @@ async function mountRoute(requestedRoute) {
     // Verification Permission
     // ---------------------------------
 
-    const verificationRoles = [
-        "Admin",
-        "MeterReader",
-        "Collector"
-    ];
-
     if (
         route === "verification" &&
-        !verificationRoles.includes(role)
+        !VERIFICATION_ROLES.includes(role)
     ) {
         route = "dashboard";
     }
@@ -548,7 +592,7 @@ async function mountRoute(requestedRoute) {
             `Module not found for route: ${route}`
         );
 
-        route = role === "Resident"
+        route = isResident
             ? "resident"
             : "dashboard";
 
@@ -581,8 +625,10 @@ async function mountRoute(requestedRoute) {
         });
 
     // อัปเดตเมนูด้านล่างของลูกบ้าน
-    if (role === "Resident") {
+    if (isResident) {
+
         updateResidentBottomNavigation(route);
+
     }
 
     // ---------------------------------
@@ -780,16 +826,14 @@ export function logout() {
     loginCleanup?.();
     loginCleanup = null;
 
-    if (residentBottomNav) {
-        residentBottomNav.hidden = true;
-    }
-
     if (apiStatusInterval) {
 
         clearInterval(apiStatusInterval);
 
         apiStatusInterval = null;
     }
+
+    hideApplicationNavigation();
 
     setAuthPage("login");
 

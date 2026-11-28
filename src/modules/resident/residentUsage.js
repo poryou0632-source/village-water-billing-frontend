@@ -2,11 +2,10 @@
 import { API_BASE_URL } from "../../api/config.js";
 
 const TOKEN_KEY = "smart-village-auth-token";
+const TEST_YEAR = 2026;
+const TEST_MONTH = 10;
 
-// ป้องกันผลลัพธ์จากการโหลดครั้งเก่ามาแสดงทับหน้าใหม่
 let usageRequestId = 0;
-
-// เก็บ Modal ที่เปิดอยู่
 let activeImageModal = null;
 
 // ========================================
@@ -37,34 +36,28 @@ function formatNumber(value) {
 
     const number = Number(value);
 
-    if (!Number.isFinite(number)) {
-        return "-";
-    }
+    if (!Number.isFinite(number)) return "-";
 
     return number.toLocaleString("th-TH", {
         maximumFractionDigits: 3
     });
 }
 
-// แปลงวันที่โดยไม่ให้วันที่แบบ YYYY-MM-DD
-// คลาดเคลื่อนจาก Time Zone
 function parseLocalDate(value) {
     if (!value) return null;
 
     if (value instanceof Date) {
-        return Number.isNaN(value.getTime())
-            ? null
-            : value;
+        return Number.isNaN(value.getTime()) ? null : value;
     }
 
     const text = String(value);
 
-    const dateOnlyMatch = text.match(
+    const match = text.match(
         /^(\d{4})-(\d{2})-(\d{2})$/
     );
 
-    if (dateOnlyMatch) {
-        const [, year, month, day] = dateOnlyMatch;
+    if (match) {
+        const [, year, month, day] = match;
 
         return new Date(
             Number(year),
@@ -75,9 +68,7 @@ function parseLocalDate(value) {
 
     const date = new Date(value);
 
-    return Number.isNaN(date.getTime())
-        ? null
-        : date;
+    return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function formatMonth(value) {
@@ -101,6 +92,38 @@ function formatDate(value) {
         month: "short",
         year: "numeric"
     });
+}
+
+// ตรวจสอบว่าเป็นข้อมูลทดสอบเดือนตุลาคม 2569 หรือไม่
+function isTestData(item) {
+    if (
+        item.IsTestData === true ||
+        item.IsTestData === 1 ||
+        item.IsTestData === "1"
+    ) {
+        return true;
+    }
+
+    const value = String(item.ReadingMonth || "");
+
+    const match = value.match(
+        /^(\d{4})-(\d{1,2})/
+    );
+
+    if (match) {
+        return (
+            Number(match[1]) === TEST_YEAR &&
+            Number(match[2]) === TEST_MONTH
+        );
+    }
+
+    const date = parseLocalDate(value);
+
+    return Boolean(
+        date &&
+        date.getFullYear() === TEST_YEAR &&
+        date.getMonth() + 1 === TEST_MONTH
+    );
 }
 
 function showErrorMessage(message) {
@@ -185,6 +208,11 @@ function addUsageStyles() {
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
         }
 
+        .usage-card.test-data {
+            border-color: #fdba74;
+            background: #fffdf8;
+        }
+
         .usage-card-header {
             display: flex;
             align-items: center;
@@ -200,6 +228,13 @@ function addUsageStyles() {
             color: #0f172a;
         }
 
+        .usage-badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+        }
+
         .usage-confirmed {
             padding: 5px 10px;
             color: #166534;
@@ -207,6 +242,30 @@ function addUsageStyles() {
             border-radius: 20px;
             font-size: 12px;
             font-weight: 600;
+        }
+
+        .usage-test-badge {
+            padding: 5px 10px;
+            color: #9a3412;
+            background: #ffedd5;
+            border: 1px solid #fed7aa;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .usage-test-notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            padding: 12px 14px;
+            margin-bottom: 15px;
+            color: #9a3412;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6;
         }
 
         .usage-reading-grid {
@@ -298,6 +357,16 @@ function addUsageStyles() {
             color: #64748b;
         }
 
+        .usage-retry-button {
+            border: 0;
+            border-radius: 9px;
+            padding: 10px 16px;
+            background: #2563eb;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
         .usage-image-modal {
             position: fixed;
             inset: 0;
@@ -351,6 +420,10 @@ function addUsageStyles() {
                 font-size: 26px;
             }
 
+            .usage-summary-card {
+                padding: 15px;
+            }
+
             .usage-reading-grid {
                 grid-template-columns: 1fr 1fr;
             }
@@ -385,9 +458,7 @@ async function fetchUsageHistory(signal) {
     const token = getToken();
 
     if (!token) {
-        throw new Error(
-            "ไม่พบ Token กรุณาเข้าสู่ระบบใหม่"
-        );
+        throw new Error("ไม่พบ Token กรุณาเข้าสู่ระบบใหม่");
     }
 
     const response = await fetch(
@@ -427,9 +498,7 @@ async function fetchUsageImage(readingID) {
     const token = getToken();
 
     if (!token) {
-        throw new Error(
-            "ไม่พบ Token กรุณาเข้าสู่ระบบใหม่"
-        );
+        throw new Error("ไม่พบ Token กรุณาเข้าสู่ระบบใหม่");
     }
 
     const response = await fetch(
@@ -447,9 +516,7 @@ async function fetchUsageImage(readingID) {
 
         try {
             const result = await response.json();
-
             message = result.message || message;
-
         } catch {
             // ใช้ข้อความเริ่มต้น
         }
@@ -460,9 +527,7 @@ async function fetchUsageImage(readingID) {
     const blob = await response.blob();
 
     if (!blob.type.startsWith("image/")) {
-        throw new Error(
-            "ข้อมูลที่ได้รับไม่ใช่ไฟล์รูปภาพ"
-        );
+        throw new Error("ข้อมูลที่ได้รับไม่ใช่ไฟล์รูปภาพ");
     }
 
     return blob;
@@ -489,7 +554,6 @@ function closeImageModal() {
     );
 
     modal.remove();
-
     activeImageModal = null;
 }
 
@@ -497,26 +561,21 @@ function showImageModal(blob) {
     closeImageModal();
 
     const imageURL = URL.createObjectURL(blob);
-
     const modal = document.createElement("div");
-
     modal.className = "usage-image-modal";
 
     const dialog = document.createElement("div");
-
     dialog.className = "usage-image-dialog";
     dialog.setAttribute("role", "dialog");
     dialog.setAttribute("aria-modal", "true");
 
     const closeButton = document.createElement("button");
-
     closeButton.type = "button";
     closeButton.className = "usage-image-close";
     closeButton.textContent = "ปิด ✕";
     closeButton.setAttribute("aria-label", "ปิดรูปภาพ");
 
     const image = document.createElement("img");
-
     image.src = imageURL;
     image.alt = "รูปถ่ายมิเตอร์น้ำที่ผ่านการตรวจสอบแล้ว";
 
@@ -526,10 +585,7 @@ function showImageModal(blob) {
         }
     }
 
-    closeButton.addEventListener(
-        "click",
-        closeImageModal
-    );
+    closeButton.addEventListener("click", closeImageModal);
 
     modal.addEventListener("click", event => {
         if (event.target === modal) {
@@ -541,10 +597,7 @@ function showImageModal(blob) {
     dialog.appendChild(image);
     modal.appendChild(dialog);
 
-    document.addEventListener(
-        "keydown",
-        handleKeydown
-    );
+    document.addEventListener("keydown", handleKeydown);
 
     activeImageModal = {
         modal,
@@ -556,7 +609,7 @@ function showImageModal(blob) {
 }
 
 // ========================================
-// RENDER EMPTY STATE
+// EMPTY STATE
 // ========================================
 
 function renderEmptyState(container) {
@@ -564,14 +617,11 @@ function renderEmptyState(container) {
         <div class="resident-usage-page">
             <div class="resident-usage-header">
                 <h2>การใช้น้ำ</h2>
-                <p>
-                    ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ
-                </p>
+                <p>ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ</p>
             </div>
 
             <div class="usage-empty">
                 <h3>ยังไม่มีประวัติการใช้น้ำ</h3>
-
                 <p>
                     เมื่อเจ้าหน้าที่ตรวจสอบและยืนยัน
                     การจดมิเตอร์แล้ว ข้อมูลจะแสดงในหน้านี้
@@ -582,7 +632,7 @@ function renderEmptyState(container) {
 }
 
 // ========================================
-// RENDER ERROR STATE
+// ERROR STATE
 // ========================================
 
 function renderErrorState(container, message) {
@@ -590,9 +640,7 @@ function renderErrorState(container, message) {
         <div class="resident-usage-page">
             <div class="resident-usage-header">
                 <h2>การใช้น้ำ</h2>
-                <p>
-                    ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ
-                </p>
+                <p>ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ</p>
             </div>
 
             <div class="usage-error">
@@ -601,13 +649,19 @@ function renderErrorState(container, message) {
 
             <button
                 type="button"
-                class="btn btn-primary"
+                class="usage-retry-button"
                 id="retryResidentUsage"
             >
                 ลองโหลดอีกครั้ง
             </button>
         </div>
     `;
+
+    container
+        .querySelector("#retryResidentUsage")
+        ?.addEventListener("click", () => {
+            mountResidentUsageModule(container);
+        });
 }
 
 // ========================================
@@ -615,23 +669,29 @@ function renderErrorState(container, message) {
 // ========================================
 
 function renderUsageHistory(container, records) {
-
     if (!records.length) {
         renderEmptyState(container);
         return;
     }
 
-    const latestUsage =
-        Number(records[0].UsageUnit) || 0;
+    // แยกข้อมูลทดสอบออกจากข้อมูลจริง
+    const realRecords = records.filter(
+        item => !isTestData(item)
+    );
+
+    const latestRealUsage = realRecords.length
+        ? Number(realRecords[0].UsageUnit) || 0
+        : null;
 
     const cards = records.map(item => {
+        const testData = isTestData(item);
 
         const hasImage = Boolean(
             item.VerifiedImageAttemptID
         );
 
         return `
-            <article class="usage-card">
+            <article class="usage-card ${testData ? "test-data" : ""}">
 
                 <div class="usage-card-header">
 
@@ -639,48 +699,65 @@ function renderUsageHistory(container, records) {
                         ${escapeHTML(formatMonth(item.ReadingMonth))}
                     </div>
 
-                    <span class="usage-confirmed">
-                        ยืนยันแล้ว
-                    </span>
+                    <div class="usage-badges">
+                        <span class="usage-confirmed">
+                            ยืนยันแล้ว
+                        </span>
+
+                        ${
+                            testData
+                                ? `
+                                    <span class="usage-test-badge">
+                                        ข้อมูลทดสอบ
+                                    </span>
+                                `
+                                : ""
+                        }
+                    </div>
 
                 </div>
+
+                ${
+                    testData
+                        ? `
+                            <div class="usage-test-notice">
+                                <span aria-hidden="true">⚠️</span>
+                                <span>
+                                    ข้อมูลเดือนตุลาคม 2569 นี้ใช้สำหรับทดสอบระบบ
+                                    ไม่ใช้ในการสร้างบิลหรือเรียกเก็บค่าน้ำจริง
+                                </span>
+                            </div>
+                        `
+                        : ""
+                }
 
                 <div class="usage-reading-grid">
 
                     <div class="usage-reading-item">
-
                         <div class="usage-reading-label">
                             เลขมิเตอร์ครั้งก่อน
                         </div>
-
                         <div class="usage-reading-value">
                             ${formatNumber(item.PreviousReading)}
                         </div>
-
                     </div>
 
                     <div class="usage-reading-item">
-
                         <div class="usage-reading-label">
                             เลขมิเตอร์ครั้งปัจจุบัน
                         </div>
-
                         <div class="usage-reading-value">
                             ${formatNumber(item.CurrentReading)}
                         </div>
-
                     </div>
 
                     <div class="usage-reading-item">
-
                         <div class="usage-reading-label">
                             ปริมาณน้ำที่ใช้
                         </div>
-
                         <div class="usage-reading-value">
                             ${formatNumber(item.UsageUnit)} หน่วย
                         </div>
-
                     </div>
 
                 </div>
@@ -721,7 +798,6 @@ function renderUsageHistory(container, records) {
 
             <div class="resident-usage-header">
                 <h2>การใช้น้ำ</h2>
-
                 <p>
                     ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ
                 </p>
@@ -731,29 +807,37 @@ function renderUsageHistory(container, records) {
 
                 <div>
                     <div class="usage-summary-label">
-                        ปริมาณน้ำที่ใช้ล่าสุด
+                        ปริมาณน้ำที่ใช้ล่าสุด (ข้อมูลจริง)
                     </div>
 
                     <div class="usage-summary-value">
-                        ${formatNumber(latestUsage)}
+                        ${
+                            latestRealUsage === null
+                                ? "-"
+                                : formatNumber(latestRealUsage)
+                        }
                     </div>
 
                     <div class="usage-summary-unit">
-                        หน่วย (ตามรอบจดมิเตอร์ล่าสุด)
+                        ${
+                            latestRealUsage === null
+                                ? "ยังไม่มีข้อมูลจริง"
+                                : "หน่วย (ตามรอบจดมิเตอร์ล่าสุด)"
+                        }
                     </div>
                 </div>
 
                 <div>
                     <div class="usage-summary-label">
-                        จำนวนรอบที่ยืนยันแล้ว
+                        จำนวนรอบข้อมูลจริง
                     </div>
 
                     <div class="usage-summary-value">
-                        ${records.length}
+                        ${realRecords.length}
                     </div>
 
                     <div class="usage-summary-unit">
-                        รอบการจดมิเตอร์
+                        ไม่รวมข้อมูลทดสอบ
                     </div>
                 </div>
 
@@ -766,20 +850,21 @@ function renderUsageHistory(container, records) {
         </div>
     `;
 
-    // Event: เปิดรูปมิเตอร์
+    // ========================================
+    // EVENT: OPEN METER IMAGE
+    // ========================================
+
     container
         .querySelectorAll(".usage-image-button")
         .forEach(button => {
 
             button.addEventListener("click", async () => {
-
                 const readingID = button.dataset.readingId;
 
                 if (!readingID) {
                     showErrorMessage(
                         "ไม่พบรหัสประวัติการใช้น้ำ"
                     );
-
                     return;
                 }
 
@@ -787,20 +872,19 @@ function renderUsageHistory(container, records) {
                 button.textContent = "กำลังโหลดรูป...";
 
                 try {
+                    const blob = await fetchUsageImage(readingID);
 
-                    const blob = await fetchUsageImage(
-                        readingID
-                    );
-
-                    // ป้องกันการเปิดรูปหลังออกจากหน้า
-                    if (!container.querySelector(".usage-card")) {
+                    // ป้องกันเปิดภาพหลังเปลี่ยนหน้า
+                    if (
+                        !container.isConnected ||
+                        !button.isConnected
+                    ) {
                         return;
                     }
 
                     showImageModal(blob);
 
                 } catch (error) {
-
                     console.error(
                         "Load meter image error:",
                         error
@@ -809,7 +893,6 @@ function renderUsageHistory(container, records) {
                     showErrorMessage(error.message);
 
                 } finally {
-
                     if (button.isConnected) {
                         button.disabled = false;
                         button.textContent = "ดูรูปมิเตอร์";
@@ -824,21 +907,17 @@ function renderUsageHistory(container, records) {
 // ========================================
 
 export async function mountResidentUsageModule(container) {
-
     if (!container) {
         console.error(
             "Resident usage container not found"
         );
-
         return;
     }
 
     const currentRequestId = ++usageRequestId;
-
     const controller = new AbortController();
 
     closeImageModal();
-
     addUsageStyles();
 
     container.innerHTML = `
@@ -846,7 +925,6 @@ export async function mountResidentUsageModule(container) {
 
             <div class="resident-usage-header">
                 <h2>การใช้น้ำ</h2>
-
                 <p>
                     ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ
                 </p>
@@ -860,17 +938,14 @@ export async function mountResidentUsageModule(container) {
     `;
 
     try {
-
         const records = await fetchUsageHistory(
             controller.signal
         );
 
-        // ตรวจสอบว่าเป็นคำขอล่าสุดหรือไม่
         if (currentRequestId !== usageRequestId) {
             return;
         }
 
-        // ตรวจสอบว่าหน้านี้ยังแสดงอยู่หรือไม่
         if (
             !container.isConnected ||
             !container.querySelector(".usage-loading")
@@ -878,13 +953,9 @@ export async function mountResidentUsageModule(container) {
             return;
         }
 
-        renderUsageHistory(
-            container,
-            records
-        );
+        renderUsageHistory(container, records);
 
     } catch (error) {
-
         if (error.name === "AbortError") {
             return;
         }
@@ -906,7 +977,6 @@ export async function mountResidentUsageModule(container) {
 
     // Cleanup เมื่อเปลี่ยนหน้า
     return () => {
-
         controller.abort();
 
         if (currentRequestId === usageRequestId) {

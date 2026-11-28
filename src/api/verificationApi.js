@@ -1,13 +1,21 @@
+
 /* src/api/verificationApi.js */
 
 import { http, API_BASE_URL } from "./config.js";
+
+
+// =============================================
+// 1. ระบบตรวจสอบ OCR เดิม
+// =============================================
 
 // โหลดรายการ OCR ที่รอเจ้าหน้าที่ตรวจสอบ
 export function fetchPendingVerifications() {
     return http.get("/verifications/pending");
 }
 
+
 // ยืนยันค่ามิเตอร์ที่เจ้าหน้าที่ตรวจสอบจากภาพแล้ว
+// ใช้สำหรับกระบวนการตรวจสอบเดิม
 export function verifyMeterReading(
     attemptId,
     verifiedValue,
@@ -24,12 +32,75 @@ export function verifyMeterReading(
     );
 }
 
+
 // โหลดผลประเมินประสิทธิภาพ OCR
 export function fetchOcrEvaluation() {
     return http.get("/verifications/evaluation");
 }
 
+
+// =============================================
+// 2. ระบบ Ground Truth สำหรับ Admin
+// =============================================
+
+// โหลดรายการภาพมิเตอร์ทั้งหมดที่ใช้บันทึก Ground Truth
+// GET /api/verifications/ground-truth
+export function fetchGroundTruthImages() {
+    return http.get("/verifications/ground-truth");
+}
+
+
+// บันทึกค่ามิเตอร์จริงที่ Admin อ่านจากภาพ
+// POST /api/verifications/:attemptId/ground-truth
+//
+// groundTruthValue = ค่ามิเตอร์จริง
+// groundTruthNote = หมายเหตุเพิ่มเติม
+//
+// ไม่ใช่การยืนยันค่ามิเตอร์ในระบบออกบิล
+export function saveGroundTruth(
+    attemptId,
+    groundTruthValue,
+    groundTruthNote = ""
+) {
+    const value = Number(groundTruthValue);
+
+    if (
+        !Number.isSafeInteger(Number(attemptId)) ||
+        Number(attemptId) <= 0
+    ) {
+        throw new Error("AttemptID ไม่ถูกต้อง");
+    }
+
+    if (
+        groundTruthValue === undefined ||
+        groundTruthValue === null ||
+        String(groundTruthValue).trim() === "" ||
+        !Number.isFinite(value) ||
+        value < 0
+    ) {
+        throw new Error(
+            "กรุณากรอกค่ามิเตอร์จริงเป็นตัวเลขตั้งแต่ 0 ขึ้นไป"
+        );
+    }
+
+    return http.post(
+        `/verifications/${encodeURIComponent(attemptId)}/ground-truth`,
+        {
+            groundTruthValue: value,
+            groundTruthNote: String(
+                groundTruthNote || ""
+            ).trim()
+        }
+    );
+}
+
+
+// =============================================
+// 3. โหลดภาพมิเตอร์จาก Backend
+// =============================================
+
 // โหลดภาพมิเตอร์จาก Backend ที่ตรวจสอบสิทธิ์แล้ว
+// ใช้ได้ทั้งหน้าตรวจสอบ OCR และหน้า Ground Truth
 export async function fetchVerificationImage(attemptId) {
     const token = localStorage.getItem(
         "smart-village-auth-token"

@@ -1,9 +1,23 @@
 
+/* ============================================
+   Smart Village
+   OCR Verification Page
+   File: src/modules/verification/verification.css
+============================================ */
+
+/* ============================================
+   MAIN PAGE
+============================================ */
+
 .verification-page {
     display: flex;
     flex-direction: column;
     gap: 20px;
 }
+
+/* ============================================
+   HEADER
+============================================ */
 
 .verification-header {
     display: flex;
@@ -21,6 +35,7 @@
 .verification-header p {
     margin: 0;
     color: #6b7890;
+    line-height: 1.6;
 }
 
 .verification-header button,
@@ -33,6 +48,17 @@
     font: inherit;
     font-weight: 600;
     cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.verification-header button:hover,
+.verification-submit:hover {
+    background: #2455d8;
+}
+
+.verification-header button:active,
+.verification-submit:active {
+    transform: scale(0.98);
 }
 
 .verification-header button:disabled,
@@ -41,13 +67,72 @@
     cursor: wait;
 }
 
+/* ============================================
+   TABS
+============================================ */
+
+.verification-tabs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #e2e8f2;
+    padding-bottom: 10px;
+}
+
+.verification-tab {
+    border: 1px solid #d5ddec;
+    border-radius: 9px;
+    padding: 10px 16px;
+    background: white;
+    color: #52617a;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.verification-tab:hover {
+    background: #f3f6ff;
+    border-color: #9db5f8;
+}
+
+.verification-tab.active {
+    background: #356af5;
+    border-color: #356af5;
+    color: white;
+}
+
+/* ============================================
+   MESSAGE
+============================================ */
+
+#verificationMessage {
+    color: #234b9b;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+#verificationMessage:empty {
+    display: none;
+}
+
+/* ============================================
+   SUMMARY
+============================================ */
+
 .verification-summary {
     padding: 15px 18px;
     background: #edf3ff;
     border-radius: 10px;
     color: #234b9b;
     font-weight: 600;
+    line-height: 1.6;
 }
+
+/* ============================================
+   CARDS
+============================================ */
 
 .verification-card,
 .verification-empty,
@@ -60,6 +145,22 @@
     box-shadow: 0 4px 14px rgba(25, 45, 80, 0.04);
 }
 
+.verification-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.verification-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* ============================================
+   CARD HEADER
+============================================ */
+
 .verification-card-header {
     display: flex;
     justify-content: space-between;
@@ -71,13 +172,20 @@
 
 .verification-card-header h3 {
     margin: 0 0 5px;
+    color: #172747;
+    font-size: 17px;
 }
 
 .verification-card-header p,
 .verification-details p {
     margin: 7px 0;
     color: #5f6d83;
+    line-height: 1.6;
 }
+
+/* ============================================
+   STATUS BADGE
+============================================ */
 
 .verification-badge {
     padding: 5px 10px;
@@ -85,16 +193,59 @@
     background: #fff3d9;
     color: #8a5a00;
     font-size: 12px;
+    font-weight: 600;
     white-space: nowrap;
 }
+
+/* ============================================
+   DETAILS
+============================================ */
 
 .verification-details {
     padding: 12px 0;
 }
 
+.verification-details strong {
+    color: #263653;
+}
+
+/* ============================================
+   METER IMAGE
+============================================ */
+
+.verification-image-area {
+    min-height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: #f8faff;
+    border: 1px solid #e7edf8;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.verification-meter-image {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    max-height: 360px;
+    object-fit: contain;
+    border-radius: 10px;
+    margin: 0 auto;
+    background: #f5f7fa;
+    cursor: zoom-in;
+}
+
+/* ============================================
+   FORM
+============================================ */
+
 .verification-form {
     display: grid;
     gap: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #edf0f5;
 }
 
 .verification-form label {
@@ -113,36 +264,172 @@
     border-radius: 8px;
     font: inherit;
     font-weight: 400;
+    color: #172747;
+    background: white;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .verification-form input:focus,
 .verification-form textarea:focus {
-    outline: 2px solid #b9ccff;
+    outline: none;
     border-color: #356af5;
+    box-shadow: 0 0 0 3px rgba(53, 106, 245, 0.12);
+}
+
+.verification-form textarea {
+    resize: vertical;
+    min-height: 80px;
 }
 
 .verification-submit {
     justify-self: start;
 }
 
+/* ============================================
+   EMPTY STATE
+============================================ */
+
 .verification-empty {
     text-align: center;
     color: #6b7890;
     padding: 36px 20px;
+    line-height: 1.7;
 }
+
+.verification-empty h3 {
+    margin: 0 0 8px;
+    color: #344563;
+}
+
+.verification-empty p {
+    margin: 0;
+}
+
+/* ============================================
+   ERROR STATE
+============================================ */
 
 .verification-error {
     border-color: #f2c8c8;
     background: #fff8f8;
     color: #9d2828;
+    line-height: 1.7;
 }
 
-#verificationMessage {
-    color: #234b9b;
-    font-weight: 600;
+/* ============================================
+   EVALUATION METRICS
+============================================ */
+
+.verification-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
 }
+
+.verification-metric-card {
+    padding: 18px;
+    background: white;
+    border: 1px solid #e2e8f2;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(25, 45, 80, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.verification-metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 18px rgba(25, 45, 80, 0.08);
+}
+
+.verification-metric-label {
+    color: #6b7890;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 10px;
+}
+
+.verification-metric-value {
+    color: #234b9b;
+    font-size: 25px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* ============================================
+   EVALUATION TABLE
+============================================ */
+
+.verification-evaluation-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-size: 13px;
+}
+
+.verification-evaluation-table th,
+.verification-evaluation-table td {
+    padding: 12px;
+    border-bottom: 1px solid #e8edf5;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.verification-evaluation-table th {
+    background: #f5f8ff;
+    color: #344563;
+    font-weight: 700;
+}
+
+.verification-evaluation-table td {
+    color: #52617a;
+}
+
+.verification-evaluation-table tbody tr:hover {
+    background: #f8faff;
+}
+
+/* ============================================
+   HIDDEN SECTIONS
+============================================ */
+
+#verificationPendingSection[hidden],
+#verificationEvaluationSection[hidden] {
+    display: none !important;
+}
+
+/* ============================================
+   RESPONSIVE: TABLET
+============================================ */
+
+@media (max-width: 800px) {
+
+    .verification-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+/* ============================================
+   RESPONSIVE: MOBILE
+============================================ */
 
 @media (max-width: 600px) {
+
+    .verification-page {
+        gap: 16px;
+    }
+
+    .verification-header {
+        align-items: flex-start;
+    }
+
+    .verification-header h2 {
+        font-size: 20px;
+    }
+
+    .verification-header button {
+        width: 100%;
+    }
+
     .verification-card {
         padding: 16px;
     }
@@ -150,4 +437,331 @@
     .verification-submit {
         width: 100%;
     }
+
+    .verification-metrics {
+        grid-template-columns: 1fr 1fr;
+        gap: 9px;
+    }
+
+    .verification-metric-card {
+        padding: 13px;
+    }
+
+    .verification-metric-value {
+        font-size: 20px;
+    }
+
+    .verification-metric-label {
+        font-size: 12px;
+    }
+
+    .verification-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .verification-tab {
+        padding: 10px 8px;
+        font-size: 13px;
+        text-align: center;
+    }
+
+    .verification-card-header {
+        flex-direction: column;
+    }
+
+    .verification-image-area {
+        min-height: 100px;
+        padding: 8px;
+    }
+
+    .verification-meter-image {
+        max-height: 260px;
+    }
+
+    .verification-evaluation-table th,
+    .verification-evaluation-table td {
+        padding: 10px;
+        font-size: 12px;
+    }
+
+}
+
+/* ============================================
+   RESPONSIVE: SMALL MOBILE
+============================================ */
+
+@media (max-width: 380px) {
+
+    .verification-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .verification-card {
+        padding: 13px;
+    }
+
+    .verification-summary {
+        padding: 12px;
+        font-size: 13px;
+    }
+
+}
+/* ============================================
+   GROUND TRUTH FILTERS
+============================================ */
+
+.ground-truth-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    padding: 18px;
+    background: white;
+    border: 1px solid #e2e8f2;
+    border-radius: 12px;
+}
+
+.ground-truth-filters label {
+    display: grid;
+    gap: 8px;
+    color: #263653;
+    font-weight: 600;
+}
+
+.ground-truth-filters select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #d5ddec;
+    border-radius: 9px;
+    background: white;
+    color: #172747;
+    font: inherit;
+    cursor: pointer;
+}
+
+.ground-truth-filters select:focus {
+    outline: none;
+    border-color: #356af5;
+    box-shadow: 0 0 0 3px rgba(53, 106, 245, 0.12);
+}
+
+
+/* ============================================
+   CUSTOMER GALLERY
+============================================ */
+
+.ground-truth-customer-card {
+    margin-top: 16px;
+}
+
+.ground-truth-image-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.ground-truth-image-header strong {
+    color: #172747;
+    font-size: 17px;
+}
+
+.ground-truth-image-header p {
+    margin: 6px 0;
+    color: #6b7890;
+    font-size: 14px;
+}
+
+
+/* ============================================
+   IMAGE STATUS
+============================================ */
+
+.ground-truth-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ground-truth-status.saved {
+    background: #e6f7ee;
+    color: #16834a;
+}
+
+.ground-truth-status.pending {
+    background: #fff3d9;
+    color: #9a6500;
+}
+
+
+/* ============================================
+   SWIPE CAROUSEL
+============================================ */
+
+.ground-truth-carousel {
+    width: 100%;
+}
+
+.ground-truth-swipe-area {
+    width: 100%;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+}
+
+.ground-truth-swipe-area:active {
+    cursor: grabbing;
+}
+
+.ground-truth-swipe-area .verification-image-area {
+    min-height: 280px;
+    padding: 16px;
+    background: #f8faff;
+    border: 1px solid #e2e8f2;
+    border-radius: 12px;
+}
+
+.ground-truth-swipe-area .verification-meter-image {
+    width: 100%;
+    max-width: 680px;
+    max-height: 480px;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+
+/* ============================================
+   CAROUSEL CONTROLS
+============================================ */
+
+.ground-truth-carousel-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 16px;
+}
+
+.ground-truth-carousel-controls button {
+    width: 44px;
+    height: 44px;
+    border: 1px solid #d5ddec;
+    border-radius: 50%;
+    background: white;
+    color: #356af5;
+    font-size: 23px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.ground-truth-carousel-controls button:hover:not(:disabled) {
+    background: #356af5;
+    color: white;
+    border-color: #356af5;
+}
+
+.ground-truth-carousel-controls button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.ground-truth-image-counter {
+    min-width: 130px;
+    text-align: center;
+    color: #263653;
+}
+
+.ground-truth-image-counter strong {
+    font-size: 15px;
+}
+
+.ground-truth-progress {
+    height: 5px;
+    margin-top: 8px;
+    background: #e8edf5;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.ground-truth-progress div {
+    height: 100%;
+    background: #356af5;
+    border-radius: 10px;
+    transition: width 0.2s ease;
+}
+
+.ground-truth-swipe-hint {
+    margin: 10px 0 20px;
+    color: #8290a8;
+    font-size: 12px;
+    text-align: center;
+}
+
+
+/* ============================================
+   GROUND TRUTH FORM
+============================================ */
+
+.ground-truth-form-section {
+    padding-top: 18px;
+    border-top: 1px solid #edf0f5;
+}
+
+.ground-truth-save-info {
+    color: #71809a;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.ground-truth-form-section .verification-submit {
+    min-width: 180px;
+}
+
+
+/* ============================================
+   RESPONSIVE
+============================================ */
+
+@media (max-width: 700px) {
+
+    .ground-truth-filters {
+        grid-template-columns: 1fr;
+        padding: 14px;
+    }
+
+    .ground-truth-image-header {
+        flex-direction: column;
+    }
+
+    .ground-truth-swipe-area .verification-image-area {
+        min-height: 200px;
+        padding: 8px;
+    }
+
+    .ground-truth-swipe-area .verification-meter-image {
+        max-height: 300px;
+    }
+
+    .ground-truth-carousel-controls {
+        gap: 16px;
+    }
+
+    .ground-truth-carousel-controls button {
+        width: 40px;
+        height: 40px;
+    }
+
+    .ground-truth-form-section .verification-submit {
+        width: 100%;
+    }
+
 }

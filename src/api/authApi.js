@@ -38,3 +38,28 @@ export function completeRegistration(requestId, lineIdToken) {
         lineIdToken
     });
 }
+
+/**
+ * ตรวจสอบสถานะ Session ปัจจุบัน
+ * Backend: GET /api/auth/session
+ */
+export function getSession() {
+    return http.get("/auth/session");
+}
+
+/**
+ * ต่ออายุ Session อีก 15 นาที
+ * Backend: POST /api/auth/session/extend
+ * เรียกเฉพาะเมื่อผู้ใช้กด "ใช้งานต่อ"
+ */
+export function extendSession() {
+    return http.post("/auth/session/extend", {});
+}
+
+/**
+ * ออกจากระบบและยกเลิก Session
+ * Backend: POST /api/auth/logout
+ */
+export function logoutUser() {
+    return http.post("/auth/logout", {});
+}

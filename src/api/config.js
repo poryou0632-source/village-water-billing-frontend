@@ -20,7 +20,7 @@ export class ApiError extends Error {
 }
 
 /**
- * อ่าน Token จาก Session ที่บันทึกไว้
+ * อ่าน Token จาก Local Storage
  */
 function getAuthToken() {
     try {
@@ -28,6 +28,19 @@ function getAuthToken() {
     } catch {
         return null;
     }
+}
+
+/**
+ * แจ้งให้ Frontend ทราบเมื่อ Session หมดอายุ
+ */
+function notifySessionExpired(payload) {
+    if (typeof window === "undefined") return;
+
+    window.dispatchEvent(
+        new CustomEvent("auth:session-expired", {
+            detail: payload
+        })
+    );
 }
 
 /**
@@ -58,7 +71,7 @@ async function request(path, options = {}) {
     }
 
     // ส่งไฟล์ เช่น รูปมิเตอร์
-    // ไม่กำหนด Content-Type เอง เพราะ Browser ต้องตั้ง boundary ให้
+    // ไม่กำหนด Content-Type เอง เพื่อให้ Browser ตั้ง boundary
     if (options.formData !== undefined) {
         config.body = options.formData;
     }
@@ -92,6 +105,16 @@ async function request(path, options = {}) {
             (payload.message || payload.error)
                 ? payload.message || payload.error
                 : `คำขอไม่สำเร็จ (HTTP ${response.status})`;
+
+        // ตรวจจับเฉพาะ Session ที่หมดอายุหรือถูกยกเลิก
+        if (
+            response.status === 401 &&
+            payload &&
+            typeof payload === "object" &&
+            payload.code === "SESSION_EXPIRED"
+        ) {
+            notifySessionExpired(payload);
+        }
 
         throw new ApiError(
             message,

@@ -1,6 +1,6 @@
 
- // src/js/app.js
-// Application entry / router / authentication
+// src/js/app.js
+// Application entry / router / authentication / session management
 
 import { registerNavigate } from "./router.js";
 import { initNavigation } from "./ui/navigation.js";
@@ -14,6 +14,13 @@ import {
 } from "../auth/login.js";
 
 import { mountRegister } from "../auth/register.js";
+
+import {
+    startSessionManager,
+    continueSession,
+    forceLogout,
+    stopSessionManager
+} from "../auth/sessionManager.js";
 
 // -------------------------------------
 // Staff / Admin Modules
@@ -65,8 +72,6 @@ import {
 // -------------------------------------
 
 const MODULE_MOUNTERS = {
-
-    // Staff / Admin
     dashboard: mountDashboardModule,
     customers: mountCustomerModule,
     meters: mountMeterModule,
@@ -79,7 +84,6 @@ const MODULE_MOUNTERS = {
     analytics: mountAnalyticsModule,
     verification: mountVerificationModule,
 
-    // Resident
     resident: mountResidentModule,
     "resident-bills": mountResidentBillsModule,
     "resident-payment": mountResidentPaymentModule,
@@ -140,6 +144,11 @@ let residentNavigationInitialized = false;
 let apiStatusInterval = null;
 let routeGeneration = 0;
 
+let sessionStarting = false;
+let sessionWarningElement = null;
+let sessionWarningStyle = null;
+let handlingSessionExpiry = false;
+
 // -------------------------------------
 // DOM Elements
 // -------------------------------------
@@ -156,15 +165,39 @@ const residentBottomNav = document.getElementById(
     "residentBottomNav"
 );
 
-// หัวข้อหน้าปัจจุบันด้านบน
 const pageTitle = document.getElementById("pageTitle");
+
+// -------------------------------------
+// Global Session Expiry Event
+// -------------------------------------
+
+async function handleAuthSessionExpired(event) {
+    if (handlingSessionExpiry) return;
+
+    handlingSessionExpiry = true;
+
+    const reason =
+        event?.detail?.message ||
+        "Session หมดอายุหรือถูกยกเลิกแล้ว กรุณาเข้าสู่ระบบใหม่";
+
+    try {
+        await forceLogout(reason);
+    } finally {
+        handlingSessionExpiry = false;
+    }
+}
+
+// รับ Event จาก config.js เมื่อ Backend ตอบ 401 SESSION_EXPIRED
+window.addEventListener(
+    "auth:session-expired",
+    handleAuthSessionExpired
+);
 
 // -------------------------------------
 // Page Title Helper
 // -------------------------------------
 
 function updatePageTitle(route) {
-
     if (!pageTitle) return;
 
     pageTitle.textContent =
@@ -176,29 +209,16 @@ function updatePageTitle(route) {
 // -------------------------------------
 
 function setElementVisible(element, visible) {
-
     if (!element) return;
 
     element.hidden = !visible;
-
-    // ป้องกัน CSS display ทับ hidden attribute
     element.style.display = visible ? "" : "none";
 }
 
 function applyResidentLayout(isResident) {
-
-    // Resident: ไม่มี Sidebar
-    // Staff/Admin: ใช้ Sidebar ตามปกติ
     setElementVisible(sidebar, !isResident);
-
-    // Resident: ไม่มี Hamburger
-    // Staff/Admin: มี Hamburger ตามปกติ
     setElementVisible(hamburgerButton, !isResident);
-
-    // Topbar ยังคงแสดงทั้งสองกลุ่ม
     setElementVisible(topbar, true);
-
-    // Bottom Navigation เฉพาะ Resident
     setElementVisible(residentBottomNav, isResident);
 
     document.body.classList.toggle(
@@ -213,7 +233,6 @@ function applyResidentLayout(isResident) {
 }
 
 function hideApplicationNavigation() {
-
     setElementVisible(sidebar, false);
     setElementVisible(hamburgerButton, false);
     setElementVisible(topbar, false);
@@ -226,11 +245,415 @@ function hideApplicationNavigation() {
 }
 
 // -------------------------------------
+// Session Warning UI
+// -------------------------------------
+
+function createSessionWarning() {
+    if (sessionWarningElement) {
+        return sessionWarningElement;
+    }
+
+    sessionWarningStyle = document.createElement("style");
+
+    sessionWarningStyle.textContent = `
+        .session-warning-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.58);
+            backdrop-filter: blur(4px);
+        }
+
+        .session-warning-overlay[hidden] {
+            display: none !important;
+        }
+
+        .session-warning-card {
+            width: 100%;
+            max-width: 420px;
+            padding: 30px 26px;
+            border-radius: 20px;
+            background: #ffffff;
+            color: #1e293b;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            font-family: inherit;
+        }
+
+        .session-warning-icon {
+            width: 66px;
+            height: 66px;
+            margin: 0 auto 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #fff7ed;
+            color: #ea580c;
+            font-size: 32px;
+        }
+
+        .session-warning-card h2 {
+            margin: 0 0 12px;
+            font-size: 22px;
+        }
+
+        .session-warning-card p {
+            margin: 0 0 20px;
+            color: #64748b;
+            line-height: 1.7;
+        }
+
+        .session-warning-countdown {
+            margin-bottom: 22px;
+            color: #ea580c;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .session-warning-button {
+            width: 100%;
+            min-height: 48px;
+            border: 0;
+            border-radius: 12px;
+            background: #0284c7;
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .session-warning-button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .session-warning-logout {
+            display: block;
+            width: 100%;
+            margin-top: 12px;
+            padding: 10px;
+            border: 0;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+        }
+    `;
+
+    document.head.appendChild(sessionWarningStyle);
+
+    sessionWarningElement = document.createElement("div");
+
+    sessionWarningElement.className =
+        "session-warning-overlay";
+
+    sessionWarningElement.hidden = true;
+
+    sessionWarningElement.innerHTML = `
+        <div
+            class="session-warning-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="sessionWarningTitle"
+        >
+            <div class="session-warning-icon">⏱</div>
+
+            <h2 id="sessionWarningTitle">
+                กำลังจะออกจากระบบ
+            </h2>
+
+            <p>
+                คุณไม่มีการใช้งานระบบมาระยะหนึ่งแล้ว
+                ระบบจะออกจากระบบอัตโนมัติในอีก 1 นาที
+            </p>
+
+            <div
+                class="session-warning-countdown"
+                id="sessionWarningCountdown"
+            >
+                เหลือเวลาอีก 1 นาที
+            </div>
+
+            <button
+                type="button"
+                class="session-warning-button"
+                id="continueSessionButton"
+            >
+                ใช้งานต่อ
+            </button>
+
+            <button
+                type="button"
+                class="session-warning-logout"
+                id="sessionLogoutButton"
+            >
+                ออกจากระบบ
+            </button>
+        </div>
+    `;
+
+    document.body.appendChild(sessionWarningElement);
+
+    const continueButton =
+        sessionWarningElement.querySelector(
+            "#continueSessionButton"
+        );
+
+    const logoutWarningButton =
+        sessionWarningElement.querySelector(
+            "#sessionLogoutButton"
+        );
+
+    continueButton?.addEventListener(
+        "click",
+        handleContinueSession
+    );
+
+    logoutWarningButton?.addEventListener(
+        "click",
+        () => logout()
+    );
+
+    return sessionWarningElement;
+}
+
+// -------------------------------------
+// Session Warning Countdown
+// -------------------------------------
+
+let warningCountdownInterval = null;
+
+function showSessionWarning(show) {
+    const modal = createSessionWarning();
+
+    modal.hidden = !show;
+
+    clearInterval(warningCountdownInterval);
+    warningCountdownInterval = null;
+
+    if (!show) return;
+
+    const countdown =
+        modal.querySelector("#sessionWarningCountdown");
+
+    const continueButton =
+        modal.querySelector("#continueSessionButton");
+
+    let remainingSeconds = 60;
+
+    function updateCountdown() {
+        if (!countdown) return;
+
+        const minutes = Math.floor(remainingSeconds / 60);
+        const seconds = remainingSeconds % 60;
+
+        countdown.textContent =
+            minutes > 0
+                ? `เหลือเวลาอีก ${minutes} นาที ${seconds} วินาที`
+                : `เหลือเวลาอีก ${seconds} วินาที`;
+    }
+
+    updateCountdown();
+
+    warningCountdownInterval = setInterval(() => {
+        remainingSeconds--;
+        updateCountdown();
+
+        if (remainingSeconds <= 0) {
+            clearInterval(warningCountdownInterval);
+            warningCountdownInterval = null;
+        }
+    }, 1000);
+
+    continueButton?.focus();
+}
+
+// -------------------------------------
+// Continue Session Handler
+// -------------------------------------
+
+async function handleContinueSession() {
+    const button = document.getElementById(
+        "continueSessionButton"
+    );
+
+    if (!button) return;
+
+    button.disabled = true;
+    button.textContent = "กำลังต่ออายุ Session...";
+
+    try {
+        const success = await continueSession();
+
+        if (success) {
+            showSessionWarning(false);
+        } else {
+            button.textContent = "ต่ออายุไม่สำเร็จ";
+        }
+
+    } catch (error) {
+        console.error(
+            "Continue session error:",
+            error
+        );
+
+        button.textContent = "ต่ออายุไม่สำเร็จ";
+
+    } finally {
+        if (document.getElementById("continueSessionButton")) {
+            button.disabled = false;
+            button.textContent = "ใช้งานต่อ";
+        }
+    }
+}
+
+// -------------------------------------
+// Session Logout Handler
+// -------------------------------------
+
+function handleSessionLogout(reason = "Session หมดอายุ") {
+    console.info("Session logout:", reason);
+
+    stopSessionManager();
+
+    clearInterval(warningCountdownInterval);
+    warningCountdownInterval = null;
+
+    showSessionWarning(false);
+
+    routeGeneration++;
+
+    clearLoginSession();
+    clearLINERegistrationState();
+
+    activeCleanup?.();
+    activeCleanup = null;
+
+    loginCleanup?.();
+    loginCleanup = null;
+
+    if (apiStatusInterval) {
+        clearInterval(apiStatusInterval);
+        apiStatusInterval = null;
+    }
+
+    hideApplicationNavigation();
+
+    setAuthPage("login");
+
+    showLoginScreen();
+
+    const errorBox = content?.querySelector("#loginError");
+
+    if (errorBox) {
+        errorBox.textContent =
+            reason || "Session หมดอายุ กรุณาเข้าสู่ระบบใหม่";
+
+        errorBox.hidden = false;
+    }
+}
+
+// -------------------------------------
+// Start Session Management
+// -------------------------------------
+
+async function initializeSessionManagement() {
+    if (sessionStarting) return false;
+
+    sessionStarting = true;
+
+    try {
+        const started = await startSessionManager({
+            onWarning(show) {
+                showSessionWarning(show);
+            },
+
+            onContinue() {
+                showSessionWarning(false);
+            },
+
+            onLogout(reason) {
+                handleSessionLogout(reason);
+            }
+        });
+
+        return started;
+
+    } catch (error) {
+        console.error(
+            "Cannot initialize session:",
+            error
+        );
+
+        showSessionConnectionError();
+
+        return false;
+
+    } finally {
+        sessionStarting = false;
+    }
+}
+
+// -------------------------------------
+// Session Connection Error
+// -------------------------------------
+
+function showSessionConnectionError() {
+    hideApplicationNavigation();
+
+    if (!content) return;
+
+    content.innerHTML = `
+        <div class="card">
+            <div class="empty-state">
+                <h3>ไม่สามารถตรวจสอบ Session ได้</h3>
+
+                <p>
+                    กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต
+                    แล้วลองใหม่อีกครั้ง
+                </p>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="retrySessionButton"
+                >
+                    ลองอีกครั้ง
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    id="backToLoginButton"
+                >
+                    กลับไปหน้าเข้าสู่ระบบ
+                </button>
+            </div>
+        </div>
+    `;
+
+    content
+        .querySelector("#retrySessionButton")
+        ?.addEventListener("click", async () => {
+            await showAuthenticatedApp();
+        });
+
+    content
+        .querySelector("#backToLoginButton")
+        ?.addEventListener("click", () => {
+            logout();
+        });
+}
+
+// -------------------------------------
 // Resident Bottom Navigation
 // -------------------------------------
 
 function initResidentBottomNavigation() {
-
     if (
         !residentBottomNav ||
         residentNavigationInitialized
@@ -241,9 +664,7 @@ function initResidentBottomNavigation() {
     residentBottomNav
         .querySelectorAll("[data-resident-route]")
         .forEach(button => {
-
             button.addEventListener("click", () => {
-
                 const route = button.dataset.residentRoute;
 
                 if (!route) return;
@@ -256,13 +677,11 @@ function initResidentBottomNavigation() {
 }
 
 function updateResidentBottomNavigation(route) {
-
     if (!residentBottomNav) return;
 
     residentBottomNav
         .querySelectorAll("[data-resident-route]")
         .forEach(button => {
-
             button.classList.toggle(
                 "active",
                 button.dataset.residentRoute === route
@@ -275,9 +694,7 @@ function updateResidentBottomNavigation(route) {
 // -------------------------------------
 
 function isReturningFromLINE() {
-
     try {
-
         const hasSessionFlag =
             sessionStorage.getItem(
                 "svb_register_after_line_login"
@@ -300,7 +717,6 @@ function isReturningFromLINE() {
         );
 
     } catch (error) {
-
         console.warn(
             "Cannot read LINE registration state:",
             error
@@ -311,9 +727,7 @@ function isReturningFromLINE() {
 }
 
 function clearLINERegistrationState() {
-
     try {
-
         sessionStorage.removeItem(
             "svb_register_after_line_login"
         );
@@ -325,7 +739,6 @@ function clearLINERegistrationState() {
         const url = new URL(window.location.href);
 
         if (url.searchParams.has("svb_line_register")) {
-
             url.searchParams.delete("svb_line_register");
 
             window.history.replaceState(
@@ -336,7 +749,6 @@ function clearLINERegistrationState() {
         }
 
     } catch (error) {
-
         console.warn(
             "Cannot clear LINE registration state:",
             error
@@ -349,7 +761,6 @@ function clearLINERegistrationState() {
 // -------------------------------------
 
 function setAuthPage(page) {
-
     const url = new URL(window.location.href);
 
     url.searchParams.set("page", page);
@@ -362,7 +773,6 @@ function setAuthPage(page) {
 }
 
 function getRequestedAuthPage() {
-
     const url = new URL(window.location.href);
     const page = url.searchParams.get("page");
 
@@ -376,9 +786,7 @@ function getRequestedAuthPage() {
 // -------------------------------------
 
 if (logoutButton) {
-
     logoutButton.addEventListener("click", () => {
-
         const confirmed = window.confirm(
             "คุณต้องการออกจากระบบหรือไม่?"
         );
@@ -394,7 +802,6 @@ if (logoutButton) {
 // -------------------------------------
 
 function showLoginScreen(lineLoginSuccess = false) {
-
     routeGeneration++;
 
     activeCleanup?.();
@@ -410,7 +817,6 @@ function showLoginScreen(lineLoginSuccess = false) {
 
         // Login สำเร็จ
         () => {
-
             loginCleanup?.();
             loginCleanup = null;
 
@@ -419,7 +825,6 @@ function showLoginScreen(lineLoginSuccess = false) {
 
         // สมัครสมาชิก
         () => {
-
             setAuthPage("register");
             showRegisterScreen(true);
         },
@@ -433,7 +838,6 @@ function showLoginScreen(lineLoginSuccess = false) {
 // -------------------------------------
 
 function showRegisterScreen(autoStartLine = true) {
-
     routeGeneration++;
 
     activeCleanup?.();
@@ -449,7 +853,6 @@ function showRegisterScreen(autoStartLine = true) {
 
         // กลับไปหน้า Login
         () => {
-
             clearLINERegistrationState();
 
             setAuthPage("login");
@@ -466,26 +869,21 @@ function showRegisterScreen(autoStartLine = true) {
 // -------------------------------------
 
 function updateNavigationVisibility(role) {
-
     document
         .querySelectorAll(".nav-item[data-route]")
         .forEach(item => {
-
             const route = item.dataset.route;
             const requiredRole = item.dataset.role;
 
             if (role === "Resident") {
-
                 item.hidden =
                     !RESIDENT_ROUTES.includes(route) ||
                     requiredRole !== "Resident";
 
             } else if (requiredRole) {
-
                 item.hidden = requiredRole !== role;
 
             } else {
-
                 item.hidden = false;
             }
 
@@ -497,8 +895,7 @@ function updateNavigationVisibility(role) {
 // Authenticated Application
 // -------------------------------------
 
-function showAuthenticatedApp() {
-
+async function showAuthenticatedApp() {
     loginCleanup?.();
     loginCleanup = null;
 
@@ -509,18 +906,30 @@ function showAuthenticatedApp() {
         return;
     }
 
-    const role = user.Role;
+    // ตรวจสอบ Session กับ Backend ก่อนแสดงหน้าหลัก
+    const sessionValid =
+        await initializeSessionManagement();
+
+    if (!sessionValid) {
+        return;
+    }
+
+    // ตรวจสอบข้อมูลผู้ใช้อีกครั้งหลังตรวจ Session
+    const currentUser = getSavedUser();
+
+    if (!currentUser) {
+        return;
+    }
+
+    const role = currentUser.Role;
     const isResident = role === "Resident";
 
-    // กำหนด Layout ตาม Role
     applyResidentLayout(isResident);
 
-    // Initialize Staff Navigation only once
     if (!navigationInitialized) {
-
         initNavigation(
             route => mountRoute(route),
-            user
+            currentUser
         );
 
         registerNavigate(route => {
@@ -530,15 +939,12 @@ function showAuthenticatedApp() {
         navigationInitialized = true;
     }
 
-    // แสดงเมนูตาม Role
     updateNavigationVisibility(role);
 
-    // เตรียม Bottom Navigation สำหรับลูกบ้าน
     if (isResident) {
         initResidentBottomNavigation();
     }
 
-    // กำหนดหน้าแรกตาม Role
     const homeRoute = isResident
         ? "resident"
         : "dashboard";
@@ -548,7 +954,6 @@ function showAuthenticatedApp() {
     checkApiStatus();
 
     if (!apiStatusInterval) {
-
         apiStatusInterval = setInterval(
             checkApiStatus,
             30000
@@ -561,48 +966,30 @@ function showAuthenticatedApp() {
 // -------------------------------------
 
 async function mountRoute(requestedRoute) {
-
     const user = getSavedUser();
     const role = user?.Role;
 
     let route = requestedRoute;
 
-    // ---------------------------------
-    // Check Login
-    // ---------------------------------
-
     if (!user) {
-
         showLoginScreen();
-
         return;
     }
 
     const isResident = role === "Resident";
 
-    // บังคับ Layout ให้ตรงกับ Role ทุกครั้งที่เปลี่ยนหน้า
     applyResidentLayout(isResident);
 
-    // ---------------------------------
-    // Resident Permission
-    // ---------------------------------
-
     if (isResident) {
-
         if (!RESIDENT_ROUTES.includes(route)) {
             route = "resident";
         }
 
     } else {
-
         if (RESIDENT_ROUTES.includes(route)) {
             route = "dashboard";
         }
     }
-
-    // ---------------------------------
-    // Admin Permission
-    // ---------------------------------
 
     if (
         route === "registration-requests" &&
@@ -611,10 +998,6 @@ async function mountRoute(requestedRoute) {
         route = "dashboard";
     }
 
-    // ---------------------------------
-    // Verification Permission
-    // ---------------------------------
-
     if (
         route === "verification" &&
         !VERIFICATION_ROLES.includes(role)
@@ -622,14 +1005,9 @@ async function mountRoute(requestedRoute) {
         route = "dashboard";
     }
 
-    // ---------------------------------
-    // Check Module
-    // ---------------------------------
-
     let mounter = MODULE_MOUNTERS[route];
 
     if (typeof mounter !== "function") {
-
         console.warn(
             `Module not found for route: ${route}`
         );
@@ -641,15 +1019,7 @@ async function mountRoute(requestedRoute) {
         mounter = MODULE_MOUNTERS[route];
     }
 
-    // ---------------------------------
-    // Update Page Title
-    // ---------------------------------
-
     updatePageTitle(route);
-
-    // ---------------------------------
-    // Stop Previous Module
-    // ---------------------------------
 
     routeGeneration++;
 
@@ -658,38 +1028,23 @@ async function mountRoute(requestedRoute) {
     activeCleanup?.();
     activeCleanup = null;
 
-    // ---------------------------------
-    // Update Active Navigation
-    // ---------------------------------
-
     document
         .querySelectorAll(".nav-item[data-route]")
         .forEach(item => {
-
             item.classList.toggle(
                 "active",
                 item.dataset.route === route
             );
         });
 
-    // อัปเดตเมนูด้านล่างของลูกบ้าน
     if (isResident) {
-
         updateResidentBottomNavigation(route);
-
     }
 
-    // ---------------------------------
-    // Mount Module
-    // ---------------------------------
-
     try {
-
         const cleanup = await mounter(content);
 
-        // ถ้าระหว่างโหลดมีการเปลี่ยนหน้าแล้ว
         if (currentGeneration !== routeGeneration) {
-
             if (typeof cleanup === "function") {
                 cleanup();
             }
@@ -707,7 +1062,6 @@ async function mountRoute(requestedRoute) {
         });
 
     } catch (error) {
-
         console.error(
             `Cannot mount module: ${route}`,
             error
@@ -751,14 +1105,14 @@ async function mountRoute(requestedRoute) {
 // -------------------------------------
 
 async function checkApiStatus() {
-
     const dot = document.getElementById("apiStatusDot");
     const label = document.getElementById("apiStatusLabel");
 
     if (!dot || !label) return;
 
     try {
-
+        // ตรวจสอบสถานะ API เท่านั้น
+        // ไม่ถือเป็นกิจกรรมผู้ใช้ และไม่ต่ออายุ Session
         const response = await fetch(
             `${API_BASE_URL}/customers`,
             {
@@ -772,21 +1126,18 @@ async function checkApiStatus() {
             response.status === 403 ||
             response.status === 404
         ) {
-
             dot.classList.add("online");
             dot.classList.remove("offline");
 
             label.textContent = "API Connected";
 
         } else {
-
             throw new Error(
                 "API responded with an error"
             );
         }
 
     } catch (error) {
-
         dot.classList.add("offline");
         dot.classList.remove("online");
 
@@ -804,12 +1155,10 @@ async function checkApiStatus() {
 // -------------------------------------
 
 export function startApp() {
-
     const shouldReturnFromLINE =
         isReturningFromLINE();
 
     if (shouldReturnFromLINE) {
-
         clearLINERegistrationState();
 
         showLoginScreen(true);
@@ -820,9 +1169,7 @@ export function startApp() {
     const savedUser = getSavedUser();
 
     if (savedUser) {
-
         showAuthenticatedApp();
-
         return;
     }
 
@@ -831,9 +1178,7 @@ export function startApp() {
     const requestedPage = getRequestedAuthPage();
 
     if (requestedPage === "register") {
-
         showRegisterScreen(true);
-
         return;
     }
 
@@ -845,11 +1190,8 @@ export function startApp() {
 // -------------------------------------
 
 export function navigate(route) {
-
     if (!getSavedUser()) {
-
         showLoginScreen();
-
         return;
     }
 
@@ -861,29 +1203,10 @@ export function navigate(route) {
 // -------------------------------------
 
 export function logout() {
+    // ป้องกันการเรียก Logout ซ้ำจากหลาย API / หลายปุ่ม
+    if (handlingSessionExpiry) return;
 
-    routeGeneration++;
-
-    clearLoginSession();
-
-    clearLINERegistrationState();
-
-    activeCleanup?.();
-    activeCleanup = null;
-
-    loginCleanup?.();
-    loginCleanup = null;
-
-    if (apiStatusInterval) {
-
-        clearInterval(apiStatusInterval);
-
-        apiStatusInterval = null;
-    }
-
-    hideApplicationNavigation();
-
-    setAuthPage("login");
-
-    showLoginScreen();
+    // ให้ Session Manager ยกเลิก Session ที่ Backend
+    // เมื่อสำเร็จหรือหมดอายุ จะเรียก handleSessionLogout()
+    forceLogout("ผู้ใช้ออกจากระบบ");
 }

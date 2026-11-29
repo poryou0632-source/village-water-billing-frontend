@@ -3,10 +3,12 @@ import "./residentPayment.css";
 
 import {
     fetchResidentBills,
+    fetchResidentBillQR,
     submitResidentPayment
 } from "../../api/residentApi.js";
 
 import { getNavigationState } from "../../js/router.js";
+
 
 // -------------------------------------
 // Helpers
@@ -127,17 +129,6 @@ function unwrapBills(response) {
     return [];
 }
 
-function getQrSource(bill) {
-    return (
-        bill.QRImage ??
-        bill.QRCodeImage ??
-        bill.PromptPayQR ??
-        bill.QRUrl ??
-        bill.QRCode ??
-        null
-    );
-}
-
 function getBillMonth(bill) {
     return (
         bill.BillingMonth ??
@@ -155,6 +146,7 @@ function getBillId(bill) {
         "-"
     );
 }
+
 
 // -------------------------------------
 // Render Helpers
@@ -241,6 +233,7 @@ function renderEmptyState(title, description) {
     `;
 }
 
+
 // -------------------------------------
 // Resident Payment Module
 // -------------------------------------
@@ -256,6 +249,12 @@ export function mountResidentPaymentModule(root) {
     let isSubmitting = false;
     let isLoading = false;
     let notice = null;
+
+    // PromptPay QR state
+    let qrData = null;
+    let isLoadingQR = false;
+    let qrError = null;
+    let qrRequestId = 0;
 
     // รับ BillID จากหน้ารายการบิลหรือ Dashboard
     const navigationState = getNavigationState();
@@ -296,6 +295,7 @@ export function mountResidentPaymentModule(root) {
     const content = root.querySelector("#residentPaymentContent");
     const refreshButton = root.querySelector("#residentPaymentRefresh");
 
+
     // -------------------------------------
     // Slip Preview Cleanup
     // -------------------------------------
@@ -308,6 +308,7 @@ export function mountResidentPaymentModule(root) {
 
         selectedSlip = null;
     }
+
 
     // -------------------------------------
     // Render Main Page
@@ -566,6 +567,99 @@ export function mountResidentPaymentModule(root) {
         }
     }
 
+
+    // -------------------------------------
+    // Load PromptPay QR
+    // -------------------------------------
+
+    async function loadBillQR(billId) {
+        if (disposed || !billId) return;
+
+        const requestId = ++qrRequestId;
+
+        qrData = null;
+        qrError = null;
+        isLoadingQR = true;
+
+        renderPaymentDetail();
+
+        try {
+            const response = await fetchResidentBillQR(billId);
+
+            // ป้องกันผลตอบกลับเก่าทับข้อมูลบิลที่เลือกใหม่
+            if (
+                disposed ||
+                requestId !== qrRequestId ||
+                selectedBillId !== String(billId)
+            ) {
+                return;
+            }
+
+            const data =
+                response?.data?.data ??
+                response?.data ??
+                response;
+
+            const qrDataURL =
+                data?.QRDataURL ??
+                data?.qrDataURL ??
+                data?.qrImage ??
+                null;
+
+            if (
+                typeof qrDataURL !== "string" ||
+                !/^data:image\/(png|jpeg|jpg);base64,/i.test(qrDataURL)
+            ) {
+                throw new Error(
+                    "ระบบไม่ได้ส่งรูป QR PromptPay กลับมา"
+                );
+            }
+
+            const amount = Number(
+                data?.Amount ?? data?.amount
+            );
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+                throw new Error("ยอดเงินใน QR ไม่ถูกต้อง");
+            }
+
+            qrData = {
+                BillID: data?.BillID ?? billId,
+                Amount: amount,
+                QRDataURL: qrDataURL
+            };
+
+        } catch (error) {
+            if (
+                disposed ||
+                requestId !== qrRequestId ||
+                selectedBillId !== String(billId)
+            ) {
+                return;
+            }
+
+            console.error(
+                "Load resident PromptPay QR error:",
+                error
+            );
+
+            qrError =
+                error?.message ||
+                "ไม่สามารถสร้าง QR PromptPay ได้";
+
+        } finally {
+            if (
+                !disposed &&
+                requestId === qrRequestId &&
+                selectedBillId === String(billId)
+            ) {
+                isLoadingQR = false;
+                renderPaymentDetail();
+            }
+        }
+    }
+
+
     // -------------------------------------
     // Select Bill
     // -------------------------------------
@@ -583,6 +677,10 @@ export function mountResidentPaymentModule(root) {
 
         selectedBillId = String(billId);
 
+        qrData = null;
+        qrError = null;
+        isLoadingQR = true;
+
         render();
 
         content
@@ -591,7 +689,10 @@ export function mountResidentPaymentModule(root) {
                 behavior: "smooth",
                 block: "start"
             });
+
+        loadBillQR(billId);
     }
+
 
     // -------------------------------------
     // Payment Detail
@@ -610,8 +711,6 @@ export function mountResidentPaymentModule(root) {
             panel.innerHTML = "";
             return;
         }
-
-        const qrSource = getQrSource(bill);
 
         panel.innerHTML = `
             <section class="card resident-payment-detail">
@@ -637,34 +736,76 @@ export function mountResidentPaymentModule(root) {
                     <h3>สแกน QR Code เพื่อชำระเงิน</h3>
 
                     ${
-                        qrSource
+                        isLoadingQR
                             ? `
-                                <img
-                                    src="${escapeHTML(qrSource)}"
-                                    alt="QR Code สำหรับชำระบิล ${escapeHTML(getBillId(bill))}"
-                                    class="resident-payment-qr-image"
-                                />
-                            `
-                            : `
-                                <div class="resident-payment-qr-placeholder">
-                                    <div class="resident-payment-qr-icon">
-                                        ▦
-                                    </div>
+                                <div class="resident-payment-qr-placeholder" role="status">
+                                    <div class="spinner"></div>
 
                                     <strong>
-                                        ยังไม่มี QR Code สำหรับบิลนี้
+                                        กำลังสร้าง QR PromptPay...
                                     </strong>
 
-                                    <p>
-                                        ระบบจะแสดง QR Code เมื่อ Backend
-                                        ส่งข้อมูล QR ของบิลนี้มา
-                                    </p>
+                                    <p>กรุณารอสักครู่</p>
                                 </div>
                             `
+                            : qrData?.QRDataURL
+                                ? `
+                                    <div class="resident-payment-qr-result">
+
+                                        <img
+                                            src="${escapeHTML(qrData.QRDataURL)}"
+                                            alt="QR PromptPay สำหรับบิล ${escapeHTML(getBillId(bill))}"
+                                            class="resident-payment-qr-image"
+                                        />
+
+                                        <p class="resident-payment-qr-amount">
+                                            ยอดเงินใน QR
+                                            <strong>
+                                                ฿${money(qrData.Amount)}
+                                            </strong>
+                                        </p>
+
+                                        <a
+                                            href="${escapeHTML(qrData.QRDataURL)}"
+                                            download="PromptPay-Bill-${escapeHTML(getBillId(bill))}.png"
+                                            class="btn btn-secondary"
+                                        >
+                                            ดาวน์โหลด QR Code
+                                        </a>
+
+                                    </div>
+                                `
+                                : `
+                                    <div class="resident-payment-qr-placeholder">
+
+                                        <div class="resident-payment-qr-icon">
+                                            ▦
+                                        </div>
+
+                                        <strong>
+                                            ไม่สามารถสร้าง QR PromptPay ได้
+                                        </strong>
+
+                                        <p>
+                                            ${escapeHTML(
+                                                qrError || "กรุณาลองใหม่อีกครั้ง"
+                                            )}
+                                        </p>
+
+                                        <button
+                                            type="button"
+                                            class="btn btn-secondary"
+                                            id="residentPaymentRetryQR"
+                                        >
+                                            ลองสร้าง QR อีกครั้ง
+                                        </button>
+
+                                    </div>
+                                `
                     }
 
                     <p class="resident-payment-qr-note">
-                        กรุณาตรวจสอบยอดเงินให้ตรงกับยอดในใบแจ้งหนี้ก่อนชำระ
+                        กรุณาตรวจสอบยอดเงินและชื่อบัญชีปลายทางก่อนชำระ
                     </p>
 
                 </div>
@@ -731,6 +872,16 @@ export function mountResidentPaymentModule(root) {
         const submitButton = panel.querySelector("#residentPaymentSubmit");
         const message = panel.querySelector("#residentPaymentMessage");
 
+        // ลองสร้าง QR ใหม่
+        panel
+            .querySelector("#residentPaymentRetryQR")
+            ?.addEventListener("click", () => {
+                if (selectedBillId) {
+                    loadBillQR(selectedBillId);
+                }
+            });
+
+
         // -------------------------------------
         // Select Slip Image
         // -------------------------------------
@@ -794,6 +945,7 @@ export function mountResidentPaymentModule(root) {
 
             submitButton.disabled = false;
         });
+
 
         // -------------------------------------
         // Submit Payment
@@ -881,6 +1033,7 @@ export function mountResidentPaymentModule(root) {
         });
     }
 
+
     // -------------------------------------
     // Load Bills
     // -------------------------------------
@@ -919,9 +1072,15 @@ export function mountResidentPaymentModule(root) {
                 selectedBillId = null;
             }
 
+            qrData = null;
+            qrError = null;
+            isLoadingQR = false;
+
             render();
 
             if (selectedBillId !== null) {
+                loadBillQR(selectedBillId);
+
                 content
                     .querySelector("#residentPaymentDetail")
                     ?.scrollIntoView({
@@ -982,6 +1141,7 @@ export function mountResidentPaymentModule(root) {
         }
     }
 
+
     // -------------------------------------
     // Refresh
     // -------------------------------------
@@ -992,6 +1152,14 @@ export function mountResidentPaymentModule(root) {
         notice = null;
         selectedBillId = null;
         requestedBillId = null;
+
+        // ยกเลิกผลการโหลด QR ที่กำลังค้างอยู่
+        qrRequestId += 1;
+
+        qrData = null;
+        qrError = null;
+        isLoadingQR = false;
+
         clearSlipPreview();
 
         loadBills();
@@ -999,11 +1167,13 @@ export function mountResidentPaymentModule(root) {
 
     refreshButton.addEventListener("click", handleRefresh);
 
+
     // -------------------------------------
     // Initialize
     // -------------------------------------
 
     loadBills();
+
 
     // -------------------------------------
     // Cleanup
@@ -1011,6 +1181,9 @@ export function mountResidentPaymentModule(root) {
 
     return () => {
         disposed = true;
+
+        // ป้องกันผลตอบกลับ QR หลังออกจากหน้า
+        qrRequestId += 1;
 
         clearSlipPreview();
 

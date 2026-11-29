@@ -71,10 +71,43 @@ function parseLocalDate(value) {
     return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function formatMonth(value) {
-    const date = parseLocalDate(value);
+function getReadingMonthParts(value) {
+    if (!value) return null;
 
-    if (!date) return "-";
+    const text = String(value).trim();
+
+    // กรณีเป็นวันที่อย่างเดียว เช่น 2026-10-01
+    const dateOnly = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (dateOnly) {
+        const year = Number(dateOnly[1]);
+        const month = Number(dateOnly[2]);
+
+        if (year > 0 && month >= 1 && month <= 12) {
+            return { year, month };
+        }
+    }
+
+    // กรณีเป็น ISO timestamp ให้แปลงเป็นเวลาเครื่องผู้ใช้
+    // ประเทศไทยใช้ UTC+7
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return {
+        year: date.getFullYear(),
+        month: date.getMonth() + 1
+    };
+}
+
+function formatMonth(value) {
+    const parts = getReadingMonthParts(value);
+
+    if (!parts) return "-";
+
+    const date = new Date(parts.year, parts.month - 1, 15);
 
     return date.toLocaleDateString("th-TH", {
         month: "long",
@@ -94,35 +127,27 @@ function formatDate(value) {
     });
 }
 
-// ตรวจสอบว่าเป็นข้อมูลทดสอบเดือนตุลาคม 2569 หรือไม่
+// ตรวจข้อมูลทดสอบทั่วไป ใช้สำหรับการคำนวณสรุปเท่านั้น
 function isTestData(item) {
     if (
-        item.IsTestData === true ||
-        item.IsTestData === 1 ||
-        item.IsTestData === "1"
+        item?.IsTestData === true ||
+        item?.IsTestData === 1 ||
+        item?.IsTestData === "1"
     ) {
         return true;
     }
 
-    const value = String(item.ReadingMonth || "");
+    return isOctoberTestMonth(item);
+}
 
-    const match = value.match(
-        /^(\d{4})-(\d{1,2})/
-    );
-
-    if (match) {
-        return (
-            Number(match[1]) === TEST_YEAR &&
-            Number(match[2]) === TEST_MONTH
-        );
-    }
-
-    const date = parseLocalDate(value);
+// ใช้ ReadingMonth เป็นเงื่อนไขเดียวในการไฮไลต์ตุลาคม 2569
+function isOctoberTestMonth(item) {
+    const parts = getReadingMonthParts(item?.ReadingMonth);
 
     return Boolean(
-        date &&
-        date.getFullYear() === TEST_YEAR &&
-        date.getMonth() + 1 === TEST_MONTH
+        parts &&
+        parts.year === TEST_YEAR &&
+        parts.month === TEST_MONTH
     );
 }
 
@@ -152,12 +177,6 @@ function addUsageStyles() {
 
         .resident-usage-header {
             margin-bottom: 22px;
-        }
-
-        .resident-usage-header h2 {
-            margin: 0 0 8px;
-            font-size: 24px;
-            font-weight: 700;
         }
 
         .resident-usage-header p {
@@ -412,10 +431,6 @@ function addUsageStyles() {
                 padding: 4px 0 24px;
             }
 
-            .resident-usage-header h2 {
-                font-size: 21px;
-            }
-
             .usage-summary-value {
                 font-size: 26px;
             }
@@ -616,8 +631,9 @@ function renderEmptyState(container) {
     container.innerHTML = `
         <div class="resident-usage-page">
             <div class="resident-usage-header">
-                <h2>การใช้น้ำ</h2>
-                <p>ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ</p>
+                <p>
+                    ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ
+                </p>
             </div>
 
             <div class="usage-empty">
@@ -639,8 +655,9 @@ function renderErrorState(container, message) {
     container.innerHTML = `
         <div class="resident-usage-page">
             <div class="resident-usage-header">
-                <h2>การใช้น้ำ</h2>
-                <p>ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ</p>
+                <p>
+                    ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ
+                </p>
             </div>
 
             <div class="usage-error">
@@ -683,15 +700,16 @@ function renderUsageHistory(container, records) {
         ? Number(realRecords[0].UsageUnit) || 0
         : null;
 
+    // แสดง records ทุกแถวตามลำดับจาก API ห้าม filter หรือ sort
     const cards = records.map(item => {
-        const testData = isTestData(item);
+        const octoberTestMonth = isOctoberTestMonth(item);
 
         const hasImage = Boolean(
             item.VerifiedImageAttemptID
         );
 
         return `
-            <article class="usage-card ${testData ? "test-data" : ""}">
+            <article class="usage-card ${octoberTestMonth ? "test-data" : ""}">
 
                 <div class="usage-card-header">
 
@@ -705,7 +723,7 @@ function renderUsageHistory(container, records) {
                         </span>
 
                         ${
-                            testData
+                            octoberTestMonth
                                 ? `
                                     <span class="usage-test-badge">
                                         ข้อมูลทดสอบ
@@ -718,7 +736,7 @@ function renderUsageHistory(container, records) {
                 </div>
 
                 ${
-                    testData
+                    octoberTestMonth
                         ? `
                             <div class="usage-test-notice">
                                 <span aria-hidden="true">⚠️</span>
@@ -797,7 +815,6 @@ function renderUsageHistory(container, records) {
         <div class="resident-usage-page">
 
             <div class="resident-usage-header">
-                <h2>การใช้น้ำ</h2>
                 <p>
                     ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ
                 </p>
@@ -924,7 +941,6 @@ export async function mountResidentUsageModule(container) {
         <div class="resident-usage-page">
 
             <div class="resident-usage-header">
-                <h2>การใช้น้ำ</h2>
                 <p>
                     ประวัติการจดมิเตอร์และปริมาณการใช้น้ำของคุณ
                 </p>

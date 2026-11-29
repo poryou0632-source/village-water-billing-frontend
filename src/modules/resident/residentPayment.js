@@ -1,8 +1,12 @@
+
 import "./residentPayment.css";
+
 import {
     fetchResidentBills,
     submitResidentPayment
 } from "../../api/residentApi.js";
+
+import { getNavigationState } from "../../js/router.js";
 
 // -------------------------------------
 // Helpers
@@ -19,7 +23,9 @@ function escapeHTML(value) {
 }
 
 function money(value) {
-    return Number(value ?? 0).toLocaleString("th-TH", {
+    const amount = Number(value ?? 0);
+
+    return (Number.isFinite(amount) ? amount : 0).toLocaleString("th-TH", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     });
@@ -41,21 +47,33 @@ function formatDate(value) {
     });
 }
 
+function getBillKey(bill) {
+    return bill?.BillID ?? bill?.billId ?? null;
+}
+
 function getAmount(bill) {
-    return Number(
+    const amount = Number(
         bill.TotalAmount ??
         bill.Amount ??
         bill.WaterCharge ??
+        bill.totalAmount ??
+        bill.amount ??
         0
     );
+
+    return Number.isFinite(amount) ? amount : 0;
 }
 
 function getStatus(bill) {
     return String(
         bill.BillStatus ??
         bill.Status ??
+        bill.status ??
         ""
-    ).toLowerCase();
+    )
+        .trim()
+        .toLowerCase()
+        .replace(/[\s-]/g, "_");
 }
 
 function isPayable(bill) {
@@ -65,7 +83,18 @@ function isPayable(bill) {
         status === "unpaid" ||
         status === "overdue" ||
         status === "รอชำระ" ||
-        status === "เกินกำหนด"
+        status === "เกินกำหนด" ||
+        status === "ค้างชำระ"
+    );
+}
+
+function isOverdue(bill) {
+    const status = getStatus(bill);
+
+    return (
+        status === "overdue" ||
+        status === "เกินกำหนด" ||
+        status === "ค้างชำระ"
     );
 }
 
@@ -109,26 +138,143 @@ function getQrSource(bill) {
     );
 }
 
+function getBillMonth(bill) {
+    return (
+        bill.BillingMonth ??
+        bill.BillMonth ??
+        bill.Month ??
+        bill.billingMonth ??
+        "-"
+    );
+}
+
+function getBillId(bill) {
+    return (
+        getBillKey(bill) ??
+        bill.ReferenceNo ??
+        "-"
+    );
+}
+
+// -------------------------------------
+// Render Helpers
+// -------------------------------------
+
+function renderStatCard(label, value, description, icon, color) {
+    return `
+        <div class="card stat-card">
+            <div style="
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+                gap:10px;
+                margin-bottom:10px;
+            ">
+                <div class="stat-label">
+                    ${escapeHTML(label)}
+                </div>
+
+                <div aria-hidden="true" style="
+                    width:38px;
+                    height:38px;
+                    flex-shrink:0;
+                    display:flex;
+                    align-items:center;
+                    justify-content:center;
+                    border-radius:11px;
+                    background:${color};
+                    font-size:18px;
+                ">
+                    ${escapeHTML(icon)}
+                </div>
+            </div>
+
+            <div class="stat-value">
+                ${escapeHTML(value)}
+            </div>
+
+            <div class="stat-meta">
+                ${escapeHTML(description)}
+            </div>
+        </div>
+    `;
+}
+
+function renderLoading() {
+    return `
+        <div class="card" style="
+            padding:32px 20px;
+            text-align:center;
+        ">
+            <div class="loading-row" style="
+                display:flex;
+                justify-content:center;
+                margin-bottom:12px;
+            ">
+                <div class="spinner"></div>
+            </div>
+
+            <p style="
+                margin:0;
+                color:var(--muted);
+                font-size:0.9rem;
+            ">
+                กำลังโหลดรายการบิล...
+            </p>
+        </div>
+    `;
+}
+
+function renderEmptyState(title, description) {
+    return `
+        <div class="card">
+            <div class="empty-state">
+                <div class="empty-state-icon" aria-hidden="true">
+                    ▤
+                </div>
+
+                <h3>${escapeHTML(title)}</h3>
+
+                <p>${escapeHTML(description)}</p>
+            </div>
+        </div>
+    `;
+}
+
 // -------------------------------------
 // Resident Payment Module
 // -------------------------------------
 
 export function mountResidentPaymentModule(root) {
+    if (!root) return;
+
     let disposed = false;
     let bills = [];
     let selectedBillId = null;
     let selectedSlip = null;
     let slipPreviewUrl = null;
     let isSubmitting = false;
+    let isLoading = false;
     let notice = null;
+
+    // รับ BillID จากหน้ารายการบิลหรือ Dashboard
+    const navigationState = getNavigationState();
+
+    let requestedBillId =
+        navigationState?.BillID != null
+            ? String(navigationState.BillID)
+            : navigationState?.billId != null
+                ? String(navigationState.billId)
+                : null;
 
     root.innerHTML = `
         <section class="resident-payment-page">
 
             <header class="page-header">
                 <div>
-                    <h2>บิลและชำระเงิน</h2>
-                    <p>ตรวจสอบบิลและส่งหลักฐานการชำระค่าน้ำ</p>
+                    <p>
+                        ตรวจสอบบิลและส่งหลักฐานการชำระค่าน้ำ
+                    </p>
                 </div>
 
                 <button
@@ -136,14 +282,12 @@ export function mountResidentPaymentModule(root) {
                     class="btn btn-secondary"
                     id="residentPaymentRefresh"
                 >
-                    ↻ รีเฟรช
+                    ↻ รีเฟรชข้อมูล
                 </button>
             </header>
 
             <div id="residentPaymentContent">
-                <div class="card">
-                    <p>กำลังโหลดรายการบิล...</p>
-                </div>
+                ${renderLoading()}
             </div>
 
         </section>
@@ -176,133 +320,176 @@ export function mountResidentPaymentModule(root) {
         const pendingBills = bills.filter(isPending);
         const paidBills = bills.filter(isPaid);
 
+        const outstandingAmount = payableBills.reduce(
+            (sum, bill) => sum + getAmount(bill),
+            0
+        );
+
         content.innerHTML = `
             ${notice ? `
-                <div class="card" role="status">
-                    <strong>${escapeHTML(notice)}</strong>
+                <div class="card" role="status" style="
+                    margin-bottom:20px;
+                    border-color:#bbf7d0;
+                    background:#f0fdf4;
+                    color:#166534;
+                ">
+                    <strong>✓ ${escapeHTML(notice)}</strong>
                 </div>
             ` : ""}
 
             <div class="stat-grid">
 
-                <div class="card stat-card">
-                    <div class="stat-label">บิลที่รอชำระ</div>
-                    <div class="stat-value">${payableBills.length}</div>
-                    <div class="stat-meta">รายการ</div>
-                </div>
+                ${renderStatCard(
+                    "บิลที่รอชำระ",
+                    payableBills.length,
+                    "รายการที่ยังไม่ได้ชำระ",
+                    "!",
+                    "#fff1f2"
+                )}
 
-                <div class="card stat-card">
-                    <div class="stat-label">รอตรวจสอบการชำระ</div>
-                    <div class="stat-value">${pendingBills.length}</div>
-                    <div class="stat-meta">รายการ</div>
-                </div>
+                ${renderStatCard(
+                    "รอตรวจสอบการชำระ",
+                    pendingBills.length,
+                    "รอเจ้าหน้าที่ตรวจสอบ",
+                    "◷",
+                    "#fff7ed"
+                )}
 
-                <div class="card stat-card">
-                    <div class="stat-label">ชำระแล้ว</div>
-                    <div class="stat-value">${paidBills.length}</div>
-                    <div class="stat-meta">รายการ</div>
-                </div>
+                ${renderStatCard(
+                    "ชำระแล้ว",
+                    paidBills.length,
+                    "รายการที่ชำระเรียบร้อย",
+                    "✓",
+                    "#ecfdf5"
+                )}
 
-                <div class="card stat-card">
-                    <div class="stat-label">ยอดที่รอชำระ</div>
-                    <div class="stat-value">
-                        ฿${money(
-                            payableBills.reduce(
-                                (sum, bill) => sum + getAmount(bill),
-                                0
-                            )
-                        )}
-                    </div>
-                    <div class="stat-meta">บาท</div>
-                </div>
+                ${renderStatCard(
+                    "ยอดที่รอชำระ",
+                    `฿${money(outstandingAmount)}`,
+                    "ยอดรวมจากบิลที่ยังไม่ชำระ",
+                    "฿",
+                    "#eff6ff"
+                )}
 
             </div>
 
             <div class="section-heading">
-                <h3>บิลที่รอชำระ</h3>
+                <div>
+                    <h3>บิลที่รอชำระ</h3>
+                    <p>เลือกบิลที่ต้องการชำระเงิน</p>
+                </div>
+
+                <span>${payableBills.length} รายการ</span>
             </div>
 
             <div class="resident-payment-bill-list">
+
                 ${
                     payableBills.length
-                        ? payableBills.map((bill) => `
-                            <article class="card resident-payment-bill">
+                        ? payableBills.map((bill) => {
+                            const overdue = isOverdue(bill);
+                            const billId = getBillKey(bill);
 
-                                <div class="resident-payment-bill-info">
-                                    <div>
-                                        <span class="stat-label">เลขที่บิล</span>
-                                        <h3>#${escapeHTML(bill.BillID)}</h3>
+                            return `
+                                <article class="card resident-payment-bill">
+
+                                    <div class="resident-payment-bill-info">
+                                        <div>
+                                            <span class="stat-label">
+                                                เลขที่บิล
+                                            </span>
+
+                                            <h3>
+                                                #${escapeHTML(getBillId(bill))}
+                                            </h3>
+                                        </div>
+
+                                        <span class="badge ${
+                                            overdue
+                                                ? "badge-danger"
+                                                : "badge-warning"
+                                        }">
+                                            ${overdue ? "เกินกำหนด" : "รอชำระ"}
+                                        </span>
                                     </div>
 
-                                    <span class="badge badge-warning">
-                                        ${getStatus(bill) === "overdue"
-                                            ? "เกินกำหนด"
-                                            : "รอชำระ"}
-                                    </span>
-                                </div>
+                                    <div class="resident-payment-bill-detail">
 
-                                <div class="resident-payment-bill-detail">
-                                    <div>
-                                        <span>ประจำเดือน</span>
-                                        <strong>
-                                            ${escapeHTML(
-                                                bill.BillingMonth ??
-                                                bill.BillMonth ??
-                                                "-"
-                                            )}
-                                        </strong>
+                                        <div>
+                                            <span>ประจำเดือน</span>
+                                            <strong>
+                                                ${escapeHTML(getBillMonth(bill))}
+                                            </strong>
+                                        </div>
+
+                                        <div>
+                                            <span>หน่วยน้ำ</span>
+                                            <strong>
+                                                ${escapeHTML(
+                                                    bill.UsageUnit ??
+                                                    bill.usageUnit ??
+                                                    "-"
+                                                )}
+                                            </strong>
+                                        </div>
+
+                                        <div>
+                                            <span>วันครบกำหนด</span>
+                                            <strong>
+                                                ${formatDate(
+                                                    bill.DueDate ??
+                                                    bill.dueDate
+                                                )}
+                                            </strong>
+                                        </div>
+
                                     </div>
 
-                                    <div>
-                                        <span>หน่วยน้ำ</span>
-                                        <strong>
-                                            ${escapeHTML(bill.UsageUnit ?? "-")}
-                                        </strong>
+                                    <div class="resident-payment-bill-footer">
+                                        <div>
+                                            <span>ยอดที่ต้องชำระ</span>
+
+                                            <strong class="resident-payment-amount">
+                                                ฿${money(getAmount(bill))}
+                                            </strong>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            class="btn btn-primary"
+                                            data-select-bill="${escapeHTML(billId ?? "")}"
+                                            ${billId == null ? "disabled" : ""}
+                                        >
+                                            ${
+                                                String(billId) === selectedBillId
+                                                    ? "กำลังเลือกบิลนี้"
+                                                    : "เลือกชำระบิลนี้"
+                                            }
+                                        </button>
                                     </div>
 
-                                    <div>
-                                        <span>วันครบกำหนด</span>
-                                        <strong>
-                                            ${formatDate(bill.DueDate)}
-                                        </strong>
-                                    </div>
-                                </div>
-
-                                <div class="resident-payment-bill-footer">
-                                    <div>
-                                        <span>ยอดที่ต้องชำระ</span>
-                                        <strong class="resident-payment-amount">
-                                            ฿${money(getAmount(bill))}
-                                        </strong>
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        class="btn btn-primary"
-                                        data-select-bill="${escapeHTML(bill.BillID)}"
-                                    >
-                                        เลือกชำระบิลนี้
-                                    </button>
-                                </div>
-
-                            </article>
-                        `).join("")
-                        : `
-                            <div class="card">
-                                <div class="empty-state">
-                                    <h3>ไม่มีบิลที่รอชำระ</h3>
-                                    <p>ขณะนี้ไม่มีรายการบิลที่ต้องชำระ</p>
-                                </div>
-                            </div>
-                        `
+                                </article>
+                            `;
+                        }).join("")
+                        : renderEmptyState(
+                            "ไม่มีบิลที่รอชำระ",
+                            "ขณะนี้ไม่มีรายการบิลที่ต้องชำระ"
+                        )
                 }
+
             </div>
 
             <div class="section-heading">
-                <h3>รายการรอตรวจสอบ</h3>
+                <div>
+                    <h3>รายการรอตรวจสอบ</h3>
+                    <p>รายการที่ส่งหลักฐานการชำระแล้ว</p>
+                </div>
+
+                <span>${pendingBills.length} รายการ</span>
             </div>
 
             <div class="resident-payment-pending-list">
+
                 ${
                     pendingBills.length
                         ? pendingBills.map((bill) => `
@@ -310,24 +497,26 @@ export function mountResidentPaymentModule(root) {
 
                                 <div class="resident-payment-bill-info">
                                     <div>
-                                        <span class="stat-label">เลขที่บิล</span>
-                                        <h3>#${escapeHTML(bill.BillID)}</h3>
+                                        <span class="stat-label">
+                                            เลขที่บิล
+                                        </span>
+
+                                        <h3>
+                                            #${escapeHTML(getBillId(bill))}
+                                        </h3>
                                     </div>
 
                                     <span class="badge badge-warning">
-                                        รอตรวจสอบ
+                                        ◷ รอตรวจสอบ
                                     </span>
                                 </div>
 
                                 <div class="resident-payment-bill-detail">
+
                                     <div>
                                         <span>ประจำเดือน</span>
                                         <strong>
-                                            ${escapeHTML(
-                                                bill.BillingMonth ??
-                                                bill.BillMonth ??
-                                                "-"
-                                            )}
+                                            ${escapeHTML(getBillMonth(bill))}
                                         </strong>
                                     </div>
 
@@ -337,6 +526,7 @@ export function mountResidentPaymentModule(root) {
                                             ฿${money(getAmount(bill))}
                                         </strong>
                                     </div>
+
                                 </div>
 
                                 <p class="resident-payment-warning">
@@ -347,10 +537,17 @@ export function mountResidentPaymentModule(root) {
                         `).join("")
                         : `
                             <div class="card">
-                                <p>ไม่มีรายการที่รอตรวจสอบ</p>
+                                <p style="
+                                    margin:0;
+                                    color:#8492a6;
+                                    font-size:13px;
+                                ">
+                                    ไม่มีรายการที่รอตรวจสอบ
+                                </p>
                             </div>
                         `
                 }
+
             </div>
 
             <div id="residentPaymentDetail"></div>
@@ -374,11 +571,19 @@ export function mountResidentPaymentModule(root) {
     // -------------------------------------
 
     function selectBill(billId) {
+        if (disposed || isSubmitting || !billId) return;
+
+        const bill = bills.find(
+            (item) => String(getBillKey(item)) === String(billId)
+        );
+
+        if (!bill || !isPayable(bill)) return;
+
         clearSlipPreview();
 
         selectedBillId = String(billId);
 
-        renderPaymentDetail();
+        render();
 
         content
             .querySelector("#residentPaymentDetail")
@@ -398,7 +603,7 @@ export function mountResidentPaymentModule(root) {
         if (!panel) return;
 
         const bill = bills.find(
-            (item) => String(item.BillID) === selectedBillId
+            (item) => String(getBillKey(item)) === selectedBillId
         );
 
         if (!bill || !isPayable(bill)) {
@@ -414,13 +619,17 @@ export function mountResidentPaymentModule(root) {
                 <div class="section-heading">
                     <div>
                         <h3>รายละเอียดการชำระเงิน</h3>
-                        <p>บิลเลขที่ #${escapeHTML(bill.BillID)}</p>
+                        <p>
+                            บิลเลขที่ #${escapeHTML(getBillId(bill))}
+                        </p>
                     </div>
                 </div>
 
                 <div class="resident-payment-total">
                     <span>ยอดที่ต้องชำระ</span>
-                    <strong>฿${money(getAmount(bill))}</strong>
+                    <strong>
+                        ฿${money(getAmount(bill))}
+                    </strong>
                 </div>
 
                 <div class="resident-payment-qr">
@@ -432,14 +641,20 @@ export function mountResidentPaymentModule(root) {
                             ? `
                                 <img
                                     src="${escapeHTML(qrSource)}"
-                                    alt="QR Code สำหรับชำระบิล ${escapeHTML(bill.BillID)}"
+                                    alt="QR Code สำหรับชำระบิล ${escapeHTML(getBillId(bill))}"
                                     class="resident-payment-qr-image"
                                 />
                             `
                             : `
                                 <div class="resident-payment-qr-placeholder">
-                                    <div class="resident-payment-qr-icon">▦</div>
-                                    <strong>ยังไม่มี QR Code สำหรับบิลนี้</strong>
+                                    <div class="resident-payment-qr-icon">
+                                        ▦
+                                    </div>
+
+                                    <strong>
+                                        ยังไม่มี QR Code สำหรับบิลนี้
+                                    </strong>
+
                                     <p>
                                         ระบบจะแสดง QR Code เมื่อ Backend
                                         ส่งข้อมูล QR ของบิลนี้มา
@@ -459,16 +674,22 @@ export function mountResidentPaymentModule(root) {
                     <h3>แนบหลักฐานการชำระเงิน</h3>
 
                     <p>
-                        เลือกรูปภาพสลิปจากอุปกรณ์ของคุณ
+                        หลังจากชำระเงินแล้ว กรุณาเลือกรูปภาพสลิปเพื่อส่งให้เจ้าหน้าที่ตรวจสอบ
                     </p>
 
                     <label
                         for="residentPaymentSlip"
                         class="resident-payment-upload-box"
                     >
-                        <span class="resident-payment-upload-icon">＋</span>
+                        <span class="resident-payment-upload-icon">
+                            ＋
+                        </span>
+
                         <strong>เลือกไฟล์รูปภาพสลิป</strong>
-                        <span>รองรับ JPG, PNG และ WebP ขนาดไม่เกิน 5 MB</span>
+
+                        <span>
+                            รองรับ JPG, PNG และ WebP ขนาดไม่เกิน 5 MB
+                        </span>
                     </label>
 
                     <input
@@ -497,6 +718,7 @@ export function mountResidentPaymentModule(root) {
                     <p
                         id="residentPaymentMessage"
                         role="status"
+                        aria-live="polite"
                     ></p>
 
                 </div>
@@ -558,8 +780,13 @@ export function mountResidentPaymentModule(root) {
                     />
 
                     <div>
-                        <strong>${escapeHTML(file.name)}</strong>
-                        <p>${(file.size / 1024).toFixed(1)} KB</p>
+                        <strong>
+                            ${escapeHTML(file.name)}
+                        </strong>
+
+                        <p>
+                            ${(file.size / 1024).toFixed(1)} KB
+                        </p>
                     </div>
 
                 </div>
@@ -573,7 +800,7 @@ export function mountResidentPaymentModule(root) {
         // -------------------------------------
 
         submitButton.addEventListener("click", async () => {
-            if (isSubmitting) return;
+            if (isSubmitting || disposed) return;
 
             if (!selectedSlip) {
                 message.textContent =
@@ -582,12 +809,20 @@ export function mountResidentPaymentModule(root) {
             }
 
             const currentBill = bills.find(
-                (item) => String(item.BillID) === selectedBillId
+                (item) => String(getBillKey(item)) === selectedBillId
             );
 
             if (!currentBill || !isPayable(currentBill)) {
                 message.textContent =
                     "ไม่พบบิลที่สามารถชำระได้ กรุณารีเฟรชรายการบิล";
+                return;
+            }
+
+            const currentBillId = getBillKey(currentBill);
+
+            if (currentBillId == null) {
+                message.textContent =
+                    "ไม่พบรหัสบิล กรุณารีเฟรชรายการบิล";
                 return;
             }
 
@@ -603,7 +838,7 @@ export function mountResidentPaymentModule(root) {
 
             try {
                 await submitResidentPayment({
-                    BillID: currentBill.BillID,
+                    BillID: currentBillId,
                     Amount: getAmount(currentBill),
                     SlipImage: selectedSlip
                 });
@@ -627,11 +862,12 @@ export function mountResidentPaymentModule(root) {
                 );
 
                 message.textContent =
-                    error.message ||
+                    error?.message ||
                     "ไม่สามารถส่งหลักฐานได้ กรุณาลองใหม่อีกครั้ง";
 
                 submitButton.disabled = false;
                 fileInput.disabled = false;
+
                 submitButton.textContent =
                     "ส่งหลักฐานการชำระเงิน";
 
@@ -650,15 +886,12 @@ export function mountResidentPaymentModule(root) {
     // -------------------------------------
 
     async function loadBills() {
-        if (disposed) return;
+        if (disposed || isLoading || isSubmitting) return;
 
+        isLoading = true;
         refreshButton.disabled = true;
 
-        content.innerHTML = `
-            <div class="card">
-                <p>กำลังโหลดรายการบิล...</p>
-            </div>
-        `;
+        content.innerHTML = renderLoading();
 
         try {
             const response = await fetchResidentBills();
@@ -667,10 +900,35 @@ export function mountResidentPaymentModule(root) {
 
             bills = unwrapBills(response);
 
-            selectedBillId = null;
             clearSlipPreview();
 
+            // เลือกบิลที่ส่งมาจากหน้าก่อนหน้าอัตโนมัติ
+            if (requestedBillId !== null) {
+                const requestedBill = bills.find(
+                    (bill) =>
+                        String(getBillKey(bill)) === requestedBillId &&
+                        isPayable(bill)
+                );
+
+                selectedBillId = requestedBill
+                    ? String(getBillKey(requestedBill))
+                    : null;
+
+                requestedBillId = null;
+            } else {
+                selectedBillId = null;
+            }
+
             render();
+
+            if (selectedBillId !== null) {
+                content
+                    .querySelector("#residentPaymentDetail")
+                    ?.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+            }
 
         } catch (error) {
             if (disposed) return;
@@ -686,11 +944,8 @@ export function mountResidentPaymentModule(root) {
 
                         <h3>ไม่สามารถโหลดรายการบิลได้</h3>
 
-                        <p>
-                            ${escapeHTML(
-                                error.message ||
-                                "กรุณาลองใหม่อีกครั้ง"
-                            )}
+                        <p id="residentPaymentLoadError">
+                            กรุณาลองใหม่อีกครั้ง
                         </p>
 
                         <button
@@ -705,11 +960,22 @@ export function mountResidentPaymentModule(root) {
                 </div>
             `;
 
+            const errorMessage = content.querySelector(
+                "#residentPaymentLoadError"
+            );
+
+            if (errorMessage) {
+                errorMessage.textContent =
+                    error?.message || "กรุณาลองใหม่อีกครั้ง";
+            }
+
             content
                 .querySelector("#residentPaymentRetry")
                 ?.addEventListener("click", loadBills);
 
         } finally {
+            isLoading = false;
+
             if (!disposed) {
                 refreshButton.disabled = false;
             }
@@ -717,13 +983,25 @@ export function mountResidentPaymentModule(root) {
     }
 
     // -------------------------------------
-    // Initialize
+    // Refresh
     // -------------------------------------
 
-    refreshButton.addEventListener("click", () => {
+    function handleRefresh() {
+        if (disposed || isSubmitting || isLoading) return;
+
         notice = null;
+        selectedBillId = null;
+        requestedBillId = null;
+        clearSlipPreview();
+
         loadBills();
-    });
+    }
+
+    refreshButton.addEventListener("click", handleRefresh);
+
+    // -------------------------------------
+    // Initialize
+    // -------------------------------------
 
     loadBills();
 
@@ -738,7 +1016,7 @@ export function mountResidentPaymentModule(root) {
 
         refreshButton.removeEventListener(
             "click",
-            loadBills
+            handleRefresh
         );
 
         root.innerHTML = "";

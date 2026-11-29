@@ -1,5 +1,5 @@
 
-// src/js/app.js
+ // src/js/app.js
 // Application entry / router / authentication
 
 import { registerNavigate } from "./router.js";
@@ -56,6 +56,10 @@ import {
     mountResidentUsageModule
 } from "../modules/resident/residentUsage.js";
 
+import {
+    mountResidentAccountModule
+} from "../modules/resident/residentAccount.js";
+
 // -------------------------------------
 // Module Configuration
 // -------------------------------------
@@ -79,7 +83,30 @@ const MODULE_MOUNTERS = {
     resident: mountResidentModule,
     "resident-bills": mountResidentBillsModule,
     "resident-payment": mountResidentPaymentModule,
-    "resident-usage": mountResidentUsageModule
+    "resident-usage": mountResidentUsageModule,
+    "resident-account": mountResidentAccountModule
+};
+
+// -------------------------------------
+// Page Titles
+// -------------------------------------
+
+const PAGE_TITLES = {
+    dashboard: "Dashboard",
+    customers: "จัดการผู้ใช้น้ำ",
+    "registration-requests": "คำขอสมัครสมาชิก",
+    meters: "บันทึกมิเตอร์น้ำ",
+    "meter-requests": "ตรวจคำร้องมิเตอร์",
+    verification: "ตรวจสอบความถูกต้องของ OCR",
+    billing: "การออกใบแจ้งหนี้",
+    collection: "รับชำระเงิน",
+    analytics: "วิเคราะห์ข้อมูล",
+
+    resident: "ภาพรวมของฉัน",
+    "resident-bills": "บิลค่าน้ำและการชำระเงิน",
+    "resident-payment": "การชำระเงิน",
+    "resident-usage": "ประวัติการใช้น้ำ",
+    "resident-account": "บัญชีของฉัน"
 };
 
 // -------------------------------------
@@ -128,6 +155,21 @@ const logoutButton = document.getElementById("logout-btn");
 const residentBottomNav = document.getElementById(
     "residentBottomNav"
 );
+
+// หัวข้อหน้าปัจจุบันด้านบน
+const pageTitle = document.getElementById("pageTitle");
+
+// -------------------------------------
+// Page Title Helper
+// -------------------------------------
+
+function updatePageTitle(route) {
+
+    if (!pageTitle) return;
+
+    pageTitle.textContent =
+        PAGE_TITLES[route] || "Dashboard";
+}
 
 // -------------------------------------
 // Layout Helpers
@@ -598,6 +640,12 @@ async function mountRoute(requestedRoute) {
 
         mounter = MODULE_MOUNTERS[route];
     }
+
+    // ---------------------------------
+    // Update Page Title
+    // ---------------------------------
+
+    updatePageTitle(route);
 
     // ---------------------------------
     // Stop Previous Module

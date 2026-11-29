@@ -4,22 +4,30 @@
    Smart Village Water Billing System
 ========================================= */
 
+/* -----------------------------------------
+   PAGE LAYOUT
+----------------------------------------- */
+
 .resident-payment-page {
     width: 100%;
     max-width: 1200px;
     margin: 0 auto;
     padding: 20px;
+    padding-bottom: 32px;
     color: #243247;
     box-sizing: border-box;
+    font-family: inherit;
 }
 
-.resident-payment-page * {
+.resident-payment-page *,
+.resident-payment-page *::before,
+.resident-payment-page *::after {
     box-sizing: border-box;
 }
 
-/* =========================================
+/* -----------------------------------------
    PAGE HEADER
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .page-header {
     display: flex;
@@ -30,66 +38,80 @@
 }
 
 .resident-payment-page .page-header h2 {
-    margin: 0 0 6px;
-    font-size: 25px;
-    font-weight: 700;
-    color: #1e3a5f;
+    display: none;
 }
 
 .resident-payment-page .page-header p {
     margin: 0;
     color: #718096;
     font-size: 14px;
+    line-height: 1.6;
 }
 
-/* =========================================
+/* -----------------------------------------
    BUTTONS
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .btn {
     display: inline-flex;
     justify-content: center;
     align-items: center;
     gap: 8px;
-    min-height: 42px;
+    min-height: 44px;
     padding: 10px 18px;
-    border: none;
-    border-radius: 10px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    font-family: inherit;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: 0.2s ease;
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
 }
 
 .resident-payment-page .btn-primary {
     background: #2563eb;
     color: #ffffff;
+    border-color: #2563eb;
 }
 
 .resident-payment-page .btn-primary:hover:not(:disabled) {
     background: #1d4ed8;
+    border-color: #1d4ed8;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.18);
     transform: translateY(-1px);
 }
 
 .resident-payment-page .btn-secondary {
     background: #eff4fa;
     color: #36516f;
-    border: 1px solid #dce5ef;
+    border-color: #dce5ef;
 }
 
 .resident-payment-page .btn-secondary:hover:not(:disabled) {
     background: #e1eaf5;
+    border-color: #cbd8e8;
+}
+
+.resident-payment-page .btn:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.25);
+    outline-offset: 3px;
 }
 
 .resident-payment-page .btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
     transform: none;
+    box-shadow: none;
 }
 
-/* =========================================
+/* -----------------------------------------
    CARD
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .card {
     background: #ffffff;
@@ -97,11 +119,37 @@
     border-radius: 16px;
     padding: 20px;
     box-shadow: 0 3px 12px rgba(30, 58, 95, 0.04);
+    min-width: 0;
 }
 
-/* =========================================
+/* -----------------------------------------
+   LOADING
+----------------------------------------- */
+
+.resident-payment-page .loading-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.resident-payment-page .spinner {
+    width: 30px;
+    height: 30px;
+    border: 3px solid #dbeafe;
+    border-top-color: #2563eb;
+    border-radius: 50%;
+    animation: residentPaymentSpin 0.8s linear infinite;
+}
+
+@keyframes residentPaymentSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* -----------------------------------------
    STATISTICS
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .stat-grid {
     display: grid;
@@ -116,6 +164,14 @@
     flex-direction: column;
     justify-content: center;
     gap: 8px;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.resident-payment-page .stat-card:hover {
+    border-color: #d5e3f5;
+    box-shadow: 0 5px 16px rgba(30, 58, 95, 0.07);
 }
 
 .resident-payment-page .stat-label {
@@ -123,6 +179,7 @@
     color: #718096;
     font-size: 13px;
     font-weight: 500;
+    line-height: 1.5;
 }
 
 .resident-payment-page .stat-value {
@@ -136,11 +193,12 @@
 .resident-payment-page .stat-meta {
     color: #94a3b8;
     font-size: 12px;
+    line-height: 1.5;
 }
 
-/* =========================================
+/* -----------------------------------------
    SECTION HEADING
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .section-heading {
     display: flex;
@@ -161,11 +219,18 @@
     margin: 5px 0 0;
     color: #718096;
     font-size: 13px;
+    line-height: 1.5;
 }
 
-/* =========================================
+.resident-payment-page .section-heading > span {
+    color: #718096;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* -----------------------------------------
    BILL LIST
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .resident-payment-bill-list,
 .resident-payment-page .resident-payment-pending-list {
@@ -178,12 +243,17 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
-    transition: 0.2s ease;
+    min-width: 0;
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
 }
 
 .resident-payment-page .resident-payment-bill:hover {
     border-color: #bfdbfe;
     box-shadow: 0 6px 18px rgba(37, 99, 235, 0.07);
+    transform: translateY(-1px);
 }
 
 .resident-payment-page .resident-payment-bill-info {
@@ -196,7 +266,9 @@
 .resident-payment-page .resident-payment-bill-info h3 {
     margin: 5px 0 0;
     font-size: 19px;
+    font-weight: 700;
     color: #1e3a5f;
+    overflow-wrap: anywhere;
 }
 
 .resident-payment-page .resident-payment-bill-detail {
@@ -210,17 +282,21 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
 }
 
 .resident-payment-page .resident-payment-bill-detail span,
 .resident-payment-page .resident-payment-bill-footer span {
     color: #8492a6;
     font-size: 12px;
+    line-height: 1.5;
 }
 
 .resident-payment-page .resident-payment-bill-detail strong {
     color: #34465d;
     font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
@@ -237,20 +313,27 @@
     color: #2563eb;
     font-size: 21px;
     font-weight: 700;
+    line-height: 1.4;
 }
 
-/* =========================================
+.resident-payment-page .resident-payment-bill-footer .btn {
+    flex-shrink: 0;
+}
+
+/* -----------------------------------------
    STATUS BADGES
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 5px;
     padding: 6px 11px;
     border-radius: 20px;
     font-size: 12px;
     font-weight: 600;
+    line-height: 1.4;
     white-space: nowrap;
 }
 
@@ -259,15 +342,27 @@
     color: #a66a00;
 }
 
-/* =========================================
+.resident-payment-page .badge-success {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.resident-payment-page .badge-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* -----------------------------------------
    PAYMENT DETAIL
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .resident-payment-detail {
     margin-top: 28px;
     padding: 26px;
     border: 1px solid #dbeafe;
     background: #ffffff;
+    box-shadow: 0 6px 22px rgba(37, 99, 235, 0.06);
+    scroll-margin-top: 24px;
 }
 
 .resident-payment-page .resident-payment-detail .section-heading {
@@ -282,52 +377,57 @@
     padding: 18px 20px;
     margin-bottom: 24px;
     background: #eff6ff;
+    border: 1px solid #dbeafe;
     border-radius: 12px;
 }
 
 .resident-payment-page .resident-payment-total span {
     color: #52677f;
     font-size: 14px;
+    font-weight: 500;
 }
 
 .resident-payment-page .resident-payment-total strong {
     color: #1d4ed8;
     font-size: 26px;
     font-weight: 700;
+    overflow-wrap: anywhere;
 }
 
-/* =========================================
+/* -----------------------------------------
    QR CODE
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .resident-payment-qr {
     text-align: center;
-    padding: 10px 0 24px;
+    padding: 18px 0 26px;
 }
 
 .resident-payment-page .resident-payment-qr h3 {
     margin: 0 0 18px;
     color: #263d59;
     font-size: 17px;
+    font-weight: 700;
 }
 
 .resident-payment-page .resident-payment-qr-image {
     display: block;
-    width: 240px;
+    width: 260px;
     max-width: 100%;
     height: auto;
     margin: 0 auto;
-    padding: 10px;
+    padding: 12px;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 14px;
     object-fit: contain;
+    box-shadow: 0 4px 14px rgba(30, 58, 95, 0.06);
 }
 
 .resident-payment-page .resident-payment-qr-placeholder {
-    max-width: 340px;
+    max-width: 360px;
     margin: 0 auto;
-    padding: 28px 20px;
+    padding: 32px 20px;
     border: 2px dashed #cbd5e1;
     border-radius: 14px;
     background: #f8fafc;
@@ -343,6 +443,7 @@
     display: block;
     color: #475569;
     font-size: 14px;
+    line-height: 1.5;
 }
 
 .resident-payment-page .resident-payment-qr-placeholder p,
@@ -352,13 +453,17 @@
     line-height: 1.7;
 }
 
+.resident-payment-page .resident-payment-qr-placeholder p {
+    margin: 8px 0 0;
+}
+
 .resident-payment-page .resident-payment-qr-note {
     margin: 14px 0 0;
 }
 
-/* =========================================
+/* -----------------------------------------
    SLIP UPLOAD
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .resident-payment-upload {
     padding-top: 24px;
@@ -369,6 +474,7 @@
     margin: 0 0 8px;
     color: #263d59;
     font-size: 17px;
+    font-weight: 700;
 }
 
 .resident-payment-page .resident-payment-upload > p {
@@ -383,16 +489,19 @@
     justify-content: center;
     align-items: center;
     gap: 10px;
-    min-height: 150px;
+    min-height: 160px;
     margin-top: 16px;
-    padding: 20px;
+    padding: 22px;
     border: 2px dashed #93b4e8;
     border-radius: 14px;
     background: #f5f9ff;
     color: #315c96;
     text-align: center;
     cursor: pointer;
-    transition: 0.2s ease;
+    transition:
+        border-color 0.2s ease,
+        background 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
 .resident-payment-page .resident-payment-upload-box:hover {
@@ -400,12 +509,17 @@
     background: #eff6ff;
 }
 
+.resident-payment-page .resident-payment-upload-box:focus-within {
+    outline: 3px solid rgba(37, 99, 235, 0.2);
+    outline-offset: 3px;
+}
+
 .resident-payment-page .resident-payment-upload-icon {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
+    width: 46px;
+    height: 46px;
     border-radius: 50%;
     background: #dbeafe;
     color: #2563eb;
@@ -414,16 +528,18 @@
 
 .resident-payment-page .resident-payment-upload-box strong {
     font-size: 15px;
+    line-height: 1.5;
 }
 
 .resident-payment-page .resident-payment-upload-box span:last-child {
     color: #8492a6;
     font-size: 12px;
+    line-height: 1.5;
 }
 
-/* =========================================
+/* -----------------------------------------
    SLIP PREVIEW
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .resident-payment-slip-preview {
     display: flex;
@@ -434,11 +550,13 @@
     border: 1px solid #dbeafe;
     border-radius: 12px;
     background: #f8fbff;
+    min-width: 0;
 }
 
 .resident-payment-page .resident-payment-slip-preview img {
     width: 90px;
     height: 110px;
+    flex-shrink: 0;
     border-radius: 8px;
     border: 1px solid #e2e8f0;
     object-fit: cover;
@@ -449,6 +567,7 @@
     display: block;
     color: #34465d;
     font-size: 13px;
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
@@ -458,9 +577,9 @@
     font-size: 12px;
 }
 
-/* =========================================
+/* -----------------------------------------
    WARNING / MESSAGE / NOTICE
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .resident-payment-warning {
     margin: 16px 0;
@@ -479,6 +598,7 @@
     color: #dc2626;
     font-size: 13px;
     line-height: 1.6;
+    overflow-wrap: anywhere;
 }
 
 .resident-payment-page #residentPaymentSubmit {
@@ -494,13 +614,19 @@
     color: #166534;
 }
 
-/* =========================================
+/* -----------------------------------------
    EMPTY STATE
-========================================= */
+----------------------------------------- */
 
 .resident-payment-page .empty-state {
     padding: 25px 15px;
     text-align: center;
+}
+
+.resident-payment-page .empty-state-icon {
+    margin-bottom: 12px;
+    color: #94a3b8;
+    font-size: 32px;
 }
 
 .resident-payment-page .empty-state h3 {
@@ -516,9 +642,9 @@
     line-height: 1.7;
 }
 
-/* =========================================
+/* -----------------------------------------
    RESPONSIVE - TABLET
-========================================= */
+----------------------------------------- */
 
 @media (max-width: 900px) {
     .resident-payment-page .stat-grid {
@@ -531,9 +657,9 @@
     }
 }
 
-/* =========================================
+/* -----------------------------------------
    RESPONSIVE - MOBILE
-========================================= */
+----------------------------------------- */
 
 @media (max-width: 600px) {
     .resident-payment-page {
@@ -546,10 +672,6 @@
         flex-direction: column;
         gap: 12px;
         margin-bottom: 18px;
-    }
-
-    .resident-payment-page .page-header h2 {
-        font-size: 21px;
     }
 
     .resident-payment-page .page-header .btn {
@@ -577,6 +699,10 @@
     .resident-payment-page .card {
         padding: 16px;
         border-radius: 13px;
+    }
+
+    .resident-payment-page .section-heading {
+        margin-top: 24px;
     }
 
     .resident-payment-page .section-heading h3 {
@@ -618,10 +744,68 @@
 
     .resident-payment-page .resident-payment-slip-preview {
         align-items: flex-start;
+        gap: 12px;
     }
 
     .resident-payment-page .resident-payment-slip-preview img {
         width: 75px;
         height: 95px;
+    }
+
+    .resident-payment-page .resident-payment-upload-box {
+        min-height: 145px;
+        padding: 18px 12px;
+    }
+}
+
+/* -----------------------------------------
+   SMALL MOBILE
+----------------------------------------- */
+
+@media (max-width: 380px) {
+    .resident-payment-page {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .resident-payment-page .stat-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .resident-payment-page .stat-card {
+        padding: 12px;
+    }
+
+    .resident-payment-page .stat-value {
+        font-size: 19px;
+    }
+
+    .resident-payment-page .resident-payment-bill-info {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .resident-payment-page .resident-payment-bill-detail {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .resident-payment-page .resident-payment-total strong {
+        font-size: 22px;
+    }
+}
+
+/* -----------------------------------------
+   REDUCED MOTION
+----------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .resident-payment-page *,
+    .resident-payment-page *::before,
+    .resident-payment-page *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }

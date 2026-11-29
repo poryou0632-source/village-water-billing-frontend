@@ -9,7 +9,6 @@ import {
 
 import { getNavigationState } from "../../js/router.js";
 
-
 // -------------------------------------
 // Helpers
 // -------------------------------------
@@ -147,7 +146,6 @@ function getBillId(bill) {
     );
 }
 
-
 // -------------------------------------
 // Render Helpers
 // -------------------------------------
@@ -226,13 +224,11 @@ function renderEmptyState(title, description) {
                 </div>
 
                 <h3>${escapeHTML(title)}</h3>
-
                 <p>${escapeHTML(description)}</p>
             </div>
         </div>
     `;
 }
-
 
 // -------------------------------------
 // Resident Payment Module
@@ -295,7 +291,6 @@ export function mountResidentPaymentModule(root) {
     const content = root.querySelector("#residentPaymentContent");
     const refreshButton = root.querySelector("#residentPaymentRefresh");
 
-
     // -------------------------------------
     // Slip Preview Cleanup
     // -------------------------------------
@@ -308,7 +303,6 @@ export function mountResidentPaymentModule(root) {
 
         selectedSlip = null;
     }
-
 
     // -------------------------------------
     // Render Main Page
@@ -338,41 +332,48 @@ export function mountResidentPaymentModule(root) {
                 </div>
             ` : ""}
 
-            <div class="stat-grid">
+            ${
+                // ซ่อนการ์ดสรุปทั้ง 4 ช่องเมื่อกำลังเลือกบิล
+                selectedBillId === null
+                    ? `
+                        <div class="stat-grid">
 
-                ${renderStatCard(
-                    "บิลที่รอชำระ",
-                    payableBills.length,
-                    "รายการที่ยังไม่ได้ชำระ",
-                    "!",
-                    "#fff1f2"
-                )}
+                            ${renderStatCard(
+                                "บิลที่รอชำระ",
+                                payableBills.length,
+                                "รายการที่ยังไม่ได้ชำระ",
+                                "!",
+                                "#fff1f2"
+                            )}
 
-                ${renderStatCard(
-                    "รอตรวจสอบการชำระ",
-                    pendingBills.length,
-                    "รอเจ้าหน้าที่ตรวจสอบ",
-                    "◷",
-                    "#fff7ed"
-                )}
+                            ${renderStatCard(
+                                "รอตรวจสอบการชำระ",
+                                pendingBills.length,
+                                "รอเจ้าหน้าที่ตรวจสอบ",
+                                "◷",
+                                "#fff7ed"
+                            )}
 
-                ${renderStatCard(
-                    "ชำระแล้ว",
-                    paidBills.length,
-                    "รายการที่ชำระเรียบร้อย",
-                    "✓",
-                    "#ecfdf5"
-                )}
+                            ${renderStatCard(
+                                "ชำระแล้ว",
+                                paidBills.length,
+                                "รายการที่ชำระเรียบร้อย",
+                                "✓",
+                                "#ecfdf5"
+                            )}
 
-                ${renderStatCard(
-                    "ยอดที่รอชำระ",
-                    `฿${money(outstandingAmount)}`,
-                    "ยอดรวมจากบิลที่ยังไม่ชำระ",
-                    "฿",
-                    "#eff6ff"
-                )}
+                            ${renderStatCard(
+                                "ยอดที่รอชำระ",
+                                `฿${money(outstandingAmount)}`,
+                                "ยอดรวมจากบิลที่ยังไม่ชำระ",
+                                "฿",
+                                "#eff6ff"
+                            )}
 
-            </div>
+                        </div>
+                    `
+                    : ""
+            }
 
             <div class="section-heading">
                 <div>
@@ -384,7 +385,6 @@ export function mountResidentPaymentModule(root) {
             </div>
 
             <div class="resident-payment-bill-list">
-
                 ${
                     payableBills.length
                         ? payableBills.map((bill) => {
@@ -477,7 +477,6 @@ export function mountResidentPaymentModule(root) {
                             "ขณะนี้ไม่มีรายการบิลที่ต้องชำระ"
                         )
                 }
-
             </div>
 
             <div class="section-heading">
@@ -490,7 +489,6 @@ export function mountResidentPaymentModule(root) {
             </div>
 
             <div class="resident-payment-pending-list">
-
                 ${
                     pendingBills.length
                         ? pendingBills.map((bill) => `
@@ -548,7 +546,6 @@ export function mountResidentPaymentModule(root) {
                             </div>
                         `
                 }
-
             </div>
 
             <div id="residentPaymentDetail"></div>
@@ -566,7 +563,6 @@ export function mountResidentPaymentModule(root) {
             renderPaymentDetail();
         }
     }
-
 
     // -------------------------------------
     // Load PromptPay QR
@@ -659,7 +655,6 @@ export function mountResidentPaymentModule(root) {
         }
     }
 
-
     // -------------------------------------
     // Select Bill
     // -------------------------------------
@@ -681,6 +676,7 @@ export function mountResidentPaymentModule(root) {
         qrError = null;
         isLoadingQR = true;
 
+        // Render ใหม่เพื่อซ่อนการ์ดสรุป 4 ช่อง
         render();
 
         content
@@ -692,7 +688,6 @@ export function mountResidentPaymentModule(root) {
 
         loadBillQR(billId);
     }
-
 
     // -------------------------------------
     // Payment Detail
@@ -881,7 +876,6 @@ export function mountResidentPaymentModule(root) {
                 }
             });
 
-
         // -------------------------------------
         // Select Slip Image
         // -------------------------------------
@@ -945,7 +939,6 @@ export function mountResidentPaymentModule(root) {
 
             submitButton.disabled = false;
         });
-
 
         // -------------------------------------
         // Submit Payment
@@ -1033,147 +1026,146 @@ export function mountResidentPaymentModule(root) {
         });
     }
 
-
     // -------------------------------------
     // Load Bills
     // -------------------------------------
 
-    async function loadBills() {
-        if (disposed || isLoading || isSubmitting) return;
+async function loadBills() {
+    if (disposed || isLoading || isSubmitting) return;
 
-        isLoading = true;
-        refreshButton.disabled = true;
+    // จำบิลที่กำลังเปิดอยู่ก่อนรีเฟรช
+    const billToKeep = selectedBillId ?? requestedBillId;
 
-        content.innerHTML = renderLoading();
+    isLoading = true;
+    refreshButton.disabled = true;
+    content.innerHTML = renderLoading();
 
-        try {
-            const response = await fetchResidentBills();
+    try {
+        const response = await fetchResidentBills();
 
-            if (disposed) return;
+        if (disposed) return;
 
-            bills = unwrapBills(response);
+        bills = unwrapBills(response);
 
-            clearSlipPreview();
+        clearSlipPreview();
 
-            // เลือกบิลที่ส่งมาจากหน้าก่อนหน้าอัตโนมัติ
-            if (requestedBillId !== null) {
-                const requestedBill = bills.find(
-                    (bill) =>
-                        String(getBillKey(bill)) === requestedBillId &&
-                        isPayable(bill)
-                );
+        // คืนค่าบิลเดิมหลังโหลดข้อมูลใหม่
+        const billToRestore = billToKeep != null
+            ? String(billToKeep)
+            : null;
 
-                selectedBillId = requestedBill
-                    ? String(getBillKey(requestedBill))
-                    : null;
+        const billAfterRefresh = billToRestore
+            ? bills.find(
+                (bill) =>
+                    String(getBillKey(bill)) === billToRestore &&
+                    isPayable(bill)
+            )
+            : null;
 
-                requestedBillId = null;
-            } else {
-                selectedBillId = null;
-            }
+        selectedBillId = billAfterRefresh
+            ? String(getBillKey(billAfterRefresh))
+            : null;
 
-            qrData = null;
-            qrError = null;
-            isLoadingQR = false;
+        requestedBillId = null;
 
-            render();
+        // รีเซ็ต QR เพื่อสร้างใหม่จากข้อมูลล่าสุด
+        qrData = null;
+        qrError = null;
+        isLoadingQR = false;
 
-            if (selectedBillId !== null) {
-                loadBillQR(selectedBillId);
+        // ถ้ายังมีบิลเดิมอยู่ render จะซ่อนการ์ดสรุป 4 ช่อง
+        render();
 
-                content
-                    .querySelector("#residentPaymentDetail")
-                    ?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start"
-                    });
-            }
-
-        } catch (error) {
-            if (disposed) return;
-
-            console.error(
-                "Load resident payment bills error:",
-                error
-            );
-
-            content.innerHTML = `
-                <div class="card">
-                    <div class="empty-state">
-
-                        <h3>ไม่สามารถโหลดรายการบิลได้</h3>
-
-                        <p id="residentPaymentLoadError">
-                            กรุณาลองใหม่อีกครั้ง
-                        </p>
-
-                        <button
-                            type="button"
-                            class="btn btn-primary"
-                            id="residentPaymentRetry"
-                        >
-                            ลองอีกครั้ง
-                        </button>
-
-                    </div>
-                </div>
-            `;
-
-            const errorMessage = content.querySelector(
-                "#residentPaymentLoadError"
-            );
-
-            if (errorMessage) {
-                errorMessage.textContent =
-                    error?.message || "กรุณาลองใหม่อีกครั้ง";
-            }
+        if (selectedBillId !== null) {
+            loadBillQR(selectedBillId);
 
             content
-                .querySelector("#residentPaymentRetry")
-                ?.addEventListener("click", loadBills);
+                .querySelector("#residentPaymentDetail")
+                ?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+        }
 
-        } finally {
-            isLoading = false;
+    } catch (error) {
+        if (disposed) return;
 
-            if (!disposed) {
-                refreshButton.disabled = false;
-            }
+        console.error(
+            "Load resident payment bills error:",
+            error
+        );
+
+        content.innerHTML = `
+            <div class="card">
+                <div class="empty-state">
+                    <h3>ไม่สามารถโหลดรายการบิลได้</h3>
+
+                    <p id="residentPaymentLoadError">
+                        กรุณาลองใหม่อีกครั้ง
+                    </p>
+
+                    <button
+                        type="button"
+                        class="btn btn-primary"
+                        id="residentPaymentRetry"
+                    >
+                        ลองอีกครั้ง
+                    </button>
+                </div>
+            </div>
+        `;
+
+        const errorMessage = content.querySelector(
+            "#residentPaymentLoadError"
+        );
+
+        if (errorMessage) {
+            errorMessage.textContent =
+                error?.message || "กรุณาลองใหม่อีกครั้ง";
+        }
+
+        content
+            .querySelector("#residentPaymentRetry")
+            ?.addEventListener("click", loadBills);
+
+    } finally {
+        isLoading = false;
+
+        if (!disposed) {
+            refreshButton.disabled = false;
         }
     }
-
+}
 
     // -------------------------------------
     // Refresh
     // -------------------------------------
 
-    function handleRefresh() {
-        if (disposed || isSubmitting || isLoading) return;
+function handleRefresh() {
+    if (disposed || isSubmitting || isLoading) return;
 
-        notice = null;
-        selectedBillId = null;
-        requestedBillId = null;
+    notice = null;
 
-        // ยกเลิกผลการโหลด QR ที่กำลังค้างอยู่
-        qrRequestId += 1;
+    // สำคัญ: ไม่ล้าง selectedBillId
+    // เพื่อให้ระบบจำบิลเดิมหลังรีเฟรช
 
-        qrData = null;
-        qrError = null;
-        isLoadingQR = false;
+    // ยกเลิกคำขอ QR เก่าที่อาจยังทำงานอยู่
+    qrRequestId += 1;
 
-        clearSlipPreview();
+    qrData = null;
+    qrError = null;
+    isLoadingQR = false;
 
-        loadBills();
-    }
+    clearSlipPreview();
 
-    refreshButton.addEventListener("click", handleRefresh);
-
+    loadBills();
+}
 
     // -------------------------------------
     // Initialize
     // -------------------------------------
 
     loadBills();
-
 
     // -------------------------------------
     // Cleanup

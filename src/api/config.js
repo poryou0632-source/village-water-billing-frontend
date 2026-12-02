@@ -44,6 +44,20 @@ function notifySessionExpired(payload) {
 }
 
 /**
+ * แปลง Error Response
+ */
+async function parseErrorResponse(response) {
+    const contentType =
+        response.headers.get("content-type") || "";
+
+    if (contentType.includes("application/json")) {
+        return await response.json().catch(() => null);
+    }
+
+    return await response.text().catch(() => "");
+}
+
+/**
  * ส่งคำขอไปยัง Backend
  */
 async function request(path, options = {}) {
@@ -52,7 +66,9 @@ async function request(path, options = {}) {
     const token = getAuthToken();
 
     const headers = {
-        Accept: "application/json",
+        Accept: options.responseType === "blob"
+            ? "image/*, application/json"
+            : "application/json",
         ...(token
             ? { Authorization: `Bearer ${token}` }
             : {}),
@@ -88,17 +104,10 @@ async function request(path, options = {}) {
         );
     }
 
-    const contentType =
-        response.headers.get("content-type") || "";
-
-    const isJson =
-        contentType.includes("application/json");
-
-    const payload = isJson
-        ? await response.json().catch(() => null)
-        : await response.text();
-
+    // จัดการ Error ก่อนแปลง Response
     if (!response.ok) {
+        const payload = await parseErrorResponse(response);
+
         const message =
             payload &&
             typeof payload === "object" &&
@@ -123,7 +132,21 @@ async function request(path, options = {}) {
         );
     }
 
-    return payload;
+    // รับข้อมูลภาพ เช่น สลิปการชำระเงิน
+    if (options.responseType === "blob") {
+        return response.blob();
+    }
+
+    // รับข้อมูล JSON หรือ Text ตามปกติ
+    const contentType =
+        response.headers.get("content-type") || "";
+
+    const isJson =
+        contentType.includes("application/json");
+
+    return isJson
+        ? await response.json().catch(() => null)
+        : await response.text();
 }
 
 /**

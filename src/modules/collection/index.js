@@ -8,7 +8,11 @@ import {
 } from "../../js/state/store.js";
 
 import {
-    receivePayment
+    receivePayment,
+    fetchPayments,
+    fetchPaymentSlip,
+    approvePayment,
+    rejectPayment
 } from "../../api/paymentApi.js";
 
 import "./collection.css";
@@ -18,6 +22,9 @@ export function mountCollectionModule(root) {
     let unsubscribe = null;
     let selectedBillId = null;
     let savedMessage = "";
+    let payments = [];
+    let paymentLoading = false;
+    let slipObjectUrl = null;
 
     const escapeHTML = (value) =>
         String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -81,6 +88,129 @@ export function mountCollectionModule(root) {
             });
 
             render();
+        }
+    }
+
+    async function reloadPayments() {
+        paymentLoading = true;
+        render();
+
+        try {
+            const response = await fetchPayments();
+
+            if (!response?.success || !Array.isArray(response.data)) {
+                throw new Error(response?.message || "โหลดรายการชำระเงินไม่สำเร็จ");
+            }
+
+            payments = response.data.filter((payment) =>
+                payment.PaymentMethod === "QR" &&
+                ["Pending", "UnderReview"].includes(payment.Status)
+            );
+        } catch (err) {
+            console.error("โหลดรายการ QR ไม่สำเร็จ:", err);
+            payments = [];
+        } finally {
+            paymentLoading = false;
+            if (!disposed) render();
+        }
+    }
+
+    function formatPaymentDate(value) {
+        if (!value) return "-";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "-";
+        return date.toLocaleString("th-TH", {
+            dateStyle: "short",
+            timeStyle: "short"
+        });
+    }
+
+    async function showPaymentSlip(paymentId) {
+        try {
+            const blob = await fetchPaymentSlip(paymentId);
+
+            if (!(blob instanceof Blob)) {
+                throw new Error("ไม่พบข้อมูลภาพสลิปจากเซิร์ฟเวอร์");
+            }
+
+            if (slipObjectUrl) {
+                URL.revokeObjectURL(slipObjectUrl);
+            }
+
+            slipObjectUrl = URL.createObjectURL(blob);
+
+            let modal = root.querySelector("#paymentSlipModal");
+            if (!modal) {
+                modal = document.createElement("div");
+                modal.id = "paymentSlipModal";
+                modal.className = "collection-slip-modal";
+                root.appendChild(modal);
+            }
+
+            modal.innerHTML = `
+                <div class="collection-slip-dialog" role="dialog" aria-modal="true">
+                    <div class="collection-slip-header">
+                        <h3>หลักฐานการชำระเงิน #${escapeHTML(paymentId)}</h3>
+                        <button type="button" id="closePaymentSlip" aria-label="ปิด">×</button>
+                    </div>
+                    <img src="${slipObjectUrl}" alt="ภาพสลิปการชำระเงิน">
+                </div>
+            `;
+
+            modal.querySelector("#closePaymentSlip")?.addEventListener("click", closePaymentSlip);
+            modal.addEventListener("click", (event) => {
+                if (event.target === modal) closePaymentSlip();
+            });
+        } catch (err) {
+            alert(err.message || "ไม่สามารถเปิดภาพสลิปได้");
+        }
+    }
+
+    function closePaymentSlip() {
+        root.querySelector("#paymentSlipModal")?.remove();
+        if (slipObjectUrl) {
+            URL.revokeObjectURL(slipObjectUrl);
+            slipObjectUrl = null;
+        }
+    }
+
+    async function handleApprovePayment(paymentId) {
+        const confirmed = window.confirm("ยืนยันอนุมัติการชำระเงินรายการนี้ใช่หรือไม่?");
+        if (!confirmed) return;
+
+        try {
+            const response = await approvePayment(paymentId);
+            if (!response?.success) {
+                throw new Error(response?.message || "อนุมัติรายการไม่สำเร็จ");
+            }
+
+            alert("อนุมัติการชำระเงินเรียบร้อยแล้ว");
+            await Promise.all([reloadPayments(), reloadBills()]);
+        } catch (err) {
+            alert(err.message || "ไม่สามารถอนุมัติรายการได้");
+        }
+    }
+
+    async function handleRejectPayment(paymentId) {
+        const remark = window.prompt("กรุณาระบุเหตุผลที่ปฏิเสธการชำระเงิน:");
+        if (remark === null) return;
+
+        const reason = remark.trim();
+        if (!reason) {
+            alert("กรุณาระบุเหตุผลก่อนปฏิเสธรายการ");
+            return;
+        }
+
+        try {
+            const response = await rejectPayment(paymentId, reason);
+            if (!response?.success) {
+                throw new Error(response?.message || "ปฏิเสธรายการไม่สำเร็จ");
+            }
+
+            alert("ปฏิเสธการชำระเงินเรียบร้อยแล้ว");
+            await Promise.all([reloadPayments(), reloadBills()]);
+        } catch (err) {
+            alert(err.message || "ไม่สามารถปฏิเสธรายการได้");
         }
     }
 
@@ -177,6 +307,75 @@ export function mountCollectionModule(root) {
                     </article>
 
                 </div>
+
+                <section class="collection-verification-section">
+                    <div class="collection-verification-heading">
+                        <div>
+                            <h3>ตรวจสอบการชำระเงิน QR</h3>
+                            <p>รายการที่ลูกบ้านชำระผ่าน QR และรอ Admin ตรวจสอบ</p>
+                        </div>
+                        <button type="button" id="refreshQrPayments"
+                            class="collection-btn collection-btn-secondary">
+                            รีเฟรชรายการ QR
+                        </button>
+                    </div>
+
+                    ${paymentLoading
+                        ? `<p class="collection-message">กำลังโหลดรายการ QR...</p>`
+                        : payments.length
+                            ? `
+                                <div class="collection-table-wrap">
+                                    <table class="collection-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Payment ID</th>
+                                                <th>รหัสลูกบ้าน</th>
+                                                <th>ชื่อลูกบ้าน</th>
+                                                <th>Bill ID</th>
+                                                <th>วันที่ชำระ</th>
+                                                <th>ยอดเงิน (บาท)</th>
+                                                <th>สถานะ</th>
+                                                <th>ตรวจสอบ</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${payments.map((payment) => `
+                                                <tr>
+                                                    <td>${escapeHTML(payment.PaymentID)}</td>
+                                                    <td>${escapeHTML(payment.CustomerCode || "-")}</td>
+                                                    <td>${escapeHTML(payment.CustomerName || "-")}</td>
+                                                    <td>${escapeHTML(payment.BillID)}</td>
+                                                    <td>${escapeHTML(formatPaymentDate(payment.PaymentDate))}</td>
+                                                    <td class="collection-money">${money(payment.Amount)}</td>
+                                                    <td><span class="collection-status status-Pending">รอตรวจสอบ</span></td>
+                                                    <td>
+                                                        <div class="collection-verification-actions">
+                                                            <button type="button"
+                                                                class="collection-btn collection-btn-secondary"
+                                                                data-view-slip="${escapeHTML(payment.PaymentID)}">
+                                                                ดูสลิป
+                                                            </button>
+                                                            <button type="button"
+                                                                class="collection-btn collection-btn-primary"
+                                                                data-approve-payment="${escapeHTML(payment.PaymentID)}">
+                                                                อนุมัติ
+                                                            </button>
+                                                            <button type="button"
+                                                                class="collection-btn collection-btn-danger"
+                                                                data-reject-payment="${escapeHTML(payment.PaymentID)}">
+                                                                ปฏิเสธ
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            `).join("")}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            `
+                            : `<p class="collection-empty">ไม่มีรายการ QR ที่รอการตรวจสอบ</p>`
+                    }
+                </section>
 
                 <div class="collection-content">
 
@@ -704,6 +903,30 @@ export function mountCollectionModule(root) {
                     render();
                 });
             });
+
+        root.querySelector("#refreshQrPayments")
+            ?.addEventListener("click", reloadPayments);
+
+        root.querySelectorAll("[data-view-slip]")
+            .forEach((button) => {
+                button.addEventListener("click", () =>
+                    showPaymentSlip(button.dataset.viewSlip)
+                );
+            });
+
+        root.querySelectorAll("[data-approve-payment]")
+            .forEach((button) => {
+                button.addEventListener("click", () =>
+                    handleApprovePayment(button.dataset.approvePayment)
+                );
+            });
+
+        root.querySelectorAll("[data-reject-payment]")
+            .forEach((button) => {
+                button.addEventListener("click", () =>
+                    handleRejectPayment(button.dataset.rejectPayment)
+                );
+            });
     }
 
     render();
@@ -713,10 +936,12 @@ export function mountCollectionModule(root) {
     });
 
     reloadBills();
+    reloadPayments();
 
     return () => {
         disposed = true;
         unsubscribe?.();
+        closePaymentSlip();
         root.innerHTML = "";
     };
 }

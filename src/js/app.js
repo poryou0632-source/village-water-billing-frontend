@@ -13,6 +13,8 @@ import {
     clearLoginSession
 } from "../auth/login.js";
 
+import { initializeLiff } from "../auth/lineLiff.js";
+
 import { mountRegister } from "../auth/register.js";
 
 import {
@@ -781,6 +783,45 @@ function getRequestedAuthPage() {
         : null;
 }
 
+function getRequestedResidentRoute() {
+    const url = new URL(window.location.href);
+    const requestedRoute = url.searchParams.get("menu");
+
+    const allowedRoutes = [
+        "resident",
+        "resident-bills",
+        "resident-payment",
+        "resident-usage",
+        "resident-account"
+    ];
+
+    return allowedRoutes.includes(requestedRoute)
+        ? requestedRoute
+        : null;
+}
+
+function updateResidentRouteInUrl(route) {
+    const allowedRoutes = [
+        "resident",
+        "resident-bills",
+        "resident-payment",
+        "resident-usage",
+        "resident-account"
+    ];
+
+    if (!allowedRoutes.includes(route)) return;
+
+    const url = new URL(window.location.href);
+
+    url.searchParams.set("menu", route);
+
+    window.history.replaceState(
+        {},
+        document.title,
+        url.pathname + url.search + url.hash
+    );
+}
+
 // -------------------------------------
 // Logout Button Event
 // -------------------------------------
@@ -945,11 +986,15 @@ async function showAuthenticatedApp() {
         initResidentBottomNavigation();
     }
 
+    
+    const requestedRoute = getRequestedResidentRoute();
+
     const homeRoute = isResident
-        ? "resident"
+        ? (requestedRoute || "resident")
         : "dashboard";
 
     mountRoute(homeRoute);
+
 
     checkApiStatus();
 
@@ -1003,6 +1048,12 @@ async function mountRoute(requestedRoute) {
         !VERIFICATION_ROLES.includes(role)
     ) {
         route = "dashboard";
+    }
+
+    // บันทึกหน้าปัจจุบันของลูกบ้านลง URL
+    // เพื่อให้เปิดหน้าเดิมได้เมื่อ Refresh
+    if (isResident) {
+        updateResidentRouteInUrl(route);
     }
 
     let mounter = MODULE_MOUNTERS[route];
@@ -1154,7 +1205,22 @@ async function checkApiStatus() {
 // Start Application
 // -------------------------------------
 
-export function startApp() {
+export async function startApp() {
+    // รอให้ LIFF เริ่มต้นและคืนค่า URL parameters ก่อน
+    try {
+        await initializeLiff();
+
+        console.info("[LIFF] Initialization completed");
+        console.info("[LIFF] Current URL:", window.location.href);
+
+    } catch (error) {
+        console.warn(
+            "[LIFF] Initialization failed:",
+            error
+        );
+    }
+
+    // ตรวจสอบว่ากลับมาจาก LINE Registration หรือไม่
     const shouldReturnFromLINE =
         isReturningFromLINE();
 
@@ -1166,15 +1232,18 @@ export function startApp() {
         return;
     }
 
+    // ตรวจสอบ Session ที่บันทึกไว้
     const savedUser = getSavedUser();
 
     if (savedUser) {
-        showAuthenticatedApp();
+        await showAuthenticatedApp();
         return;
     }
 
+    // ไม่มี Session ให้ล้างข้อมูล Login เดิม
     clearLoginSession();
 
+    // ตรวจสอบหน้าที่ผู้ใช้ต้องการเปิด
     const requestedPage = getRequestedAuthPage();
 
     if (requestedPage === "register") {

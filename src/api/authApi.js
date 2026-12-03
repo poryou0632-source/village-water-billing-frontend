@@ -15,6 +15,16 @@ export function loginUser(Username, Password) {
 }
 
 /**
+ * เข้าสู่ระบบด้วย LINE Login
+ * Backend: POST /api/auth/line-login
+ */
+export function lineLoginUser(lineIdToken) {
+    return http.post("/auth/line-login", {
+        lineIdToken
+    });
+}
+
+/**
  * สมัครสมาชิกด้วย LINE Login
  * Backend: POST /api/auth/register
  */
@@ -49,8 +59,6 @@ export function getSession() {
 
 /**
  * ต่ออายุ Session อีก 15 นาที
- * Backend: POST /api/auth/session/extend
- * เรียกเฉพาะเมื่อผู้ใช้กด "ใช้งานต่อ"
  */
 export function extendSession() {
     return http.post("/auth/session/extend", {});
@@ -58,7 +66,6 @@ export function extendSession() {
 
 /**
  * ออกจากระบบและยกเลิก Session
- * Backend: POST /api/auth/logout
  */
 export function logoutUser() {
     return http.post("/auth/logout", {});

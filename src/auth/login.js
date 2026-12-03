@@ -1,10 +1,59 @@
 
- // src/auth/login.js
+// src/auth/login.js
+import {
+    liff,
+    initializeLiff
+} from "./lineLiff.js";
 
-import { loginUser } from "../api/authApi.js";
+import {
+    loginUser,
+    lineLoginUser
+} from "../api/authApi.js";
 
 const TOKEN_KEY = "smart-village-auth-token";
 const USER_KEY = "smart-village-auth-user";
+
+// -------------------------------------
+// Save Login Session
+// -------------------------------------
+
+function saveLoginSession(result) {
+    if (!result?.token || !result?.user) {
+        throw new Error(
+            "รูปแบบข้อมูลตอบกลับจากระบบไม่ถูกต้อง"
+        );
+    }
+
+    if (!result.user.UserID || !result.user.Role) {
+        throw new Error(
+            "ข้อมูลบัญชีผู้ใช้ไม่ครบถ้วน"
+        );
+    }
+
+    localStorage.setItem(
+        TOKEN_KEY,
+        result.token
+    );
+
+    localStorage.setItem(
+        USER_KEY,
+        JSON.stringify(result.user)
+    );
+}
+
+
+// -------------------------------------
+// Get API Error Message
+// -------------------------------------
+
+function getErrorMessage(error, fallback) {
+    return (
+        error?.details?.message ||
+        error?.response?.data?.message ||
+        error?.message ||
+        fallback
+    );
+}
 
 
 // -------------------------------------
@@ -17,14 +66,24 @@ export function mountLogin(
     onRegisterClick,
     lineLoginSuccess = false
 ) {
+    if (!container) {
+        console.error("Login container not found");
+        return () => {};
+    }
+
     container.innerHTML = `
         <section class="login-page">
             <div class="login-card">
 
-                <div class="login-logo" aria-hidden="true">💧</div>
+                <div class="login-logo" aria-hidden="true">
+                    💧
+                </div>
 
                 <h1>ระบบจัดการค่าน้ำประปา</h1>
-                <h2 class="login-village-name">หมู่บ้านโสกเดื่อ</h2>
+
+                <h2 class="login-village-name">
+                    หมู่บ้านโสกเดื่อ
+                </h2>
 
                 ${
                     lineLoginSuccess
@@ -44,16 +103,21 @@ export function mountLogin(
                                 </p>
 
                                 <div class="line-success-info">
+
                                     <div class="line-success-info-icon">
                                         <span aria-hidden="true">💚</span>
                                     </div>
 
                                     <div>
-                                        <strong>เชื่อมต่อ LINE สำเร็จ</strong>
+                                        <strong>
+                                            เชื่อมต่อ LINE สำเร็จ
+                                        </strong>
+
                                         <p>
                                             พร้อมดำเนินการลงทะเบียนลูกบ้าน
                                         </p>
                                     </div>
+
                                 </div>
 
                                 <p class="line-next-step">
@@ -120,8 +184,24 @@ export function mountLogin(
 
                             </form>
 
+                            <div class="login-divider">
+                                <span>หรือ</span>
+                            </div>
+
+                            <button
+                                id="lineLoginButton"
+                                class="line-login-button"
+                                type="button"
+                            >
+                                <span aria-hidden="true">LINE</span>
+                                เข้าสู่ระบบด้วย LINE
+                            </button>
+
                             <div class="login-footer">
-                                <p>ยังไม่มีบัญชีผู้ใช้งาน?</p>
+
+                                <p>
+                                    ยังไม่มีบัญชีผู้ใช้งาน?
+                                </p>
 
                                 <button
                                     id="goRegister"
@@ -129,6 +209,7 @@ export function mountLogin(
                                 >
                                     สมัครสมาชิกผ่าน LINE
                                 </button>
+
                             </div>
                         `
                 }
@@ -142,7 +223,8 @@ export function mountLogin(
     // DOM Elements
     // -------------------------------------
 
-    const form = container.querySelector("#loginForm");
+    const form =
+        container.querySelector("#loginForm");
 
     const usernameInput =
         container.querySelector("#loginUsername");
@@ -156,12 +238,34 @@ export function mountLogin(
     const submitButton =
         container.querySelector("#loginSubmit");
 
+    const lineLoginButton =
+        container.querySelector("#lineLoginButton");
+
     const registerButton =
         container.querySelector("#goRegister");
 
 
     // -------------------------------------
-    // Login Handler
+    // Error Handler
+    // -------------------------------------
+
+    function showError(message) {
+        if (!errorBox) return;
+
+        errorBox.textContent = message;
+        errorBox.hidden = false;
+    }
+
+    function clearError() {
+        if (!errorBox) return;
+
+        errorBox.textContent = "";
+        errorBox.hidden = true;
+    }
+
+
+    // -------------------------------------
+    // Login Handler: Username / Password
     // -------------------------------------
 
     async function handleSubmit(event) {
@@ -177,15 +281,18 @@ export function mountLogin(
             return;
         }
 
-        errorBox.hidden = true;
-        errorBox.textContent = "";
+        clearError();
 
         submitButton.disabled = true;
-        submitButton.textContent = "กำลังเข้าสู่ระบบ...";
+        submitButton.textContent =
+            "กำลังเข้าสู่ระบบ...";
 
         try {
-            const Username = usernameInput.value.trim();
-            const Password = passwordInput.value;
+            const Username =
+                usernameInput.value.trim();
+
+            const Password =
+                passwordInput.value;
 
             if (!Username || !Password) {
                 throw new Error(
@@ -198,38 +305,105 @@ export function mountLogin(
                 Password
             );
 
-            if (!result?.token || !result?.user) {
-                throw new Error(
-                    "รูปแบบข้อมูลตอบกลับจากระบบไม่ถูกต้อง"
-                );
-            }
+            saveLoginSession(result);
 
-            // บันทึก Token
-            localStorage.setItem(
-                TOKEN_KEY,
-                result.token
-            );
-
-            // บันทึกข้อมูลผู้ใช้
-            localStorage.setItem(
-                USER_KEY,
-                JSON.stringify(result.user)
-            );
-
-            // เข้าสู่หน้าหลัก
+            // ส่งต่อให้ app.js เปิดหน้าหลัก
             onLoginSuccess?.(result.user);
 
         } catch (error) {
-            errorBox.textContent =
-                error?.details?.message ||
-                error?.message ||
-                "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่";
+            console.error(
+                "Username / Password Login Error:",
+                error
+            );
 
-            errorBox.hidden = false;
+            showError(
+                getErrorMessage(
+                    error,
+                    "เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่"
+                )
+            );
 
         } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = "เข้าสู่ระบบ";
+            if (submitButton.isConnected) {
+                submitButton.disabled = false;
+                submitButton.textContent =
+                    "เข้าสู่ระบบ";
+            }
+        }
+    }
+
+
+    // -------------------------------------
+    // Login Handler: LINE
+    // -------------------------------------
+
+    async function handleLineLogin() {
+        if (!lineLoginButton) return;
+
+        clearError();
+
+        lineLoginButton.disabled = true;
+
+        lineLoginButton.textContent =
+            "กำลังเชื่อมต่อ LINE...";
+
+        try {
+            // เริ่มต้น LIFF
+            await initializeLiff();
+
+            // ตรวจสอบว่าเข้าสู่ระบบ LINE แล้วหรือยัง
+            if (!liff.isLoggedIn()) {
+
+                // เปิดหน้า LINE Login
+                liff.login({
+                    redirectUri: window.location.href
+                });
+
+                return;
+            }
+
+            // รับ ID Token จาก LINE
+            const lineIdToken = liff.getIDToken();
+
+            if (!lineIdToken) {
+                throw new Error(
+                    "ไม่สามารถรับข้อมูลยืนยันตัวตนจาก LINE ได้"
+                );
+            }
+
+            // ส่ง ID Token ให้ Backend ตรวจสอบ
+            const result = await lineLoginUser(
+                lineIdToken
+            );
+
+            // ตรวจสอบและบันทึก Session
+            saveLoginSession(result);
+
+            // ส่งต่อให้ app.js เปิดหน้าหลัก
+            onLoginSuccess?.(result.user);
+
+        } catch (error) {
+            console.error(
+                "LINE Login Error:",
+                error
+            );
+
+            showError(
+                getErrorMessage(
+                    error,
+                    "เข้าสู่ระบบด้วย LINE ไม่สำเร็จ กรุณาลองใหม่"
+                )
+            );
+
+        } finally {
+            if (lineLoginButton.isConnected) {
+                lineLoginButton.disabled = false;
+
+                lineLoginButton.innerHTML = `
+                    <span aria-hidden="true">LINE</span>
+                    เข้าสู่ระบบด้วย LINE
+                `;
+            }
         }
     }
 
@@ -239,8 +413,6 @@ export function mountLogin(
     // -------------------------------------
 
     function handleRegisterClick() {
-        // ไปยังหน้า Register
-        // app.js จะเป็นผู้จัดการเปิดหน้า Register
         onRegisterClick?.();
     }
 
@@ -252,6 +424,11 @@ export function mountLogin(
     form?.addEventListener(
         "submit",
         handleSubmit
+    );
+
+    lineLoginButton?.addEventListener(
+        "click",
+        handleLineLogin
     );
 
     registerButton?.addEventListener(
@@ -270,6 +447,11 @@ export function mountLogin(
             handleSubmit
         );
 
+        lineLoginButton?.removeEventListener(
+            "click",
+            handleLineLogin
+        );
+
         registerButton?.removeEventListener(
             "click",
             handleRegisterClick
@@ -284,9 +466,11 @@ export function mountLogin(
 
 export function getSavedUser() {
     try {
-        const token = localStorage.getItem(TOKEN_KEY);
+        const token =
+            localStorage.getItem(TOKEN_KEY);
 
-        const userText = localStorage.getItem(USER_KEY);
+        const userText =
+            localStorage.getItem(USER_KEY);
 
         if (!token || !userText) {
             return null;

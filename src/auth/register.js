@@ -1,12 +1,20 @@
 
- // src/auth/register.js
+// src/auth/register.js
 
-import liff from "@line/liff";
+import {
+    liff,
+    initializeLiff
+} from "./lineLiff.js";
+
 import { registerUser } from "../api/authApi.js";
 
-const LIFF_ID = "2012710090-sUeUPluS";
+const LINE_REGISTER_FLAG =
+    "svb_register_after_line_login";
 
-const LINE_REGISTER_FLAG = "svb_register_after_line_login";
+
+// -------------------------------------
+// Mount Register
+// -------------------------------------
 
 export function mountRegister(
     container,
@@ -14,8 +22,8 @@ export function mountRegister(
     autoStartLine = true
 ) {
     let lineIdToken = null;
+
     let isReady = false;
-    let liffInitialized = false;
     let isInitializing = false;
     let isSubmitting = false;
     let isMounted = true;
@@ -28,10 +36,15 @@ export function mountRegister(
         <section class="login-page">
             <div class="login-card">
 
-                <div class="login-logo" aria-hidden="true">💧</div>
+                <div class="login-logo" aria-hidden="true">
+                    💧
+                </div>
 
                 <h1>สมัครสมาชิก</h1>
-                <h2 class="login-village-name">หมู่บ้านโสกเดื่อ</h2>
+
+                <h2 class="login-village-name">
+                    หมู่บ้านโสกเดื่อ
+                </h2>
 
                 <p class="login-subtitle">
                     สมัครสมาชิกระบบจัดการค่าน้ำประปา
@@ -199,17 +212,29 @@ export function mountRegister(
         errorBox.hidden = false;
     }
 
-
     function clearError() {
         errorBox.textContent = "";
         errorBox.hidden = true;
     }
 
+    function getErrorMessage(error) {
+        return (
+            error?.details?.message ||
+            error?.response?.data?.message ||
+            error?.message ||
+            "เกิดข้อผิดพลาด กรุณาลองใหม่"
+        );
+    }
 
     function clearRegistrationFlag() {
         try {
-            sessionStorage.removeItem(LINE_REGISTER_FLAG);
-            localStorage.removeItem(LINE_REGISTER_FLAG);
+            sessionStorage.removeItem(
+                LINE_REGISTER_FLAG
+            );
+
+            localStorage.removeItem(
+                LINE_REGISTER_FLAG
+            );
 
         } catch (error) {
             console.warn(
@@ -219,79 +244,8 @@ export function mountRegister(
         }
     }
 
-
-    function showRegistrationForm(token) {
-        if (!isMounted || !token) return;
-
-        lineIdToken = token;
-        isReady = true;
-
-        clearError();
-
-        lineConnectSection.hidden = true;
-        form.hidden = false;
-
-        // แสดงสถานะว่าพร้อมสมัครสมาชิกแล้ว
-        console.log("LINE verification successful");
-    }
-
-
-    // -------------------------------------
-    // Initialize LINE LIFF
-    // -------------------------------------
-
-    async function initializeLINE() {
-        if (!isMounted || isInitializing) return;
-
-        isInitializing = true;
-
-        lineLoginButton.disabled = true;
-
-        lineStatus.textContent =
-            "กำลังเชื่อมต่อ LINE...";
-
+    function clearRegistrationUrlFlag() {
         try {
-            // Initialize LIFF เพียงครั้งเดียว
-            if (!liffInitialized) {
-                await liff.init({
-                    liffId: LIFF_ID,
-                    withLoginOnExternalBrowser: true
-                });
-
-                if (!isMounted) return;
-
-                liffInitialized = true;
-            }
-
-            // ตรวจสอบสถานะ LINE Login
-            if (!liff.isLoggedIn()) {
-                lineIdToken = null;
-                isReady = false;
-
-                lineStatus.textContent =
-                    "กรุณากดปุ่มเพื่อเข้าสู่ระบบ LINE";
-
-                lineLoginButton.disabled = false;
-
-                return;
-            }
-
-            // ดึง ID Token จากบัญชี LINE
-            const token = liff.getIDToken();
-
-            if (!token) {
-                throw new Error(
-                    "ไม่พบ LINE ID Token กรุณาตรวจสอบการตั้งค่า OpenID Connect ของ LINE Login"
-                );
-            }
-
-            // ยืนยันตัวตนสำเร็จ
-            showRegistrationForm(token);
-
-            clearRegistrationFlag();
-
-            // ลบเฉพาะ URL flag ของระบบ
-            // ไม่ลบ OAuth code/state ก่อน LIFF ประมวลผล
             const currentUrl =
                 new URL(window.location.href);
 
@@ -314,6 +268,85 @@ export function mountRegister(
             }
 
         } catch (error) {
+            console.warn(
+                "Cannot clear registration URL flag:",
+                error
+            );
+        }
+    }
+
+
+    // -------------------------------------
+    // Show Registration Form
+    // -------------------------------------
+
+    function showRegistrationForm(token) {
+        if (!isMounted || !token) return;
+
+        lineIdToken = token;
+        isReady = true;
+
+        clearError();
+
+        lineConnectSection.hidden = true;
+        form.hidden = false;
+
+        console.log(
+            "LINE registration verification successful"
+        );
+    }
+
+
+    // -------------------------------------
+    // Initialize LINE
+    // -------------------------------------
+
+    async function initializeLINE() {
+        if (!isMounted || isInitializing) return;
+
+        isInitializing = true;
+
+        lineLoginButton.disabled = true;
+
+        lineStatus.textContent =
+            "กำลังเชื่อมต่อ LINE...";
+
+        try {
+            // ใช้ LIFF initialization ตัวกลาง
+            await initializeLiff();
+
+            if (!isMounted) return;
+
+            // ตรวจสอบสถานะ LINE Login
+            if (!liff.isLoggedIn()) {
+                lineIdToken = null;
+                isReady = false;
+
+                lineStatus.textContent =
+                    "กรุณากดปุ่มเพื่อเข้าสู่ระบบ LINE";
+
+                lineLoginButton.disabled = false;
+
+                return;
+            }
+
+            // ขอ ID Token
+            const token = liff.getIDToken();
+
+            if (!token) {
+                throw new Error(
+                    "ไม่พบ LINE ID Token กรุณาตรวจสอบการตั้งค่า OpenID Connect ของ LINE Login"
+                );
+            }
+
+            // แสดงฟอร์มสมัครสมาชิก
+            showRegistrationForm(token);
+
+            // ล้างสถานะการกลับจาก LINE
+            clearRegistrationFlag();
+            clearRegistrationUrlFlag();
+
+        } catch (error) {
             console.error(
                 "LINE LIFF Error:",
                 error
@@ -325,8 +358,7 @@ export function mountRegister(
             isReady = false;
 
             lineStatus.textContent =
-                error?.message ||
-                "ไม่สามารถเชื่อมต่อ LINE ได้ กรุณาลองใหม่";
+                getErrorMessage(error);
 
             lineLoginButton.disabled = false;
 
@@ -340,22 +372,28 @@ export function mountRegister(
     // LINE Login Handler
     // -------------------------------------
 
-    function handleLineLogin() {
+    async function handleLineLogin() {
+        if (isInitializing) return;
+
+        lineLoginButton.disabled = true;
+
+        lineStatus.textContent =
+            "กำลังเตรียมเชื่อมต่อ LINE...";
+
         try {
-            if (!liffInitialized) {
-                lineStatus.textContent =
-                    "กรุณารอสักครู่ ระบบกำลังเตรียมเชื่อมต่อ LINE";
+            // ต้อง initialize ก่อนใช้งาน LIFF
+            await initializeLiff();
 
-                return;
-            }
+            if (!isMounted) return;
 
-            // หาก Login LINE อยู่แล้ว ไม่ต้อง Login ซ้ำ
+            // ถ้า Login LINE อยู่แล้ว
+            // ให้ดึง ID Token และแสดงฟอร์ม
             if (liff.isLoggedIn()) {
-                initializeLINE();
+                await initializeLINE();
                 return;
             }
 
-            // กำหนด URL สำหรับกลับมายังเว็บไซต์
+            // เตรียม URL สำหรับกลับมาหน้าสมัครสมาชิก
             const redirectUrl =
                 new URL(window.location.href);
 
@@ -375,8 +413,6 @@ export function mountRegister(
                 "1"
             );
 
-            lineLoginButton.disabled = true;
-
             lineStatus.textContent =
                 "กำลังพาไปยืนยันตัวตนผ่าน LINE...";
 
@@ -391,9 +427,10 @@ export function mountRegister(
                 error
             );
 
+            if (!isMounted) return;
+
             lineStatus.textContent =
-                error?.message ||
-                "ไม่สามารถเข้าสู่ระบบ LINE ได้";
+                getErrorMessage(error);
 
             lineLoginButton.disabled = false;
         }
@@ -410,9 +447,10 @@ export function mountRegister(
         if (isSubmitting) return;
 
         clearError();
+
         successBox.hidden = true;
 
-        // ตรวจสอบว่า LINE ยืนยันตัวตนแล้วหรือยัง
+        // ตรวจสอบ LINE verification
         if (!isReady || !lineIdToken) {
             showError(
                 "กรุณายืนยันตัวตนผ่าน LINE ก่อน"
@@ -421,7 +459,7 @@ export function mountRegister(
             return;
         }
 
-        // ตรวจสอบข้อมูลในฟอร์ม
+        // ตรวจสอบความถูกต้องของฟอร์ม
         if (!form.reportValidity()) return;
 
         isSubmitting = true;
@@ -432,7 +470,7 @@ export function mountRegister(
             "กำลังส่งคำขอ...";
 
         try {
-            // ดึง Token ล่าสุดก่อนส่งข้อมูล
+            // ขอ ID Token ล่าสุดจาก LIFF
             const freshToken = liff.getIDToken();
 
             if (!freshToken) {
@@ -463,7 +501,7 @@ export function mountRegister(
                 lineIdToken: freshToken
             };
 
-            // ส่งคำขอไปยัง Backend
+            // ส่งข้อมูลไป Backend
             await registerUser(data);
 
             if (!isMounted) return;
@@ -489,10 +527,7 @@ export function mountRegister(
             if (!isMounted) return;
 
             showError(
-                error?.details?.message ||
-                error?.response?.data?.message ||
-                error?.message ||
-                "สมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่"
+                getErrorMessage(error)
             );
 
         } finally {
@@ -544,13 +579,9 @@ export function mountRegister(
     // -------------------------------------
 
     if (autoStartLine) {
-        // เริ่มตรวจสอบ LINE อัตโนมัติ
-        // ถ้า Login แล้วจะแสดงฟอร์มทันที
-        // ถ้ายังไม่ Login จะแสดงปุ่มเชื่อมต่อ
         initializeLINE();
 
     } else {
-        // กรณีไม่ต้องการเริ่ม LIFF อัตโนมัติ
         lineStatus.textContent =
             "กดปุ่มเพื่อเชื่อมต่อบัญชี LINE";
 

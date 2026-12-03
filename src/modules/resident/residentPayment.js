@@ -996,7 +996,8 @@ export function mountResidentPaymentModule(root) {
                 notice =
                     "ส่งหลักฐานการชำระเงินเรียบร้อยแล้ว กรุณารอเจ้าหน้าที่ตรวจสอบ";
 
-                await loadBills();
+                // โหลดรายการบิลใหม่ แม้กำลังอยู่ในขั้นตอน Submit
+                await loadBills(true);
 
             } catch (error) {
                 if (disposed) return;
@@ -1029,9 +1030,14 @@ export function mountResidentPaymentModule(root) {
     // -------------------------------------
     // Load Bills
     // -------------------------------------
-
-async function loadBills() {
-    if (disposed || isLoading || isSubmitting) return;
+async function loadBills(allowDuringSubmit = false) {
+    if (
+        disposed ||
+        isLoading ||
+        (isSubmitting && !allowDuringSubmit)
+    ) {
+        return;
+    }
 
     // จำบิลที่กำลังเปิดอยู่ก่อนรีเฟรช
     const billToKeep = selectedBillId ?? requestedBillId;

@@ -343,18 +343,47 @@ export function mountLogin(
         clearError();
 
         lineLoginButton.disabled = true;
-
-        lineLoginButton.textContent =
-            "กำลังเชื่อมต่อ LINE...";
+        lineLoginButton.textContent = "กำลังเชื่อมต่อ LINE...";
 
         try {
             // เริ่มต้น LIFF
             await initializeLiff();
 
-            // ตรวจสอบว่าเข้าสู่ระบบ LINE แล้วหรือยัง
+            // ถ้ายังไม่ได้ Login ให้ไปหน้า LINE Login
             if (!liff.isLoggedIn()) {
+                liff.login({
+                    redirectUri: window.location.href
+                });
+                return;
+            }
 
-                // เปิดหน้า LINE Login
+            // ตรวจสอบว่ามี ID Token หรือไม่
+            let lineIdToken = liff.getIDToken();
+
+            if (!lineIdToken) {
+                throw new Error(
+                    "ไม่พบ LINE ID Token กรุณาเข้าสู่ระบบ LINE ใหม่"
+                );
+            }
+
+            // อ่านเวลาหมดอายุของ Token โดยไม่เปิดเผย Token
+            const payload = JSON.parse(
+                atob(
+                    lineIdToken.split(".")[1]
+                        .replace(/-/g, "+")
+                        .replace(/_/g, "/")
+                )
+            );
+
+            const now = Math.floor(Date.now() / 1000);
+
+            // หาก Token หมดอายุหรือเหลือเวลาน้อยกว่า 60 วินาที
+            if (!payload.exp || payload.exp <= now + 60) {
+                console.warn("[LINE LOGIN] ID Token expired or near expiry");
+
+                // บังคับให้ผู้ใช้ Login LINE ใหม่
+                liff.logout();
+
                 liff.login({
                     redirectUri: window.location.href
                 });
@@ -362,31 +391,22 @@ export function mountLogin(
                 return;
             }
 
-            // รับ ID Token จาก LINE
-            const lineIdToken = liff.getIDToken();
-
-            if (!lineIdToken) {
-                throw new Error(
-                    "ไม่สามารถรับข้อมูลยืนยันตัวตนจาก LINE ได้"
-                );
-            }
+            console.info("[LINE LOGIN] Fresh token obtained", {
+                tokenHasExpiry: Boolean(payload.exp),
+                tokenValid: payload.exp > now
+            });
 
             // ส่ง ID Token ให้ Backend ตรวจสอบ
-            const result = await lineLoginUser(
-                lineIdToken
-            );
+            const result = await lineLoginUser(lineIdToken);
 
-            // ตรวจสอบและบันทึก Session
+            // บันทึก Session
             saveLoginSession(result);
 
-            // ส่งต่อให้ app.js เปิดหน้าหลัก
+            // เปิดหน้าหลัก
             onLoginSuccess?.(result.user);
 
         } catch (error) {
-            console.error(
-                "LINE Login Error:",
-                error
-            );
+            console.error("LINE Login Error:", error);
 
             showError(
                 getErrorMessage(
@@ -406,7 +426,6 @@ export function mountLogin(
             }
         }
     }
-
 
     // -------------------------------------
     // Register Handler

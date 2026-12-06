@@ -28,6 +28,7 @@ export function mountRegister(
     let isSubmitting = false;
     let isMounted = true;
 
+
     // -------------------------------------
     // Render Register Page
     // -------------------------------------
@@ -43,25 +44,30 @@ export function mountRegister(
                 <h1>สมัครสมาชิก</h1>
 
                 <h2 class="login-village-name">
-                    หมู่บ้านโสกเดื่อ
+                    ระบบจัดการค่าน้ำประปา
                 </h2>
 
                 <p class="login-subtitle">
-                    สมัครสมาชิกระบบจัดการค่าน้ำประปา
+                    หมู่บ้านโสกเดื่อ
                 </p>
 
                 <div id="lineConnectSection">
+
+                    <p class="login-register-description">
+                        ยืนยันตัวตนด้วยบัญชี LINE
+                        เพื่อเริ่มต้นสมัครสมาชิก
+                    </p>
 
                     <button
                         id="lineLoginButton"
                         type="button"
                         disabled
                     >
-                        เข้าสู่ระบบด้วย LINE
+                        ดำเนินการต่อด้วย LINE
                     </button>
 
                     <p id="lineStatus" role="status">
-                        กำลังเตรียมเชื่อมต่อ LINE...
+                        กำลังเตรียมเชื่อมต่อบัญชี LINE...
                     </p>
 
                 </div>
@@ -309,7 +315,7 @@ export function mountRegister(
         lineLoginButton.disabled = true;
 
         lineStatus.textContent =
-            "กำลังเชื่อมต่อ LINE...";
+            "กำลังเชื่อมต่อบัญชี LINE...";
 
         try {
             // ใช้ LIFF initialization ตัวกลาง
@@ -323,7 +329,7 @@ export function mountRegister(
                 isReady = false;
 
                 lineStatus.textContent =
-                    "กรุณากดปุ่มเพื่อเข้าสู่ระบบ LINE";
+                    "";
 
                 lineLoginButton.disabled = false;
 
@@ -378,7 +384,7 @@ export function mountRegister(
         lineLoginButton.disabled = true;
 
         lineStatus.textContent =
-            "กำลังเตรียมเชื่อมต่อ LINE...";
+            "กำลังเตรียมเชื่อมต่อบัญชี LINE...";
 
         try {
             // ต้อง initialize ก่อนใช้งาน LIFF
@@ -583,7 +589,7 @@ export function mountRegister(
 
     } else {
         lineStatus.textContent =
-            "กดปุ่มเพื่อเชื่อมต่อบัญชี LINE";
+            "";
 
         lineLoginButton.disabled = false;
     }

@@ -1,5 +1,6 @@
 
 // src/auth/login.js
+
 import {
     liff,
     initializeLiff
@@ -41,7 +42,6 @@ function saveLoginSession(result) {
     );
 }
 
-
 // -------------------------------------
 // Get API Error Message
 // -------------------------------------
@@ -54,7 +54,6 @@ function getErrorMessage(error, fallback) {
         fallback
     );
 }
-
 
 // -------------------------------------
 // Mount Login Screen
@@ -184,10 +183,12 @@ export function mountLogin(
 
                             </form>
 
+                            <!-- Login Divider -->
                             <div class="login-divider">
                                 <span>หรือ</span>
                             </div>
 
+                            <!-- LINE Login -->
                             <button
                                 id="lineLoginButton"
                                 class="line-login-button"
@@ -197,17 +198,20 @@ export function mountLogin(
                                 เข้าสู่ระบบด้วย LINE
                             </button>
 
+                            <!-- Register Section -->
                             <div class="login-footer">
 
-                                <p>
+                                <p class="login-register-question">
                                     ยังไม่มีบัญชีผู้ใช้งาน?
                                 </p>
 
                                 <button
                                     id="goRegister"
+                                    class="login-register-link"
                                     type="button"
                                 >
                                     สมัครสมาชิกผ่าน LINE
+                                    <span aria-hidden="true">→</span>
                                 </button>
 
                             </div>
@@ -217,7 +221,6 @@ export function mountLogin(
             </div>
         </section>
     `;
-
 
     // -------------------------------------
     // DOM Elements
@@ -244,7 +247,6 @@ export function mountLogin(
     const registerButton =
         container.querySelector("#goRegister");
 
-
     // -------------------------------------
     // Error Handler
     // -------------------------------------
@@ -262,7 +264,6 @@ export function mountLogin(
         errorBox.textContent = "";
         errorBox.hidden = true;
     }
-
 
     // -------------------------------------
     // Login Handler: Username / Password
@@ -332,7 +333,6 @@ export function mountLogin(
         }
     }
 
-
     // -------------------------------------
     // Login Handler: LINE
     // -------------------------------------
@@ -343,7 +343,8 @@ export function mountLogin(
         clearError();
 
         lineLoginButton.disabled = true;
-        lineLoginButton.textContent = "กำลังเชื่อมต่อ LINE...";
+        lineLoginButton.textContent =
+            "กำลังเชื่อมต่อ LINE...";
 
         try {
             // เริ่มต้น LIFF
@@ -354,6 +355,7 @@ export function mountLogin(
                 liff.login({
                     redirectUri: window.location.href
                 });
+
                 return;
             }
 
@@ -366,7 +368,8 @@ export function mountLogin(
                 );
             }
 
-            // อ่านเวลาหมดอายุของ Token โดยไม่เปิดเผย Token
+            // อ่านเวลาหมดอายุของ Token
+            // โดยไม่เปิดเผย Token
             const payload = JSON.parse(
                 atob(
                     lineIdToken.split(".")[1]
@@ -379,7 +382,9 @@ export function mountLogin(
 
             // หาก Token หมดอายุหรือเหลือเวลาน้อยกว่า 60 วินาที
             if (!payload.exp || payload.exp <= now + 60) {
-                console.warn("[LINE LOGIN] ID Token expired or near expiry");
+                console.warn(
+                    "[LINE LOGIN] ID Token expired or near expiry"
+                );
 
                 // บังคับให้ผู้ใช้ Login LINE ใหม่
                 liff.logout();
@@ -391,10 +396,13 @@ export function mountLogin(
                 return;
             }
 
-            console.info("[LINE LOGIN] Fresh token obtained", {
-                tokenHasExpiry: Boolean(payload.exp),
-                tokenValid: payload.exp > now
-            });
+            console.info(
+                "[LINE LOGIN] Fresh token obtained",
+                {
+                    tokenHasExpiry: Boolean(payload.exp),
+                    tokenValid: payload.exp > now
+                }
+            );
 
             // ส่ง ID Token ให้ Backend ตรวจสอบ
             const result = await lineLoginUser(lineIdToken);
@@ -435,7 +443,6 @@ export function mountLogin(
         onRegisterClick?.();
     }
 
-
     // -------------------------------------
     // Event Listeners
     // -------------------------------------
@@ -454,7 +461,6 @@ export function mountLogin(
         "click",
         handleRegisterClick
     );
-
 
     // -------------------------------------
     // Cleanup
@@ -477,7 +483,6 @@ export function mountLogin(
         );
     };
 }
-
 
 // -------------------------------------
 // Get Saved User
@@ -510,7 +515,6 @@ export function getSavedUser() {
         return null;
     }
 }
-
 
 // -------------------------------------
 // Clear Login Session

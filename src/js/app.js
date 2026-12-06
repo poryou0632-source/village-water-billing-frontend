@@ -1200,13 +1200,14 @@ async function checkApiStatus() {
         );
     }
 }
-
 // -------------------------------------
 // Start Application
 // -------------------------------------
 
 export async function startApp() {
-    // รอให้ LIFF เริ่มต้นและคืนค่า URL parameters ก่อน
+
+    // เริ่มต้น LIFF เพื่อรองรับการกลับมาจาก LINE Login
+    // แต่จะไม่บังคับให้ผู้ใช้เข้าสู่ระบบ LINE อัตโนมัติ
     try {
         await initializeLiff();
 
@@ -1214,21 +1215,15 @@ export async function startApp() {
         console.info("[LIFF] Current URL:", window.location.href);
 
     } catch (error) {
-        console.warn(
-            "[LIFF] Initialization failed:",
-            error
-        );
+        console.warn("[LIFF] Initialization failed:", error);
     }
 
     // ตรวจสอบว่ากลับมาจาก LINE Registration หรือไม่
-    const shouldReturnFromLINE =
-        isReturningFromLINE();
+    const shouldReturnFromLINE = isReturningFromLINE();
 
     if (shouldReturnFromLINE) {
         clearLINERegistrationState();
-
         showLoginScreen(true);
-
         return;
     }
 
@@ -1251,9 +1246,9 @@ export async function startApp() {
         return;
     }
 
+    // แสดงหน้าเข้าสู่ระบบ Smart Village ตามปกติ
     showLoginScreen();
 }
-
 // -------------------------------------
 // Navigation
 // -------------------------------------

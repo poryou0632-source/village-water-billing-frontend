@@ -10,7 +10,7 @@ export function initializeLiff() {
     if (!liffInitPromise) {
         liffInitPromise = liff.init({
             liffId: LIFF_ID,
-            withLoginOnExternalBrowser: true
+            withLoginOnExternalBrowser: false
         }).catch(error => {
             liffInitPromise = null;
             throw error;

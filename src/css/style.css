@@ -815,3 +815,207 @@ select {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* -------------------------------------
+   Password Visibility Toggle
+------------------------------------- */
+
+.password-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding-right: 48px !important;
+}
+
+.toggle-password {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 38px;
+    height: 38px;
+
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+
+    background: transparent;
+    color: #64748b;
+
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.toggle-password:hover {
+    background: #f1f5f9;
+}
+
+/* -------------------------------------
+   Forgot Password
+------------------------------------- */
+
+.forgot-password-container {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.forgot-password-link {
+    padding: 5px 0;
+    border: none;
+    background: transparent;
+
+    color: #356af5;
+    font-size: 13px;
+    font-weight: 500;
+
+    cursor: pointer;
+}
+
+.forgot-password-link:hover {
+    text-decoration: underline;
+}
+
+/* =========================================
+   FORGOT PASSWORD PAGE
+========================================= */
+
+.forgot-password-card {
+    max-width: 456px;
+}
+
+/* Form */
+#forgotPasswordForm,
+#newPasswordForm {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+}
+
+#forgotPasswordForm label,
+#newPasswordForm label {
+    margin-top: 8px;
+    color: #263653;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Input */
+#forgotPasswordForm input,
+#newPasswordForm input {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 15px;
+    border: 1px solid #d5ddec;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #17233d;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+#forgotPasswordForm input:focus,
+#newPasswordForm input:focus {
+    border-color: #3b6ff6;
+    box-shadow: 0 0 0 3px rgba(59, 111, 246, 0.12);
+}
+
+#forgotPasswordForm input::placeholder,
+#newPasswordForm input::placeholder {
+    color: #a0a8b7;
+}
+
+/* Primary Button */
+.forgot-primary-button {
+    width: 100%;
+    min-height: 52px;
+    margin-top: 16px;
+    border: 0;
+    border-radius: 10px;
+    background: #356af5;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease,
+                transform 0.2s ease;
+}
+
+.forgot-primary-button:hover:not(:disabled) {
+    background: #2456d8;
+}
+
+.forgot-primary-button:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.forgot-primary-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* Back Button */
+.forgot-back-button {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: 10px;
+    background: #f3f6fc;
+    color: #356af5;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.forgot-back-button:hover {
+    background: #eaf0ff;
+}
+
+/* Error */
+.forgot-password-error {
+    display: none;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #fff0f0;
+    color: #b42318;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.forgot-password-error:not(:empty) {
+    display: block;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .login-page {
+        padding: 20px 14px;
+    }
+
+    .forgot-password-card {
+        padding: 28px 22px;
+        border-radius: 18px;
+    }
+
+    .forgot-password-card h1 {
+        font-size: 23px;
+    }
+}

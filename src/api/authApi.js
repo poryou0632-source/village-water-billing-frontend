@@ -70,3 +70,24 @@ export function extendSession() {
 export function logoutUser() {
     return http.post("/auth/logout", {});
 }
+/**
+ * ตรวจสอบตัวตนผ่าน LINE เพื่อขอรีเซ็ตรหัสผ่าน
+ * Backend: POST /api/auth/password-reset/verify-line
+ */
+export function verifyLinePasswordReset(Username, lineIdToken) {
+    return http.post("/auth/password-reset/verify-line", {
+        Username,
+        lineIdToken
+    });
+}
+
+/**
+ * ยืนยันการตั้งรหัสผ่านใหม่
+ * Backend: POST /api/auth/password-reset/confirm
+ */
+export function confirmPasswordReset(resetToken, newPassword) {
+    return http.post("/auth/password-reset/confirm", {
+        resetToken,
+        newPassword
+    });
+}

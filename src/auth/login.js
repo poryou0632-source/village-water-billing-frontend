@@ -1,4 +1,3 @@
-
 // src/auth/login.js
 
 import {
@@ -63,7 +62,8 @@ export function mountLogin(
     container,
     onLoginSuccess,
     onRegisterClick,
-    lineLoginSuccess = false
+    lineLoginSuccess = false,
+    onForgotPasswordClick
 ) {
     if (!container) {
         console.error("Login container not found");
@@ -158,14 +158,38 @@ export function mountLogin(
                                     รหัสผ่าน
                                 </label>
 
-                                <input
-                                    id="loginPassword"
-                                    name="Password"
-                                    type="password"
-                                    autocomplete="current-password"
-                                    placeholder="กรอกรหัสผ่าน"
-                                    required
-                                />
+                                <div class="password-wrapper">
+
+                                    <input
+                                        id="loginPassword"
+                                        name="Password"
+                                        type="password"
+                                        autocomplete="current-password"
+                                        placeholder="กรอกรหัสผ่าน"
+                                        required
+                                    />
+
+                                    <button
+                                        type="button"
+                                        class="toggle-password"
+                                        id="toggleLoginPassword"
+                                        aria-label="แสดงรหัสผ่าน"
+                                        aria-pressed="false"
+                                    >
+                                        <span aria-hidden="true">👁</span>
+                                    </button>
+
+                                </div>
+
+                                <div class="forgot-password-container">
+                                    <button
+                                        id="forgotPasswordButton"
+                                        class="forgot-password-link"
+                                        type="button"
+                                    >
+                                        ลืมรหัสผ่าน?
+                                    </button>
+                                </div>
 
                                 <p
                                     id="loginError"
@@ -183,12 +207,10 @@ export function mountLogin(
 
                             </form>
 
-                            <!-- Login Divider -->
                             <div class="login-divider">
                                 <span>หรือ</span>
                             </div>
 
-                            <!-- LINE Login -->
                             <button
                                 id="lineLoginButton"
                                 class="line-login-button"
@@ -198,7 +220,6 @@ export function mountLogin(
                                 เข้าสู่ระบบด้วย LINE
                             </button>
 
-                            <!-- Register Section -->
                             <div class="login-footer">
 
                                 <p class="login-register-question">
@@ -246,6 +267,43 @@ export function mountLogin(
 
     const registerButton =
         container.querySelector("#goRegister");
+
+    const togglePasswordButton =
+        container.querySelector("#toggleLoginPassword");
+
+    const forgotPasswordButton =
+        container.querySelector("#forgotPasswordButton");
+
+    // -------------------------------------
+    // Toggle Password Visibility
+    // -------------------------------------
+
+    function handleTogglePassword() {
+        if (!passwordInput || !togglePasswordButton) return;
+
+        const isPasswordHidden =
+            passwordInput.type === "password";
+
+        passwordInput.type =
+            isPasswordHidden ? "text" : "password";
+
+        togglePasswordButton.innerHTML =
+            isPasswordHidden
+                ? '<span aria-hidden="true">🙈</span>'
+                : '<span aria-hidden="true">👁</span>';
+
+        togglePasswordButton.setAttribute(
+            "aria-label",
+            isPasswordHidden
+                ? "ซ่อนรหัสผ่าน"
+                : "แสดงรหัสผ่าน"
+        );
+
+        togglePasswordButton.setAttribute(
+            "aria-pressed",
+            String(isPasswordHidden)
+        );
+    }
 
     // -------------------------------------
     // Error Handler
@@ -308,7 +366,6 @@ export function mountLogin(
 
             saveLoginSession(result);
 
-            // ส่งต่อให้ app.js เปิดหน้าหลัก
             onLoginSuccess?.(result.user);
 
         } catch (error) {
@@ -347,10 +404,8 @@ export function mountLogin(
             "กำลังเชื่อมต่อ LINE...";
 
         try {
-            // เริ่มต้น LIFF
             await initializeLiff();
 
-            // ถ้ายังไม่ได้ Login ให้ไปหน้า LINE Login
             if (!liff.isLoggedIn()) {
                 liff.login({
                     redirectUri: window.location.href
@@ -359,8 +414,7 @@ export function mountLogin(
                 return;
             }
 
-            // ตรวจสอบว่ามี ID Token หรือไม่
-            let lineIdToken = liff.getIDToken();
+            const lineIdToken = liff.getIDToken();
 
             if (!lineIdToken) {
                 throw new Error(
@@ -368,8 +422,6 @@ export function mountLogin(
                 );
             }
 
-            // อ่านเวลาหมดอายุของ Token
-            // โดยไม่เปิดเผย Token
             const payload = JSON.parse(
                 atob(
                     lineIdToken.split(".")[1]
@@ -380,13 +432,11 @@ export function mountLogin(
 
             const now = Math.floor(Date.now() / 1000);
 
-            // หาก Token หมดอายุหรือเหลือเวลาน้อยกว่า 60 วินาที
             if (!payload.exp || payload.exp <= now + 60) {
                 console.warn(
                     "[LINE LOGIN] ID Token expired or near expiry"
                 );
 
-                // บังคับให้ผู้ใช้ Login LINE ใหม่
                 liff.logout();
 
                 liff.login({
@@ -404,13 +454,10 @@ export function mountLogin(
                 }
             );
 
-            // ส่ง ID Token ให้ Backend ตรวจสอบ
             const result = await lineLoginUser(lineIdToken);
 
-            // บันทึก Session
             saveLoginSession(result);
 
-            // เปิดหน้าหลัก
             onLoginSuccess?.(result.user);
 
         } catch (error) {
@@ -444,12 +491,30 @@ export function mountLogin(
     }
 
     // -------------------------------------
+    // Forgot Password Handler
+    // -------------------------------------
+
+    function handleForgotPasswordClick() {
+        onForgotPasswordClick?.();
+    }
+
+    // -------------------------------------
     // Event Listeners
     // -------------------------------------
 
     form?.addEventListener(
         "submit",
         handleSubmit
+    );
+
+    togglePasswordButton?.addEventListener(
+        "click",
+        handleTogglePassword
+    );
+
+    forgotPasswordButton?.addEventListener(
+        "click",
+        handleForgotPasswordClick
     );
 
     lineLoginButton?.addEventListener(
@@ -470,6 +535,16 @@ export function mountLogin(
         form?.removeEventListener(
             "submit",
             handleSubmit
+        );
+
+        togglePasswordButton?.removeEventListener(
+            "click",
+            handleTogglePassword
+        );
+
+        forgotPasswordButton?.removeEventListener(
+            "click",
+            handleForgotPasswordClick
         );
 
         lineLoginButton?.removeEventListener(

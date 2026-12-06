@@ -13,10 +13,16 @@ import {
     clearLoginSession
 } from "../auth/login.js";
 
-import { initializeLiff } from "../auth/lineLiff.js";
+import {
+    initializeLiff,
+    liff
+} from "../auth/lineLiff.js";
 
 import { mountRegister } from "../auth/register.js";
-
+import {
+    verifyLinePasswordReset,
+    confirmPasswordReset
+} from "../api/authApi.js";
 import {
     startSessionManager,
     continueSession,
@@ -778,7 +784,11 @@ function getRequestedAuthPage() {
     const url = new URL(window.location.href);
     const page = url.searchParams.get("page");
 
-    return page === "login" || page === "register"
+    return [
+        "login",
+        "register",
+        "forgot-password"
+    ].includes(page)
         ? page
         : null;
 }
@@ -841,7 +851,6 @@ if (logoutButton) {
 // -------------------------------------
 // Login Screen
 // -------------------------------------
-
 function showLoginScreen(lineLoginSuccess = false) {
     routeGeneration++;
 
@@ -856,7 +865,7 @@ function showLoginScreen(lineLoginSuccess = false) {
     loginCleanup = mountLogin(
         content,
 
-        // Login สำเร็จ
+        // 1. Login สำเร็จ
         () => {
             loginCleanup?.();
             loginCleanup = null;
@@ -864,13 +873,22 @@ function showLoginScreen(lineLoginSuccess = false) {
             showAuthenticatedApp();
         },
 
-        // สมัครสมาชิก
+        // 2. สมัครสมาชิก
         () => {
             setAuthPage("register");
             showRegisterScreen(true);
         },
 
-        lineLoginSuccess
+        // 3. สถานะ LINE Registration
+        lineLoginSuccess,
+
+        // 4. ลืมรหัสผ่าน
+        () => {
+            console.log("[AUTH] Forgot password clicked");
+
+            // ส่วนนี้จะเชื่อมไปหน้า Reset Password
+            showForgotPasswordScreen();
+        }
     );
 }
 
@@ -904,7 +922,470 @@ function showRegisterScreen(autoStartLine = true) {
         autoStartLine
     );
 }
+// -------------------------------------
+// Forgot Password Screen
+// -------------------------------------
 
+function showForgotPasswordScreen() {
+    routeGeneration++;
+
+    activeCleanup?.();
+    activeCleanup = null;
+
+    loginCleanup?.();
+    loginCleanup = null;
+
+    hideApplicationNavigation();
+
+    let resetToken = null;
+    let isProcessing = false;
+
+    const savedUsername =
+        sessionStorage.getItem("svb_reset_username") || "";
+
+    function getResponseData(response) {
+        return response?.data ?? response;
+    }
+
+    function getErrorMessage(error) {
+        return (
+            error?.response?.data?.message ||
+            error?.data?.message ||
+            error?.message ||
+            "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง"
+        );
+    }
+
+    function renderUsernameForm(message = "") {       
+        content.innerHTML = `
+            <div class="login-page">
+                <div class="login-card forgot-password-card">
+
+                    <div class="login-logo">💧</div>
+
+                    <h1>ลืมรหัสผ่าน?</h1>
+
+                    <div class="login-village-name">
+                        ระบบจัดการค่าน้ำประปา
+                    </div>
+
+                    <p class="login-subtitle">
+                        หมู่บ้านโสกเดื่อ<br>
+                        กรุณากรอกชื่อผู้ใช้และยืนยันตัวตนผ่าน LINE
+                        ที่ผูกไว้กับบัญชีของคุณ
+                    </p>
+
+                    <form id="forgotPasswordForm">
+
+                        <label for="resetUsername">
+                            ชื่อผู้ใช้
+                        </label>
+
+                        <input
+                            type="text"
+                            id="resetUsername"
+                            placeholder="กรอกชื่อผู้ใช้"
+                            maxlength="50"
+                            autocomplete="username"
+                            required
+                        >
+
+                        <div
+                            id="forgotPasswordError"
+                            class="forgot-password-error"
+                            role="alert"
+                        ></div>
+
+                        <button
+                            type="submit"
+                            id="verifyLineResetButton"
+                            class="forgot-primary-button"
+                        >
+                            ยืนยันตัวตนผ่าน LINE
+                        </button>
+
+                        <button
+                            type="button"
+                            id="backToLoginButton"
+                            class="forgot-back-button"
+                        >
+                            ← กลับไปหน้าเข้าสู่ระบบ
+                        </button>
+
+                    </form>
+                </div>
+            </div>
+        `;
+
+
+        const usernameInput =
+            content.querySelector("#resetUsername");
+
+        const form =
+            content.querySelector("#forgotPasswordForm");
+
+        const errorBox =
+            content.querySelector("#forgotPasswordError");
+
+        const verifyButton =
+            content.querySelector("#verifyLineResetButton");
+
+        const backButton =
+            content.querySelector("#backToLoginButton");
+
+        usernameInput.value = savedUsername;
+
+        if (message) {
+            errorBox.textContent = message;
+        }
+
+        form.addEventListener("submit", handleVerifyLine);
+
+        backButton.addEventListener("click", backToLogin);
+
+        async function handleVerifyLine(event) {
+            event.preventDefault();
+
+            if (isProcessing) return;
+
+            const Username = usernameInput.value.trim();
+
+            if (!Username) {
+                errorBox.textContent =
+                    "กรุณากรอก Username";
+
+                return;
+            }
+
+            if (Username.length > 50) {
+                errorBox.textContent =
+                    "Username ต้องไม่เกิน 50 ตัวอักษร";
+
+                return;
+            }
+
+            sessionStorage.setItem(
+                "svb_reset_username",
+                Username
+            );
+
+            isProcessing = true;
+            verifyButton.disabled = true;
+            verifyButton.textContent = "กำลังตรวจสอบ...";
+
+            try {
+                await initializeLiff();
+
+                // หากยังไม่ได้ Login LINE
+                // ให้เข้าสู่ระบบและกลับมายังหน้าเดิม
+                if (!liff.isLoggedIn()) {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set(
+                        "page",
+                        "forgot-password"
+                    );
+
+                    window.history.replaceState(
+                        {},
+                        document.title,
+                        url.pathname + url.search + url.hash
+                    );
+
+                    liff.login({
+                        redirectUri: url.toString()
+                    });
+
+                    return;
+                }
+
+                // ใช้ LINE ID Token เท่านั้น
+                const lineIdToken = liff.getIDToken();
+
+                if (!lineIdToken) {
+                    throw new Error(
+                        "ไม่สามารถรับข้อมูลยืนยันตัวตนจาก LINE ได้ กรุณาเข้าสู่ระบบ LINE ใหม่"
+                    );
+                }
+
+                const response = await verifyLinePasswordReset(
+                    Username,
+                    lineIdToken
+                );
+
+                const data = getResponseData(response);
+
+                if (!data?.resetToken) {
+                    throw new Error(
+                        data?.message ||
+                        "ไม่สามารถยืนยันตัวตนได้"
+                    );
+                }
+
+                resetToken = data.resetToken;
+
+                // ล้าง Event Listener ของหน้าเดิม
+                loginCleanup?.();
+
+                // แสดงหน้าตั้งรหัสผ่านใหม่
+                loginCleanup = renderNewPasswordForm();
+
+            } catch (error) {
+                console.error(
+                    "[PASSWORD RESET] Verification failed:",
+                    error
+                );
+
+                errorBox.textContent =
+                    getErrorMessage(error);
+
+            } finally {
+                isProcessing = false;
+
+                if (verifyButton.isConnected) {
+                    verifyButton.disabled = false;
+                    verifyButton.textContent =
+                        "ยืนยันตัวตนผ่าน LINE";
+                }
+            }
+        }
+
+        function backToLogin() {
+            sessionStorage.removeItem("svb_reset_username");
+            setAuthPage("login");
+            showLoginScreen();
+        }
+
+        return () => {
+            form.removeEventListener(
+                "submit",
+                handleVerifyLine
+            );
+
+            backButton.removeEventListener(
+                "click",
+                backToLogin
+            );
+        };
+    }
+
+    function renderNewPasswordForm() {      
+        content.innerHTML = `
+            <div class="login-page">
+                <div class="login-card forgot-password-card">
+
+                    <div class="login-logo">🔐</div>
+
+                    <h1>ตั้งรหัสผ่านใหม่</h1>
+
+                    <div class="login-village-name">
+                        ระบบจัดการค่าน้ำประปา
+                    </div>
+
+                    <p class="login-subtitle">
+                        ยืนยันตัวตนผ่าน LINE สำเร็จแล้ว<br>
+                        กรุณากำหนดรหัสผ่านใหม่
+                    </p>
+
+                    <form id="newPasswordForm">
+
+                        <label for="newPassword">
+                            รหัสผ่านใหม่
+                        </label>
+
+                        <input
+                            type="password"
+                            id="newPassword"
+                            placeholder="กรอกรหัสผ่านใหม่"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required
+                        >
+
+                        <label for="confirmNewPassword">
+                            ยืนยันรหัสผ่านใหม่
+                        </label>
+
+                        <input
+                            type="password"
+                            id="confirmNewPassword"
+                            placeholder="กรอกรหัสผ่านอีกครั้ง"
+                            minlength="8"
+                            autocomplete="new-password"
+                            required
+                        >
+
+                        <div
+                            id="resetPasswordError"
+                            class="forgot-password-error"
+                            role="alert"
+                        ></div>
+
+                        <button
+                            type="submit"
+                            id="confirmResetButton"
+                            class="forgot-primary-button"
+                        >
+                            เปลี่ยนรหัสผ่าน
+                        </button>
+
+                        <button
+                            type="button"
+                            id="cancelResetButton"
+                            class="forgot-back-button"
+                        >
+                            ยกเลิก
+                        </button>
+
+                    </form>
+                </div>
+            </div>
+        `;
+
+
+        const form =
+            content.querySelector("#newPasswordForm");
+
+        const passwordInput =
+            content.querySelector("#newPassword");
+
+        const confirmInput =
+            content.querySelector("#confirmNewPassword");
+
+        const errorBox =
+            content.querySelector("#resetPasswordError");
+
+        const submitButton =
+            content.querySelector("#confirmResetButton");
+
+        const cancelButton =
+            content.querySelector("#cancelResetButton");
+
+        form.addEventListener("submit", handleConfirmReset);
+
+        cancelButton.addEventListener("click", cancelReset);
+
+        async function handleConfirmReset(event) {
+            event.preventDefault();
+
+            if (isProcessing) return;
+
+            const newPassword = passwordInput.value;
+            const confirmPassword = confirmInput.value;
+
+            if (newPassword.length < 8) {
+                errorBox.textContent =
+                    "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร";
+
+                return;
+            }
+
+            if (
+                new TextEncoder().encode(newPassword).length > 72
+            ) {
+                errorBox.textContent =
+                    "รหัสผ่านต้องมีขนาดไม่เกิน 72 bytes";
+
+                return;
+            }
+
+            if (newPassword !== confirmPassword) {
+                errorBox.textContent =
+                    "รหัสผ่านทั้งสองช่องไม่ตรงกัน";
+
+                return;
+            }
+
+            if (!resetToken) {
+                errorBox.textContent =
+                    "ไม่พบข้อมูลยืนยันการรีเซ็ตรหัสผ่าน กรุณาเริ่มใหม่";
+
+                return;
+            }
+
+            isProcessing = true;
+            submitButton.disabled = true;
+            submitButton.textContent = "กำลังเปลี่ยนรหัสผ่าน...";
+
+            try {
+                const response = await confirmPasswordReset(
+                    resetToken,
+                    newPassword
+                );
+
+                const data = getResponseData(response);
+
+                if (data?.success === false) {
+                    throw new Error(
+                        data.message || "เปลี่ยนรหัสผ่านไม่สำเร็จ"
+                    );
+                }
+
+                resetToken = null;
+
+                sessionStorage.removeItem(
+                    "svb_reset_username"
+                );
+
+                setAuthPage("login");
+                showLoginScreen();
+
+                const loginError =
+                    content.querySelector("#loginError");
+
+                if (loginError) {
+                    loginError.textContent =
+                        data?.message ||
+                        "เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบใหม่";
+
+                    loginError.hidden = false;
+                }
+
+            } catch (error) {
+                console.error(
+                    "[PASSWORD RESET] Change password failed:",
+                    error
+                );
+
+                errorBox.textContent =
+                    getErrorMessage(error);
+
+            } finally {
+                isProcessing = false;
+
+                if (submitButton.isConnected) {
+                    submitButton.disabled = false;
+                    submitButton.textContent =
+                        "เปลี่ยนรหัสผ่าน";
+                }
+            }
+        }
+
+        function cancelReset() {
+            resetToken = null;
+
+            sessionStorage.removeItem(
+                "svb_reset_username"
+            );
+
+            setAuthPage("login");
+            showLoginScreen();
+        }
+
+        return () => {
+            form.removeEventListener(
+                "submit",
+                handleConfirmReset
+            );
+
+            cancelButton.removeEventListener(
+                "click",
+                cancelReset
+            );
+        };
+    }
+
+    loginCleanup = renderUsernameForm();
+}
 // -------------------------------------
 // Navigation Menu Visibility
 // -------------------------------------
@@ -1242,7 +1723,12 @@ export async function startApp() {
     const requestedPage = getRequestedAuthPage();
 
     if (requestedPage === "register") {
-        showRegisterScreen(true);
+    showRegisterScreen(true);
+    return;
+    }
+
+    if (requestedPage === "forgot-password") {
+        showForgotPasswordScreen();
         return;
     }
 

@@ -185,10 +185,10 @@ export function mountRegistrationRequestsModule(content) {
         if (isLoading) return;
 
         isLoading = true;
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="9">กำลังโหลดข้อมูล...</td>
-            </tr>
+        requestsList.innerHTML = `
+            <div class="registration-loading">
+                กำลังโหลดข้อมูล...
+            </div>
         `;
 
         try {
@@ -204,12 +204,10 @@ export function mountRegistrationRequestsModule(content) {
             requests = [];
             countElement.textContent = "0";
 
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="9" class="registration-empty">
-                        ไม่สามารถโหลดข้อมูลได้
-                    </td>
-                </tr>
+            requestsList.innerHTML = `
+                <div class="registration-empty">
+                    ไม่สามารถโหลดข้อมูลได้
+                </div>
             `;
 
             showMessage(

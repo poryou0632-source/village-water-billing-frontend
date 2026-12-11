@@ -1,4 +1,4 @@
-
+@import "@fortawesome/fontawesome-free/css/all.min.css";
 @import './tokens.css';
 @import './base.css';
 @import './layout.css';
@@ -1018,4 +1018,16 @@ select {
     .forgot-password-card h1 {
         font-size: 23px;
     }
+}
+.fa-solid {
+  font-size: 18px;
+}
+
+.sidebar .fa-solid {
+  width: 22px;
+  color: #3b82f6;
+}
+
+.stat-icon .fa-solid {
+  font-size: 24px;
 }

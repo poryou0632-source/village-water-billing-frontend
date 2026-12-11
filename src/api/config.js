@@ -5,8 +5,10 @@
  * ใช้ fetch() เฉพาะไฟล์นี้
  */
 
-export const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "/api";
+// ป้องกันเครื่องหมาย / ซ้ำระหว่าง Base URL และ Endpoint
+export const API_BASE_URL = (
+    import.meta.env.VITE_API_BASE_URL || "/api"
+).replace(/\/+$/, "");
 
 const TOKEN_KEY = "smart-village-auth-token";
 
@@ -44,13 +46,23 @@ function notifySessionExpired(payload) {
 }
 
 /**
+ * ตรวจสอบว่า Response เป็น JSON หรือไม่
+ */
+function isJsonContentType(contentType = "") {
+    return (
+        contentType.includes("application/json") ||
+        contentType.includes("+json")
+    );
+}
+
+/**
  * แปลง Error Response
  */
 async function parseErrorResponse(response) {
     const contentType =
         response.headers.get("content-type") || "";
 
-    if (contentType.includes("application/json")) {
+    if (isJsonContentType(contentType)) {
         return await response.json().catch(() => null);
     }
 
@@ -61,7 +73,11 @@ async function parseErrorResponse(response) {
  * ส่งคำขอไปยัง Backend
  */
 async function request(path, options = {}) {
-    const url = `${API_BASE_URL}${path}`;
+    const normalizedPath = String(path).startsWith("/")
+        ? String(path)
+        : `/${path}`;
+
+    const url = `${API_BASE_URL}${normalizedPath}`;
 
     const token = getAuthToken();
 
@@ -86,9 +102,9 @@ async function request(path, options = {}) {
         config.body = JSON.stringify(options.body);
     }
 
-    // ส่งไฟล์ เช่น รูปมิเตอร์
-    // ไม่กำหนด Content-Type เอง เพื่อให้ Browser ตั้ง boundary
+    // ส่งไฟล์ เช่น รูปมิเตอร์หรือสลิปการชำระเงิน
     if (options.formData !== undefined) {
+        delete config.headers["Content-Type"];
         config.body = options.formData;
     }
 
@@ -141,10 +157,7 @@ async function request(path, options = {}) {
     const contentType =
         response.headers.get("content-type") || "";
 
-    const isJson =
-        contentType.includes("application/json");
-
-    return isJson
+    return isJsonContentType(contentType)
         ? await response.json().catch(() => null)
         : await response.text();
 }

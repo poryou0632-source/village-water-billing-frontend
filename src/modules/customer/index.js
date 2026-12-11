@@ -1,12 +1,18 @@
+
 // src/modules/customer/index.js
-// Customer Management module entry point. Wires the toolbar, table, and
-// modals together, subscribing to customerStore so the UI stays in sync.
+// Customer Management module entry point.
 
 import { customerStore } from '../../js/state/store.js';
 import { loadCustomers } from '../../js/services/customerService.js';
 import { toast } from '../../js/ui/toast.js';
+
 import { renderCustomerToolbar } from './customerSearch.js';
-import { renderCustomerTable, resetCustomerTablePage } from './customerTable.js';
+
+import {
+  renderCustomerTable,
+  resetCustomerTablePage
+} from './customerTable.js';
+
 import { openAddCustomerModal } from './customerAdd.js';
 import { openEditCustomerModal } from './customerEdit.js';
 import { openDeleteCustomerDialog } from './customerDelete.js';
@@ -14,18 +20,17 @@ import { openViewCustomerModal } from './customerView.js';
 
 let unsubscribe = null;
 
-/**
- * Mount the Customer Management module into `root`.
- * Returns a cleanup function to be called when navigating away.
- */
 export function mountCustomerModule(root) {
+  if (!root) {
+    console.error('Customer module: root element was not found.');
+    return () => {};
+  }
+
+  // Remove previous subscription before mounting again.
+  unsubscribe?.();
+  unsubscribe = null;
+
   root.innerHTML = `
-    <div class="module-header">
-      <div>
-        <h2>Customer Management</h2>
-        <p>View, add, edit, and remove registered water customers.</p>
-      </div>
-    </div>
     <div id="customerToolbar"></div>
     <div id="customerTableWrap"></div>
   `;
@@ -33,102 +38,105 @@ export function mountCustomerModule(root) {
   const toolbarEl = root.querySelector('#customerToolbar');
   const tableEl = root.querySelector('#customerTableWrap');
 
+  if (!toolbarEl || !tableEl) {
+    console.error('Customer module: required elements were not found.');
+    return () => {};
+  }
+
+  let isMounted = true;
+
   const handlers = {
-    onView: (customer) => openViewCustomerModal(customer),
-    onEdit: (customer) => openEditCustomerModal(customer, refresh),
-    onDelete: (customer) => openDeleteCustomerDialog(customer, refresh)
+    onView: (customer) => {
+      openViewCustomerModal(customer);
+    },
+
+    onEdit: (customer) => {
+      openEditCustomerModal(customer, refresh);
+    },
+
+    onDelete: (customer) => {
+      openDeleteCustomerDialog(customer, refresh);
+    }
   };
 
   function renderToolbar() {
+    if (!isMounted) return;
 
     renderCustomerToolbar(
-
-        toolbarEl,
-
-        () => openAddCustomerModal(refresh)
-
+      toolbarEl,
+      () => openAddCustomerModal(refresh)
     );
+  }
 
-}
-
-function renderTable() {
+  function renderTable() {
+    if (!isMounted) return;
 
     const state = customerStore.getState();
 
     renderCustomerTable(
-
-        tableEl,
-
-        {
-
-            customers: state.filteredCustomers,
-
-            loading: state.loading,
-
-            error: state.error
-
-        },
-
-        handlers
-
+      tableEl,
+      {
+        customers: state.filteredCustomers,
+        loading: state.loading,
+        error: state.error
+      },
+      handlers
     );
-
-}
+  }
 
   async function refresh() {
+    if (!isMounted) return;
+
     resetCustomerTablePage();
+
     try {
       await loadCustomers();
     } catch (err) {
-      toast.error(err.message || 'Failed to load customers from the server.');
+      if (!isMounted) return;
+
+      toast.error(
+        err?.message || 'ไม่สามารถโหลดข้อมูลลูกบ้านจากเซิร์ฟเวอร์ได้'
+      );
     }
   }
 
   unsubscribe = customerStore.subscribe(
-
     (state, previousState) => {
+      if (!isMounted) return;
 
-        // โหลดข้อมูลใหม่
-       if (
+      const customerDataChanged =
+        state.customers !== previousState.customers ||
+        state.loading !== previousState.loading ||
+        state.error !== previousState.error;
 
-    state.customers !== previousState.customers ||
+      const filteredDataChanged =
+        state.filteredCustomers !== previousState.filteredCustomers;
 
-    state.loading !== previousState.loading ||
+      if (customerDataChanged) {
+        renderToolbar();
+        renderTable();
+        return;
+      }
 
-    state.error !== previousState.error
-
-) {
-
-    renderToolbar();
-
-    renderTable();
-
-    return;
-
-}
-
-        // Search / Filter
-        if (
-
-            state.filteredCustomers !== previousState.filteredCustomers
-
-        ) {
-
-            renderTable();
-
-        }
-
+      if (filteredDataChanged) {
+        // Reset pagination when search or status filter changes.
+        resetCustomerTablePage();
+        renderTable();
+      }
     }
+  );
 
-);
-  
+  // Initial rendering.
   renderToolbar();
-
   renderTable();
 
+  // Load customer data from backend.
   refresh();
 
+  // Cleanup function.
   return () => {
+    isMounted = false;
+
     unsubscribe?.();
     unsubscribe = null;
   };

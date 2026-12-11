@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
     "@line/liff": "^2.32.0",
     "chart.js": "^4.4.4",
     "html2pdf.js": "^0.14.0"

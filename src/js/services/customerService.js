@@ -1,6 +1,3 @@
-// src/js/services/customerService.js
-// Sits between the API layer and the state/UI layers.
-// Normalizes server records, applies filtering, and centralizes error handling.
 
 import {
   fetchCustomers,
@@ -9,145 +6,429 @@ import {
   updateCustomer as apiUpdateCustomer,
   deleteCustomer as apiDeleteCustomer
 } from '../../api/customerApi.js';
+
 import { customerStore } from '../state/store.js';
 import { validateCustomer } from '../../utils/validator.js';
 
+// ============================================================
+// BASIC HELPERS
+// ============================================================
+
+function toText(value) {
+  return String(value ?? '').trim();
+}
+
+function normalizeOptional(value) {
+  const text = toText(value);
+  return text === '' ? null : text;
+}
+
+function hasCustomerId(id) {
+  return (
+    id !== undefined &&
+    id !== null &&
+    String(id).trim() !== ''
+  );
+}
+
+// ============================================================
+// CUSTOMER CODE PREVIEW
+// ============================================================
+
 /**
- * Defensively normalize a customer record coming from the API.
- * Accepts either PascalCase (CustomerID) or snake_case (customer_id)
- * so the frontend keeps working regardless of the exact DB column casing.
+ * Frontend preview only.
+ * Backend remains responsible for generating CustomerCode.
  */
+export function getNextCustomerCode(status = 'Active') {
+  const prefix = status === 'Inactive' ? 'H' : 'S';
+
+  const customers = customerStore.getState().customers || [];
+
+  const groupCustomers = customers.filter(
+    (customer) => customer?.Status === status
+  );
+
+  const nextNumber = groupCustomers.length + 1;
+
+  return `${prefix}${String(nextNumber).padStart(3, '0')}`;
+}
+
+// ============================================================
+// CUSTOMER NORMALIZATION
+// ============================================================
+
 function normalizeCustomer(raw) {
-  if (!raw) return null;
+  if (!raw || typeof raw !== 'object') return null;
+
   return {
-    CustomerID: raw.CustomerID ?? raw.customer_id ?? raw.id ?? null,
-    CustomerCode: raw.CustomerCode ?? raw.customer_code ?? '',
-    CustomerName: raw.CustomerName ?? raw.customer_name ?? '',
-    HouseNo: raw.HouseNo ?? raw.house_no ?? '',
-    MeterNo: raw.MeterNo ?? raw.meter_no ?? '',
-    Phone: raw.Phone ?? raw.phone ?? '',
-    Status: raw.Status ?? raw.status ?? 'Active',
-    CreatedAt: raw.CreatedAt ?? raw.created_at ?? null,
-    UpdatedAt: raw.UpdatedAt ?? raw.updated_at ?? null
+    CustomerID:
+      raw.CustomerID ??
+      raw.customer_id ??
+      raw.id ??
+      null,
+
+    CustomerCode: toText(
+      raw.CustomerCode ?? raw.customer_code
+    ),
+
+    CustomerName: toText(
+      raw.CustomerName ?? raw.customer_name
+    ),
+
+    HouseNo: toText(
+      raw.HouseNo ?? raw.house_no
+    ),
+
+    Phone: toText(
+      raw.Phone ?? raw.phone
+    ),
+
+    Status:
+      toText(raw.Status ?? raw.status) || 'Active',
+
+    MeterID:
+      raw.MeterID ??
+      raw.meter_id ??
+      null,
+
+    InstallationDate:
+      raw.InstallationDate ??
+      raw.installation_date ??
+      null,
+
+    MeterStatus: toText(
+      raw.MeterStatus ?? raw.meter_status
+    ),
+
+    CreatedAt:
+      raw.CreatedAt ??
+      raw.created_at ??
+      null,
+
+    UpdatedAt:
+      raw.UpdatedAt ??
+      raw.updated_at ??
+      null
   };
 }
 
-// ช่องที่ไม่บังคับ หากไม่มีข้อมูลให้ส่ง NULL
-function normalizeOptional(value) {
-  if (
-    value === undefined ||
-    value === null ||
-    String(value).trim() === ''
-  ) {
-    return null;
-  }
+// ============================================================
+// CUSTOMER PAYLOAD NORMALIZATION
+// ============================================================
 
-  return String(value).trim();
+function normalizeCustomerPayload(payload = {}) {
+  return {
+    CustomerName: toText(payload.CustomerName),
+    HouseNo: normalizeOptional(payload.HouseNo),
+    Phone: normalizeOptional(payload.Phone),
+    Status: toText(payload.Status) || 'Active'
+  };
 }
 
-function applyFilters(customers, searchTerm, statusFilter) {
-  const term = searchTerm.trim().toLowerCase();
-  return customers.filter((c) => {
+// ============================================================
+// FILTERING
+// ============================================================
+
+function applyFilters(
+  customers = [],
+  searchTerm = '',
+  statusFilter = 'all'
+) {
+  const term = toText(searchTerm).toLowerCase();
+  const selectedStatus =
+    toText(statusFilter).toLowerCase() || 'all';
+
+  return customers.filter((customer) => {
+    if (!customer) return false;
+
+    const status = toText(customer.Status).toLowerCase();
+
     const matchesStatus =
-      statusFilter === 'all' || String(c.Status).toLowerCase() === statusFilter.toLowerCase();
+      selectedStatus === 'all' ||
+      status === selectedStatus;
+
     if (!matchesStatus) return false;
     if (!term) return true;
-    return (
-      c.CustomerCode.toLowerCase().includes(term) ||
-      c.CustomerName.toLowerCase().includes(term) ||
-      c.HouseNo.toLowerCase().includes(term) ||
-      c.MeterNo.toLowerCase().includes(term) ||
-      c.Phone.toLowerCase().includes(term)
+
+    const searchableFields = [
+      customer.CustomerCode,
+      customer.CustomerName,
+      customer.HouseNo,
+      customer.Phone
+    ];
+
+    return searchableFields.some((value) =>
+      toText(value).toLowerCase().includes(term)
     );
   });
 }
 
+// ============================================================
+// STORE MANAGEMENT
+// ============================================================
+
 function recomputeFiltered() {
-  const { customers, searchTerm, statusFilter } = customerStore.getState();
-  customerStore.setState({
-    filteredCustomers: applyFilters(customers, searchTerm, statusFilter)
-  });
+  const {
+    customers = [],
+    searchTerm = '',
+    statusFilter = 'all'
+  } = customerStore.getState();
+
+  const filteredCustomers = applyFilters(
+    customers,
+    searchTerm,
+    statusFilter
+  );
+
+  customerStore.setState({ filteredCustomers });
+
+  return filteredCustomers;
 }
 
-/** Load all customers from the API into the store. */
+// ============================================================
+// VALIDATION
+// ============================================================
+
+function validatePayload(payload) {
+  const { valid, errors } = validateCustomer(payload);
+
+  if (!valid) {
+    const error = new Error(
+      'กรุณาตรวจสอบข้อมูลที่กรอกอีกครั้ง'
+    );
+
+    error.fieldErrors = errors;
+    throw error;
+  }
+}
+
+// ============================================================
+// API RESPONSE HELPERS
+// ============================================================
+
+function extractRecord(response) {
+  return response?.data?.data ?? response?.data ?? response;
+}
+
+function extractList(response) {
+  if (Array.isArray(response)) return response;
+
+  if (Array.isArray(response?.data?.data)) {
+    return response.data.data;
+  }
+
+  if (Array.isArray(response?.data)) {
+    return response.data;
+  }
+
+  return [];
+}
+
+function extractCustomerId(record) {
+  return (
+    record?.CustomerID ??
+    record?.customer_id ??
+    record?.id ??
+    null
+  );
+}
+
+// ============================================================
+// LOAD CUSTOMERS
+// ============================================================
+
 export async function loadCustomers() {
-  customerStore.setState({ loading: true, error: null });
+  customerStore.setState({
+    loading: true,
+    error: null
+  });
+
   try {
-    const data = await fetchCustomers();
-    const list = Array.isArray(data) ? data : data?.data || [];
-    const customers = list.map(normalizeCustomer);
+    const response = await fetchCustomers();
+
+    const customers = extractList(response)
+      .map(normalizeCustomer)
+      .filter(Boolean);
+
     customerStore.setState({
       customers,
       loading: false,
+      error: null,
       lastFetchedAt: new Date().toISOString()
     });
+
     recomputeFiltered();
+
     return customers;
+
   } catch (err) {
-    customerStore.setState({ loading: false, error: err.message });
+    customerStore.setState({
+      loading: false,
+      error: err.message || 'ไม่สามารถโหลดข้อมูลลูกบ้านได้'
+    });
+
     throw err;
   }
 }
 
-/** Fetch a single customer fresh from the API (used by the View modal). */
+// ============================================================
+// REFRESH AFTER MUTATION
+// ============================================================
+
+/**
+ * Refresh customer list after a successful mutation.
+ *
+ * A refresh failure must not be interpreted as a failed
+ * create/update/delete operation.
+ */
+async function refreshAfterMutation() {
+  try {
+    return await loadCustomers();
+
+  } catch (err) {
+    // Preserve the existing customer list.
+    // loadCustomers already records the refresh error.
+    return null;
+  }
+}
+
+// ============================================================
+// GET CUSTOMER
+// ============================================================
+
 export async function getCustomer(id) {
-  const raw = await fetchCustomerById(id);
-  return normalizeCustomer(raw?.data || raw);
+  if (!hasCustomerId(id)) {
+    throw new Error('ไม่พบรหัสลูกบ้าน');
+  }
+
+  const response = await fetchCustomerById(id);
+  const record = extractRecord(response);
+
+  if (!record || typeof record !== 'object') {
+    throw new Error('ไม่พบข้อมูลลูกบ้าน');
+  }
+
+  return normalizeCustomer(record);
 }
-/** Create a new customer. */
+
+// ============================================================
+// CREATE CUSTOMER
+// ============================================================
+
 export async function addCustomer(payload) {
-  const normalizedPayload = {
-    ...payload,
-    CustomerCode: String(payload.CustomerCode ?? '').trim(),
-    CustomerName: String(payload.CustomerName ?? '').trim(),
-    HouseNo: normalizeOptional(payload.HouseNo),
-    MeterNo: normalizeOptional(payload.MeterNo),
-    Phone: normalizeOptional(payload.Phone),
-    Status: String(payload.Status ?? '').trim()
-  };
+  const normalizedPayload =
+    normalizeCustomerPayload(payload);
 
-  const { valid, errors } = validateCustomer(normalizedPayload);
+  validatePayload(normalizedPayload);
 
-  if (!valid) {
-    const error = new Error('Please fix the highlighted fields.');
-    error.fieldErrors = errors;
-    throw error;
+  // If this API call succeeds, the create operation succeeded.
+  const response = await apiCreateCustomer(
+    normalizedPayload
+  );
+
+  const createdRecord = normalizeCustomer(
+    extractRecord(response)
+  );
+
+  // Refresh is independent of the create operation.
+  const customers = await refreshAfterMutation();
+
+  if (createdRecord?.CustomerID !== null &&
+      createdRecord?.CustomerID !== undefined &&
+      customers) {
+    const refreshedRecord = customers.find(
+      (customer) =>
+        String(customer.CustomerID) ===
+        String(createdRecord.CustomerID)
+    );
+
+    if (refreshedRecord) return refreshedRecord;
   }
 
-  const created = await apiCreateCustomer(normalizedPayload);
-
-  await loadCustomers();
-
-  return normalizeCustomer(created?.data || created);
+  return createdRecord;
 }
 
-/** Update an existing customer. */
+// ============================================================
+// UPDATE CUSTOMER
+// ============================================================
+
 export async function editCustomer(id, payload) {
-  const { valid, errors } = validateCustomer(payload);
-  if (!valid) {
-    const error = new Error('Please fix the highlighted fields.');
-    error.fieldErrors = errors;
-    throw error;
+  if (!hasCustomerId(id)) {
+    throw new Error(
+      'ไม่พบรหัสลูกบ้านที่ต้องการแก้ไข'
+    );
   }
-  const updated = await apiUpdateCustomer(id, payload);
-  await loadCustomers();
-  return normalizeCustomer(updated?.data || updated);
+
+  const normalizedPayload =
+    normalizeCustomerPayload(payload);
+
+  validatePayload(normalizedPayload);
+
+  const response = await apiUpdateCustomer(
+    id,
+    normalizedPayload
+  );
+
+  const updatedRecord = normalizeCustomer(
+    extractRecord(response)
+  );
+
+  // Refresh because CustomerCode may be reassigned
+  // for multiple customers after a status change.
+  const customers = await refreshAfterMutation();
+
+  if (customers) {
+    const refreshedRecord = customers.find(
+      (customer) =>
+        String(customer.CustomerID) === String(id)
+    );
+
+    if (refreshedRecord) return refreshedRecord;
+  }
+
+  return updatedRecord;
 }
 
-/** Delete a customer by id. */
+// ============================================================
+// DELETE CUSTOMER
+// ============================================================
+
 export async function removeCustomer(id) {
+  if (!hasCustomerId(id)) {
+    throw new Error(
+      'ไม่พบรหัสลูกบ้านที่ต้องการลบ'
+    );
+  }
+
+  // If this API call succeeds, the delete operation succeeded.
   await apiDeleteCustomer(id);
-  await loadCustomers();
+
+  // Refresh is independent of the delete operation.
+  await refreshAfterMutation();
+
+  return true;
 }
 
-/** Update the search term filter and recompute the visible list. */
+// ============================================================
+// SEARCH
+// ============================================================
+
 export function setSearchTerm(term) {
-  customerStore.setState({ searchTerm: term });
-  recomputeFiltered();
+  customerStore.setState({
+    searchTerm: toText(term)
+  });
+
+  return recomputeFiltered();
 }
 
-/** Update the status filter and recompute the visible list. */
+// ============================================================
+// STATUS FILTER
+// ============================================================
+
 export function setStatusFilter(status) {
-  customerStore.setState({ statusFilter: status });
-  recomputeFiltered();
+  customerStore.setState({
+    statusFilter: toText(status) || 'all'
+  });
+
+  return recomputeFiltered();
 }

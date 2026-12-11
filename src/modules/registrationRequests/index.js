@@ -5,6 +5,7 @@
  */
 
 import { escapeHtml } from "../../utils/formatter.js";
+
 import {
     fetchRegistrationRequests,
     fetchRegistrationRequestById,
@@ -17,12 +18,19 @@ export function mountRegistrationRequestsModule(content) {
     let requests = [];
     let isLoading = false;
 
+    // =====================================
+    // Initial HTML
+    // =====================================
+
     content.innerHTML = `
         <section class="registration-requests-page">
+
             <div class="page-header">
                 <div>
                     <h2>คำขอสมัครสมาชิก</h2>
-                    <p>ตรวจสอบและพิจารณาคำขอสมัครสมาชิก Resident</p>
+                    <p>
+                        ตรวจสอบและพิจารณาคำขอสมัครสมาชิก Resident
+                    </p>
                 </div>
 
                 <button
@@ -43,36 +51,26 @@ export function mountRegistrationRequestsModule(content) {
 
             <div id="registration-message"></div>
 
-            <div class="registration-table-container">
-                <table class="registration-table">
-                    <thead>
-                        <tr>
-                            <th>รหัสคำขอ</th>
-                            <th>รหัสผู้ใช้น้ำ</th>
-                            <th>ชื่อผู้ใช้น้ำ</th>
-                            <th>บ้านเลขที่</th>
-                            <th>เบอร์โทรศัพท์</th>
-                            <th>Username</th>
-                            <th>วันที่สมัคร</th>
-                            <th>รายละเอียด</th>
-                            <th>การดำเนินการ</th>
-                        </tr>
-                    </thead>
-
-                    <tbody id="registration-requests-body">
-                        <tr>
-                            <td colspan="9">กำลังโหลดข้อมูล...</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div
+                id="registration-requests-list"
+                class="registration-requests-list"
+            >
+                <div class="registration-loading">
+                    กำลังโหลดข้อมูล...
+                </div>
             </div>
 
             <div id="registration-detail"></div>
+
         </section>
     `;
 
-    const tbody = content.querySelector(
-        "#registration-requests-body"
+    // =====================================
+    // DOM Elements
+    // =====================================
+
+    const requestsList = content.querySelector(
+        "#registration-requests-list"
     );
 
     const countElement = content.querySelector(
@@ -87,6 +85,10 @@ export function mountRegistrationRequestsModule(content) {
         "#registration-detail"
     );
 
+    // =====================================
+    // Message
+    // =====================================
+
     function showMessage(message, type = "info") {
         messageElement.innerHTML = `
             <div class="registration-message ${type}">
@@ -94,6 +96,10 @@ export function mountRegistrationRequestsModule(content) {
             </div>
         `;
     }
+
+    // =====================================
+    // Format Date
+    // =====================================
 
     function formatDate(value) {
         if (!value) return "-";
@@ -121,48 +127,149 @@ export function mountRegistrationRequestsModule(content) {
         }).format(date);
     }
 
+    // =====================================
+    // Render Registration Cards
+    // =====================================
+
     function renderRequests() {
         countElement.textContent = requests.length;
 
+        // ไม่มีคำขอ
         if (requests.length === 0) {
-            tbody.innerHTML = `
-                <tr>
-                    <td colspan="9" class="registration-empty">
-                        ไม่มีคำขอสมัครสมาชิกที่รออนุมัติ
-                    </td>
-                </tr>
+            requestsList.innerHTML = `
+                <div class="registration-empty">
+
+                    <div class="registration-empty-icon">
+                        📋
+                    </div>
+
+                    <h3>ไม่มีคำขอสมัครสมาชิก</h3>
+
+                    <p>
+                        ขณะนี้ไม่มีคำขอที่รอการอนุมัติ
+                    </p>
+
+                </div>
             `;
+
             return;
         }
 
-        tbody.innerHTML = requests.map(request => `
-            <tr>
-                <td>${escapeHtml(request.RequestID)}</td>
-                <td>${escapeHtml(request.CustomerCode || "-")}</td>
-                <td>${escapeHtml(request.CustomerName || "-")}</td>
-                <td>${escapeHtml(request.HouseNo || "-")}</td>
-                <td>${escapeHtml(request.Phone || "-")}</td>
-                <td>${escapeHtml(request.Username || "-")}</td>
-                <td>${escapeHtml(formatDate(request.CreatedAt))}</td>
+        // แสดงการ์ด
+        requestsList.innerHTML = requests.map(request => {
 
-                <td>
-                    <button
-                        type="button"
-                        class="registration-detail-btn"
-                        data-action="detail"
-                        data-id="${escapeHtml(request.RequestID)}"
-                    >
-                        ดูรายละเอียด
-                    </button>
-                </td>
+            const requestId = escapeHtml(
+                request.RequestID
+            );
 
-                <td>
-                    <div class="registration-actions">
+            return `
+                <article class="registration-card">
+
+                    <!-- Card Header -->
+
+                    <div class="registration-card-header">
+
+                        <div class="registration-request-id">
+                            <span>รหัสคำขอ</span>
+
+                            <strong>
+                                ${requestId}
+                            </strong>
+                        </div>
+
+                        <span class="registration-status pending">
+                            รออนุมัติ
+                        </span>
+
+                    </div>
+
+                    <!-- Card Body -->
+
+                    <div class="registration-card-body">
+
+                        <div class="registration-card-name">
+
+                            <span>ชื่อผู้ใช้น้ำ</span>
+
+                            <strong>
+                                ${escapeHtml(
+                                    request.CustomerName || "-"
+                                )}
+                            </strong>
+
+                        </div>
+
+                        <div class="registration-card-grid">
+
+                            <div class="registration-card-field">
+                                <span>รหัสผู้ใช้น้ำ</span>
+
+                                <strong>
+                                    ${escapeHtml(
+                                        request.CustomerCode || "-"
+                                    )}
+                                </strong>
+                            </div>
+
+                            <div class="registration-card-field">
+                                <span>บ้านเลขที่</span>
+
+                                <strong>
+                                    ${escapeHtml(
+                                        request.HouseNo || "-"
+                                    )}
+                                </strong>
+                            </div>
+
+                            <div class="registration-card-field">
+                                <span>เบอร์โทรศัพท์</span>
+
+                                <strong>
+                                    ${escapeHtml(
+                                        request.Phone || "-"
+                                    )}
+                                </strong>
+                            </div>
+
+                            <div class="registration-card-field">
+                                <span>Username</span>
+
+                                <strong>
+                                    ${escapeHtml(
+                                        request.Username || "-"
+                                    )}
+                                </strong>
+                            </div>
+
+                        </div>
+
+                        <div class="registration-card-date">
+                            วันที่สมัคร:
+                            ${escapeHtml(
+                                formatDate(request.CreatedAt)
+                            )}
+                        </div>
+
+                    </div>
+
+                    <!-- Card Actions -->
+
+                    <div class="registration-card-actions">
+
+                        <button
+                            type="button"
+                            class="registration-detail-btn"
+                            data-action="detail"
+                            data-id="${requestId}"
+                        >
+                            ดูรายละเอียด
+                        </button>
+
                         <button
                             type="button"
                             class="registration-approve-btn"
                             data-action="approve"
-                            data-id="${escapeHtml(request.RequestID)}"
+                            data-id="${requestId}"
                         >
                             อนุมัติ
                         </button>
@@ -171,20 +278,27 @@ export function mountRegistrationRequestsModule(content) {
                             type="button"
                             class="registration-reject-btn"
                             data-action="reject"
-                            data-id="${escapeHtml(request.RequestID)}"
+                            data-id="${requestId}"
                         >
                             ปฏิเสธ
                         </button>
+
                     </div>
-                </td>
-            </tr>
-        `).join("");
+
+                </article>
+            `;
+        }).join("");
     }
+
+    // =====================================
+    // Load Registration Requests
+    // =====================================
 
     async function loadRequests() {
         if (isLoading) return;
 
         isLoading = true;
+
         requestsList.innerHTML = `
             <div class="registration-loading">
                 กำลังโหลดข้อมูล...
@@ -199,9 +313,13 @@ export function mountRegistrationRequestsModule(content) {
                 : [];
 
             renderRequests();
+
             messageElement.innerHTML = "";
+
         } catch (error) {
+
             requests = [];
+
             countElement.textContent = "0";
 
             requestsList.innerHTML = `
@@ -211,13 +329,19 @@ export function mountRegistrationRequestsModule(content) {
             `;
 
             showMessage(
-                error.message || "เกิดข้อผิดพลาดในการโหลดข้อมูล",
+                error.message ||
+                "เกิดข้อผิดพลาดในการโหลดข้อมูล",
                 "error"
             );
+
         } finally {
             isLoading = false;
         }
     }
+
+    // =====================================
+    // Show Request Detail
+    // =====================================
 
     async function showDetail(requestId) {
         try {
@@ -232,8 +356,12 @@ export function mountRegistrationRequestsModule(content) {
 
             detailElement.innerHTML = `
                 <div class="registration-detail-panel">
+
                     <div class="registration-detail-header">
-                        <h3>รายละเอียดคำขอสมัครสมาชิก</h3>
+
+                        <h3>
+                            รายละเอียดคำขอสมัครสมาชิก
+                        </h3>
 
                         <button
                             type="button"
@@ -241,39 +369,63 @@ export function mountRegistrationRequestsModule(content) {
                         >
                             ปิด
                         </button>
+
                     </div>
 
                     <div class="registration-detail-grid">
-                        <p><strong>รหัสคำขอ:</strong>
-                            ${escapeHtml(request.RequestID)}</p>
 
-                        <p><strong>รหัสผู้ใช้น้ำ:</strong>
-                            ${escapeHtml(request.CustomerCode || "-")}</p>
+                        <p>
+                            <strong>รหัสคำขอ:</strong>
+                            ${escapeHtml(request.RequestID)}
+                        </p>
 
-                        <p><strong>ชื่อผู้ใช้น้ำ:</strong>
-                            ${escapeHtml(request.CustomerName || "-")}</p>
+                        <p>
+                            <strong>รหัสผู้ใช้น้ำ:</strong>
+                            ${escapeHtml(request.CustomerCode || "-")}
+                        </p>
 
-                        <p><strong>บ้านเลขที่:</strong>
-                            ${escapeHtml(request.HouseNo || "-")}</p>
+                        <p>
+                            <strong>ชื่อผู้ใช้น้ำ:</strong>
+                            ${escapeHtml(request.CustomerName || "-")}
+                        </p>
 
-                        <p><strong>เบอร์โทรศัพท์:</strong>
-                            ${escapeHtml(request.Phone || "-")}</p>
+                        <p>
+                            <strong>บ้านเลขที่:</strong>
+                            ${escapeHtml(request.HouseNo || "-")}
+                        </p>
 
-                        <p><strong>Username:</strong>
-                            ${escapeHtml(request.Username || "-")}</p>
+                        <p>
+                            <strong>เบอร์โทรศัพท์:</strong>
+                            ${escapeHtml(request.Phone || "-")}
+                        </p>
 
-                        <p><strong>สถานะ:</strong>
-                            ${escapeHtml(request.Status || "-")}</p>
+                        <p>
+                            <strong>Username:</strong>
+                            ${escapeHtml(request.Username || "-")}
+                        </p>
 
-                        <p><strong>วันที่สมัคร:</strong>
-                            ${escapeHtml(formatDate(request.CreatedAt))}</p>
+                        <p>
+                            <strong>สถานะ:</strong>
+                            ${escapeHtml(request.Status || "-")}
+                        </p>
 
-                        <p><strong>วันที่พิจารณา:</strong>
-                            ${escapeHtml(formatDate(request.ReviewedAt))}</p>
+                        <p>
+                            <strong>วันที่สมัคร:</strong>
+                            ${escapeHtml(formatDate(request.CreatedAt))}
+                        </p>
 
-                        <p><strong>หมายเหตุ:</strong>
-                            ${escapeHtml(request.ReviewRemark || "-")}</p>
+                        <p>
+                            <strong>วันที่พิจารณา:</strong>
+                            ${escapeHtml(formatDate(request.ReviewedAt))}
+                        </p>
+
+                        <p>
+                            <strong>หมายเหตุ:</strong>
+                            ${escapeHtml(request.ReviewRemark || "-")}
+                        </p>
+
                     </div>
+
                 </div>
             `;
 
@@ -283,16 +435,25 @@ export function mountRegistrationRequestsModule(content) {
             });
 
         } catch (error) {
+
             showMessage(
-                error.message || "ไม่สามารถโหลดรายละเอียดได้",
+                error.message ||
+                "ไม่สามารถโหลดรายละเอียดได้",
                 "error"
             );
         }
     }
 
+    // =====================================
+    // Approve / Reject Request
+    // =====================================
+
     async function handleReview(requestId, decision) {
+
         const actionText =
-            decision === "Approved" ? "อนุมัติ" : "ปฏิเสธ";
+            decision === "Approved"
+                ? "อนุมัติ"
+                : "ปฏิเสธ";
 
         const confirmed = window.confirm(
             `คุณต้องการ${actionText}คำขอสมัครสมาชิกนี้หรือไม่?`
@@ -308,6 +469,7 @@ export function mountRegistrationRequestsModule(content) {
         if (remark === null) return;
 
         try {
+
             await reviewRegistrationRequest(
                 requestId,
                 decision,
@@ -324,14 +486,21 @@ export function mountRegistrationRequestsModule(content) {
             await loadRequests();
 
         } catch (error) {
+
             showMessage(
-                error.message || "ไม่สามารถดำเนินการได้",
+                error.message ||
+                "ไม่สามารถดำเนินการได้",
                 "error"
             );
         }
     }
 
+    // =====================================
+    // Click Events
+    // =====================================
+
     function handleClick(event) {
+
         const button = event.target.closest("[data-action]");
 
         if (!button || !content.contains(button)) return;
@@ -341,18 +510,22 @@ export function mountRegistrationRequestsModule(content) {
 
         if (action === "refresh") {
             loadRequests();
+            return;
         }
 
         if (action === "detail") {
             showDetail(requestId);
+            return;
         }
 
         if (action === "approve") {
             handleReview(requestId, "Approved");
+            return;
         }
 
         if (action === "reject") {
             handleReview(requestId, "Rejected");
+            return;
         }
 
         if (action === "close-detail") {
@@ -360,9 +533,17 @@ export function mountRegistrationRequestsModule(content) {
         }
     }
 
+    // =====================================
+    // Initialize
+    // =====================================
+
     content.addEventListener("click", handleClick);
 
     loadRequests();
+
+    // =====================================
+    // Cleanup
+    // =====================================
 
     return () => {
         content.removeEventListener("click", handleClick);

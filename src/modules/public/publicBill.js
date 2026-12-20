@@ -58,39 +58,60 @@ function formatMoney(value) {
     });
 }
 
-function getStatusInfo(status) {
-    const normalized = String(status || "").toLowerCase();
+// ========================================
+// BILL STATUS
+// ========================================
 
-    if (normalized === "paid") {
-        return {
+function getStatusInfo(status) {
+    const normalized = String(status || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_-]/g, "");
+
+    const statusMap = {
+        unpaid: {
+            label: "ยังไม่ชำระเงิน",
+            className: "public-bill-status-unpaid"
+        },
+
+        paid: {
             label: "ชำระเงินแล้ว",
             className: "public-bill-status-paid"
-        };
-    }
+        },
 
-    if (normalized === "unpaid") {
-        return {
-            label: "รอชำระเงิน",
-            className: "public-bill-status-unpaid"
-        };
-    }
-
-    if (normalized === "pending") {
-        return {
+        pending: {
             label: "รอตรวจสอบ",
             className: "public-bill-status-pending"
-        };
-    }
+        },
 
-    if (normalized === "overdue") {
-        return {
+        pendingverification: {
+            label: "รอตรวจสอบการชำระเงิน",
+            className: "public-bill-status-pending"
+        },
+
+        overdue: {
             label: "เกินกำหนดชำระ",
             className: "public-bill-status-overdue"
-        };
-    }
+        },
 
-    return {
-        label: status || "ไม่ระบุสถานะ",
+        cancelled: {
+            label: "ยกเลิกใบแจ้งหนี้",
+            className: "public-bill-status-default"
+        },
+
+        canceled: {
+            label: "ยกเลิกใบแจ้งหนี้",
+            className: "public-bill-status-default"
+        },
+
+        rejected: {
+            label: "หลักฐานการชำระเงินไม่ผ่านการตรวจสอบ",
+            className: "public-bill-status-overdue"
+        }
+    };
+
+    return statusMap[normalized] || {
+        label: "ไม่ทราบสถานะ",
         className: "public-bill-status-default"
     };
 }
@@ -172,11 +193,13 @@ function addPublicBillStyles() {
         }
 
         .public-bill-status {
+            display: inline-block;
             padding: 7px 11px;
             border-radius: 20px;
             font-size: 12px;
             font-weight: 700;
-            white-space: nowrap;
+            white-space: normal;
+            text-align: center;
         }
 
         .public-bill-status-paid {
@@ -331,8 +354,11 @@ function renderError(container, message, onRetry) {
         <div class="public-bill-page">
             <div class="public-bill-error">
                 <div style="font-size:32px;margin-bottom:12px;">⚠️</div>
+
                 <h3>ไม่สามารถเปิดใบแจ้งค่าน้ำได้</h3>
+
                 <p>${escapeHTML(message)}</p>
+
                 <button
                     type="button"
                     class="public-bill-retry"
@@ -361,7 +387,9 @@ function renderBill(container, bill) {
 
             <header class="public-bill-header">
                 <div class="public-bill-logo">💧</div>
+
                 <h2>ใบแจ้งค่าน้ำประปา</h2>
+
                 <p>ระบบบริหารจัดการประปาหมู่บ้านโสกเดื่อ</p>
             </header>
 
@@ -372,6 +400,7 @@ function renderBill(container, bill) {
                         <div class="public-bill-reference-label">
                             เลขที่ใบแจ้งหนี้
                         </div>
+
                         <div class="public-bill-reference">
                             ${escapeHTML(bill.ReferenceNo || "-")}
                         </div>

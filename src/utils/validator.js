@@ -117,21 +117,30 @@ export function validateCustomer(data = {}) {
   };
 }
 
-// ============================================================
-// METER READING VALIDATION
-// ============================================================
+ // ============================================================
+ // METER READING VALIDATION
+ // ============================================================
+
+// Meter register: 0 - 9,999
+const METER_REGISTER_CYCLE = 10000;
+
+// Provisional rollover detection thresholds.
+// These values can be adjusted after historical data review.
+const ROLLOVER_PREVIOUS_MIN = 9900;
+const ROLLOVER_CURRENT_MAX = 99;
+
+// Existing high usage threshold
+const HIGH_USAGE_THRESHOLD = 200;
 
 /**
  * Validate a meter reading.
  *
- * A lower current reading is allowed.
- * Usage is calculated as the absolute difference.
+ * Calculation:
+ * 1. Normal increase: current - previous
+ * 2. General decrease: absolute difference
+ * 3. Likely rollover: (10000 - previous) + current
  *
- * @returns {{
- *   valid: boolean,
- *   usage: number,
- *   warnings: Array
- * }}
+ * Anomaly warnings do not block saving.
  */
 export function validateMeterReading({
   previousReading,
@@ -142,44 +151,77 @@ export function validateMeterReading({
   const warnings = [];
   const current = Number(currentReading);
 
+  // Validate current reading
   if (
     currentReading === '' ||
     currentReading === null ||
     currentReading === undefined ||
     !Number.isFinite(current) ||
-    current < 0
+    current < 0 ||
+    current >= METER_REGISTER_CYCLE
   ) {
     return {
       valid: false,
       usage: 0,
-      warnings: [
-        {
-          type: 'error',
-          code: 'EMPTY',
-          message: 'กรุณากรอกเลขมิเตอร์ให้ถูกต้อง'
-        }
-      ]
+      warnings: [{
+        type: 'error',
+        code: 'INVALID_CURRENT',
+        message: 'กรุณากรอกเลขมิเตอร์ให้ถูกต้อง (0-9,999)'
+      }]
     };
   }
 
   const previous = Number(previousReading);
 
-  if (!Number.isFinite(previous) || previous < 0) {
+  // Validate previous reading
+  if (
+    !Number.isFinite(previous) ||
+    previous < 0 ||
+    previous >= METER_REGISTER_CYCLE
+  ) {
     return {
       valid: false,
       usage: 0,
-      warnings: [
-        {
-          type: 'error',
-          code: 'INVALID_PREVIOUS',
-          message: 'ไม่พบเลขมิเตอร์ครั้งก่อนที่ถูกต้อง'
-        }
-      ]
+      warnings: [{
+        type: 'error',
+        code: 'INVALID_PREVIOUS',
+        message: 'ไม่พบเลขมิเตอร์ครั้งก่อนที่ถูกต้อง'
+      }]
     };
   }
 
-  const usage = Math.abs(current - previous);
+  let usage;
+  let isRollover = false;
 
+  if (current < previous) {
+    // Check whether the readings are likely to indicate rollover
+    if (
+      previous >= ROLLOVER_PREVIOUS_MIN &&
+      current <= ROLLOVER_CURRENT_MAX
+    ) {
+      usage = (METER_REGISTER_CYCLE - previous) + current;
+      isRollover = true;
+
+      warnings.push({
+        type: 'warning',
+        code: 'METER_ROLLOVER',
+        message: 'ตรวจพบแนวโน้มมิเตอร์วนรอบ กรุณาตรวจสอบเลขมิเตอร์'
+      });
+    } else {
+      // General decrease: retain the village's existing calculation rule
+      usage = Math.abs(current - previous);
+
+      warnings.push({
+        type: 'warning',
+        code: 'READING_DECREASE',
+        message: 'เลขมิเตอร์ครั้งปัจจุบันลดลงจากครั้งก่อน กรุณาตรวจสอบความถูกต้อง'
+      });
+    }
+  } else {
+    usage = current - previous;
+  }
+
+  // Zero usage
   if (usage === 0) {
     warnings.push({
       type: 'info',
@@ -188,7 +230,8 @@ export function validateMeterReading({
     });
   }
 
-  if (usage > 200) {
+  // High usage
+  if (usage > HIGH_USAGE_THRESHOLD) {
     warnings.push({
       type: 'warning',
       code: 'HIGH_USAGE',
@@ -196,6 +239,7 @@ export function validateMeterReading({
     });
   }
 
+  // AI confidence
   if (
     aiConfidence !== null &&
     Number.isFinite(Number(aiConfidence)) &&
@@ -208,6 +252,7 @@ export function validateMeterReading({
     });
   }
 
+  // Retake recommendation
   if (requiresRetake) {
     warnings.push({
       type: 'warning',
@@ -219,6 +264,7 @@ export function validateMeterReading({
   return {
     valid: true,
     usage,
-    warnings
+    warnings,
+    isRollover
   };
 }

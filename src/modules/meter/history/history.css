@@ -1,0 +1,695 @@
+
+/* =====================================
+   Meter History Page
+===================================== */
+
+.meter-history-page {
+    width: 100%;
+    padding: 24px;
+    color: #26364a;
+}
+
+.history-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.history-breadcrumb {
+    color: #8190a5;
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.history-page-header h2 {
+    margin: 0 0 8px;
+    font-size: 25px;
+}
+
+.history-page-header p {
+    margin: 0;
+    color: #8190a5;
+}
+
+/* Customer information */
+
+.history-customer-info {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    padding: 20px;
+    margin-bottom: 20px;
+    background: #fff;
+    border: 1px solid #e7edf5;
+    border-radius: 14px;
+}
+
+.history-customer-info > div {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.history-customer-info small {
+    color: #8190a5;
+}
+
+.history-customer-info strong {
+    font-size: 16px;
+}
+
+/* Summary */
+
+.history-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.history-summary-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #e7edf5;
+    border-radius: 14px;
+}
+
+.history-summary-icon {
+    font-size: 28px;
+}
+
+.history-summary-card div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.history-summary-card small {
+    color: #8190a5;
+}
+
+.history-summary-card strong {
+    font-size: 24px;
+    color: #245a9c;
+}
+
+/* Table */
+
+.history-table-section {
+    background: #fff;
+    border: 1px solid #e7edf5;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.history-table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 20px;
+}
+
+.history-table-header h3 {
+    margin: 0 0 6px;
+    font-size: 18px;
+}
+
+.history-table-header p {
+    margin: 0;
+    color: #8190a5;
+    font-size: 13px;
+}
+
+.history-total {
+    color: #245a9c;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.history-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.history-table {
+    width: 100%;
+    min-width: 1150px;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.history-table th {
+    padding: 14px 12px;
+    background: #f3f7fc;
+    color: #52657d;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.history-table td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #edf1f6;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.history-table tbody tr:hover {
+    background: #f8fbff;
+}
+
+.history-index {
+    color: #8190a5;
+}
+
+.history-number {
+    font-variant-numeric: tabular-nums;
+}
+
+.history-usage {
+    font-weight: 700;
+    color: #245a9c;
+}
+
+/* Status */
+
+.history-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: #eef2f7;
+    color: #52657d;
+    font-size: 12px;
+}
+
+.history-status.confirmed {
+    background: #e8f7ee;
+    color: #21834b;
+}
+
+.history-status.pending {
+    background: #fff5df;
+    color: #a56a00;
+}
+
+.history-status.rejected {
+    background: #fdecec;
+    color: #c13d3d;
+}
+
+.history-status.historical {
+    background: #edf2ff;
+    color: #4d65a8;
+}
+
+/* Anomaly */
+
+.history-anomaly {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 160px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    text-align: left;
+    white-space: normal;
+}
+
+.history-anomaly small {
+    font-size: 11px;
+}
+
+.history-anomaly.warning {
+    background: #fff5df;
+    color: #946000;
+}
+
+.history-anomaly.rollover {
+    background: #eaf2ff;
+    color: #245a9c;
+}
+
+.history-anomaly.danger {
+    background: #fdecec;
+    color: #b83232;
+}
+
+.history-normal {
+    color: #21834b;
+    font-weight: 600;
+}
+
+/* Note */
+
+.history-note {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: #f2f7fd;
+    border-radius: 10px;
+    color: #52657d;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* Loading */
+
+.history-loading {
+    padding: 70px 20px;
+    text-align: center;
+    color: #8190a5;
+}
+
+.history-spinner {
+    width: 36px;
+    height: 36px;
+    margin: 0 auto 14px;
+    border: 4px solid #e7edf5;
+    border-top-color: #3977bb;
+    border-radius: 50%;
+    animation: history-spin 0.8s linear infinite;
+}
+
+@keyframes history-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Empty / Error */
+
+.history-empty,
+.history-error {
+    padding: 60px 20px;
+    text-align: center;
+    background: #fff;
+    border-radius: 14px;
+}
+
+.history-empty > div,
+.history-error > div {
+    font-size: 42px;
+    margin-bottom: 12px;
+}
+
+.history-empty h3,
+.history-error h3 {
+    margin-bottom: 8px;
+}
+
+.history-empty p,
+.history-error p {
+    color: #8190a5;
+}
+
+.history-error .btn {
+    margin-top: 12px;
+}
+
+/* Footer */
+
+.history-page-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+    color: #8190a5;
+    font-size: 12px;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .meter-history-page {
+        padding: 14px;
+    }
+
+    .history-page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .history-page-header h2 {
+        font-size: 21px;
+    }
+
+    .history-customer-info {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .history-summary {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .history-table-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .history-page-footer {
+        flex-direction: column;
+    }
+}
+
+/* =====================================
+   History Filters
+===================================== */
+
+.history-filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 18px;
+    margin-bottom: 18px;
+    background: #fff;
+    border: 1px solid #e7edf5;
+    border-radius: 14px;
+}
+
+.history-filter-group,
+.history-search-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.history-filter-group label,
+.history-search-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #52657d;
+}
+
+.history-filter-group select,
+.history-search-group input {
+    min-height: 42px;
+    padding: 8px 12px;
+    border: 1px solid #dce5ef;
+    border-radius: 8px;
+    background: #fff;
+    color: #26364a;
+    font: inherit;
+}
+
+.history-filter-group select {
+    min-width: 150px;
+}
+
+.history-search-group {
+    flex: 1;
+    min-width: 200px;
+}
+
+.history-search-group input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.history-filters button {
+    min-height: 42px;
+}
+
+/* =====================================
+   History Pagination
+===================================== */
+
+.history-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 18px 20px;
+    border-top: 1px solid #edf1f6;
+}
+
+.history-pagination-info {
+    color: #8190a5;
+    font-size: 13px;
+}
+
+.history-pagination-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.history-page-number {
+    color: #52657d;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.history-pagination button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .history-filters {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .history-filter-group select,
+    .history-search-group input {
+        width: 100%;
+    }
+
+    .history-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .history-pagination-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+/* =========================================
+   FIX: Meter History Responsive Layout
+========================================= */
+
+/* ป้องกัน element ขยายเกินพื้นที่หน้าจอ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+.meter-history-page {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+}
+
+/* ส่วนเนื้อหาหลัก */
+#meterHistoryContent {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Header */
+.history-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+}
+
+.history-page-header > div {
+    min-width: 0;
+    flex: 1 1 300px;
+}
+
+.history-page-header button {
+    flex: 0 1 auto;
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* ข้อมูลลูกบ้าน */
+.history-customer-info {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 16px;
+}
+
+.history-customer-info > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Summary Cards */
+.history-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 16px;
+}
+
+.history-summary-card {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Filters */
+.history-filters {
+    display: grid;
+    grid-template-columns: minmax(130px, 0.8fr)
+                           minmax(130px, 0.8fr)
+                           minmax(200px, 2fr)
+                           auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 12px;
+}
+
+.history-filter-group,
+.history-search-group {
+    min-width: 0;
+    width: 100%;
+}
+
+.history-filter-group select,
+.history-search-group input {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Table: ให้เลื่อนเฉพาะตาราง ไม่ดันทั้งหน้า */
+.history-table-section {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.history-table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+}
+
+.history-table-wrapper {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+.history-table {
+    width: 100%;
+    min-width: 1050px;
+    border-collapse: collapse;
+}
+
+/* Pagination */
+.history-pagination {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Footer */
+.history-page-footer {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+/* =========================================
+   Tablet
+========================================= */
+
+@media (max-width: 1100px) {
+    .history-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .history-search-group {
+        grid-column: 1 / -1;
+    }
+
+    .history-customer-info {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* =========================================
+   Mobile
+========================================= */
+
+@media (max-width: 768px) {
+    .history-page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .history-page-header button {
+        width: 100%;
+    }
+
+    .history-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .history-customer-info {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .history-filters {
+        grid-template-columns: 1fr;
+    }
+
+    .history-search-group {
+        grid-column: auto;
+    }
+
+    .history-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .history-pagination-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 420px) {
+    .history-customer-info {
+        grid-template-columns: 1fr;
+    }
+}

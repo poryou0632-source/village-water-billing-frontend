@@ -37,6 +37,9 @@ import {
 import { mountDashboardModule } from "../modules/dashboard/index.js";
 import { mountCustomerModule } from "../modules/customer/index.js";
 import { mountMeterModule } from "../modules/meter/index.js";
+import {
+    mountMeterHistoryModule
+} from "../modules/meter/history/index.js";
 import { mountBillingModule } from "../modules/billing/index.js";
 import { mountCollectionModule } from "../modules/collection/index.js";
 import { mountAnalyticsModule } from "../modules/analytics/index.js";
@@ -75,6 +78,9 @@ import {
     mountResidentAccountModule
 } from "../modules/resident/residentAccount.js";
 
+import {
+    mountPublicBillModule
+} from "../modules/public/publicBill.js";
 // -------------------------------------
 // Module Configuration
 // -------------------------------------
@@ -83,10 +89,9 @@ const MODULE_MOUNTERS = {
     dashboard: mountDashboardModule,
     customers: mountCustomerModule,
     meters: mountMeterModule,
-
     "meter-requests": mountMeterChangeRequestsModule,
     "registration-requests": mountRegistrationRequestsModule,
-
+    "meter-history": mountMeterHistoryModule,
     billing: mountBillingModule,
     collection: mountCollectionModule,
     analytics: mountAnalyticsModule,
@@ -108,6 +113,7 @@ const PAGE_TITLES = {
     customers: "จัดการผู้ใช้น้ำ",
     "registration-requests": "คำขอสมัครสมาชิก",
     meters: "บันทึกมิเตอร์น้ำ",
+    "meter-history": "ประวัติการอ่านมิเตอร์",
     "meter-requests": "ตรวจคำร้องมิเตอร์",
     verification: "ตรวจสอบความถูกต้องของ OCR",
     billing: "การออกใบแจ้งหนี้",
@@ -1518,6 +1524,13 @@ async function mountRoute(requestedRoute) {
     }
 
     if (
+        route === "meter-history" &&
+        !["Admin", "MeterReader", "Collector"].includes(role)
+    ) {
+        route = "dashboard";
+    }
+
+    if (
         route === "registration-requests" &&
         role !== "Admin"
     ) {
@@ -1686,9 +1699,72 @@ async function checkApiStatus() {
 // -------------------------------------
 
 export async function startApp() {
+    // =====================================
+    // PUBLIC BILL QR ROUTE
+    // ตรวจสอบก่อนเริ่ม LIFF และ Authentication
+    // =====================================
+
+    const url = new URL(window.location.href);
+    const requestedPage = url.searchParams.get("page");
+
+    if (requestedPage === "public-bill") {
+        const publicToken = url.searchParams.get("token");
+
+        console.info("[PUBLIC BILL] Opening public bill page");
+
+        // ซ่อน Navigation ของระบบหลัก
+        hideApplicationNavigation();
+
+        // หยุด Module เดิม หากมี
+        activeCleanup?.();
+        activeCleanup = null;
+
+        loginCleanup?.();
+        loginCleanup = null;
+
+        routeGeneration++;
+
+        try {
+            const cleanup = await mountPublicBillModule(
+                content,
+                publicToken
+            );
+
+            activeCleanup =
+                typeof cleanup === "function"
+                    ? cleanup
+                    : null;
+
+        } catch (error) {
+            console.error(
+                "[PUBLIC BILL] Cannot mount public bill:",
+                error
+            );
+
+            if (content) {
+                content.innerHTML = `
+                    <div class="card">
+                        <div class="empty-state">
+                            <h3>ไม่สามารถเปิดใบแจ้งค่าน้ำได้</h3>
+                            <p>
+                                กรุณาลองสแกน QR Code อีกครั้ง
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // ห้ามทำงานต่อไปยัง LIFF หรือ Login
+        return;
+    }
+
+    // =====================================
+    // NORMAL APPLICATION START
+    // =====================================
 
     // เริ่มต้น LIFF เพื่อรองรับการกลับมาจาก LINE Login
-    // แต่จะไม่บังคับให้ผู้ใช้เข้าสู่ระบบ LINE อัตโนมัติ
+    // แต่ไม่บังคับให้ผู้ใช้เข้าสู่ระบบ LINE อัตโนมัติ
     try {
         await initializeLiff();
 
@@ -1720,14 +1796,14 @@ export async function startApp() {
     clearLoginSession();
 
     // ตรวจสอบหน้าที่ผู้ใช้ต้องการเปิด
-    const requestedPage = getRequestedAuthPage();
+    const authPage = getRequestedAuthPage();
 
-    if (requestedPage === "register") {
-    showRegisterScreen(true);
-    return;
+    if (authPage === "register") {
+        showRegisterScreen(true);
+        return;
     }
 
-    if (requestedPage === "forgot-password") {
+    if (authPage === "forgot-password") {
         showForgotPasswordScreen();
         return;
     }
@@ -1735,6 +1811,7 @@ export async function startApp() {
     // แสดงหน้าเข้าสู่ระบบ Smart Village ตามปกติ
     showLoginScreen();
 }
+
 // -------------------------------------
 // Navigation
 // -------------------------------------

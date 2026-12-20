@@ -54,6 +54,16 @@ export function fetchMeterReadingById(id) {
     return http.get(`${METER_RESOURCE}/${id}`);
 }
 
+export async function fetchMeterReadingHistory(meterId) {
+    if (!meterId) {
+        throw new Error("ไม่พบ MeterID");
+    }
+
+    return http.get(
+        `${METER_RESOURCE}/history/${encodeURIComponent(meterId)}`
+    );
+}
+
 export function createMeterReading(payload) {
     return http.post(METER_RESOURCE, payload);
 }

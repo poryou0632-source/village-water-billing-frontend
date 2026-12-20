@@ -1,3 +1,4 @@
+
 // src/modules/meter/workspace/workspaceGrid.js
 
 import { escapeHtml } from "../../../utils/formatter.js";
@@ -70,7 +71,16 @@ export function renderWorkspaceGrid(state, currentIndex = 0) {
 
     const index = Math.max(0, Math.min(currentIndex, readings.length - 1));
     const reading = readings[index];
+
     const id = escapeHtml(String(reading.ReadingID ?? ""));
+    const meterId = Number(reading.MeterID);
+    const validMeterId =
+        Number.isInteger(meterId) && meterId > 0;
+
+    const meterIdAttr = validMeterId
+        ? escapeHtml(String(meterId))
+        : "";
+
     const status = reading.Status;
 
     return `
@@ -173,6 +183,14 @@ export function renderWorkspaceGrid(state, currentIndex = 0) {
                     class="btn btn-outline meter-change-request"
                     data-id="${id}"
                 >📝 ส่งคำร้องเปลี่ยน/แก้ไขมิเตอร์</button>
+
+                <button
+                    type="button"
+                    class="btn btn-outline meter-history-btn"
+                    data-meter-history
+                    data-meter-id="${meterIdAttr}"
+                    ${!validMeterId ? "disabled" : ""}
+                >📋 ประวัติการอ่านมิเตอร์</button>
             </article>
 
             <nav class="meter-reading-pagination" aria-label="เปลี่ยนลูกบ้าน">

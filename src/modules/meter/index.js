@@ -1,5 +1,5 @@
 
-// src/modules/meter/index.js
+ // src/modules/meter/index.js
 
 import { navigate } from "../../js/router.js";
 
@@ -21,6 +21,7 @@ import { renderWorkspaceHeader } from "./workspace/workspaceHeader.js";
 import { renderWorkspaceProgress } from "./workspace/workspaceProgress.js";
 import { renderWorkspaceKPI } from "./workspace/workspaceKPI.js";
 import { renderWorkspaceToolbar } from "./workspace/workspaceToolbar.js";
+
 import {
     getReadingKey,
     renderWorkspaceGrid
@@ -71,6 +72,35 @@ export function mountMeterModule(root) {
 
 
     // =====================================
+    // Navigate to Meter Reading History
+    // =====================================
+
+    function handleMeterHistory(event) {
+
+        const button = event.target.closest(
+            "[data-meter-history]"
+        );
+
+        if (!button) return;
+
+        const meterId = button.dataset.meterId;
+
+        if (
+            !meterId ||
+            !Number.isInteger(Number(meterId)) ||
+            Number(meterId) <= 0
+        ) {
+            alert("ไม่พบรหัสมิเตอร์ที่ถูกต้อง");
+            return;
+        }
+
+        navigate("meter-history", {
+            meterId: Number(meterId)
+        });
+    }
+
+
+    // =====================================
     // Customer Selection
     // =====================================
 
@@ -105,7 +135,10 @@ export function mountMeterModule(root) {
 
         } catch (err) {
 
-            console.error("Initialize Meter Workspace Error:", err);
+            console.error(
+                "Initialize Meter Workspace Error:",
+                err
+            );
 
         }
 
@@ -137,7 +170,7 @@ export function mountMeterModule(root) {
         `;
 
         gridContainer =
-            document.getElementById("meterGridContainer");
+            root.querySelector("#meterGridContainer");
 
         renderGrid();
 
@@ -208,7 +241,10 @@ export function mountMeterModule(root) {
 
                 } catch (err) {
 
-                    console.error("Change Month Error:", err);
+                    console.error(
+                        "Change Month Error:",
+                        err
+                    );
 
                 }
 
@@ -452,6 +488,11 @@ export function mountMeterModule(root) {
         handleMeterNavigation
     );
 
+    root.addEventListener(
+        "click",
+        handleMeterHistory
+    );
+
     document.addEventListener(
         "meter:select-customer",
         handleCustomerSelection
@@ -478,6 +519,11 @@ export function mountMeterModule(root) {
         root.removeEventListener(
             "click",
             handleMeterNavigation
+        );
+
+        root.removeEventListener(
+            "click",
+            handleMeterHistory
         );
 
         document.removeEventListener(

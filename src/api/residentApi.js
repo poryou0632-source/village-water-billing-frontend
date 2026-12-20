@@ -30,6 +30,28 @@ export function fetchResidentBillDetail(billId) {
     );
 }
 
+// ========================================
+// PUBLIC BILL DETAIL
+//
+// GET /api/billing/public/:token
+// - เปิดดูรายละเอียดบิลผ่าน QR Code
+// - ไม่ต้อง Login
+// - ใช้ PublicToken สำหรับระบุบิล
+// ========================================
+
+export function fetchPublicBillDetail(token) {
+    if (
+        typeof token !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(token)
+    ) {
+        throw new Error("ลิงก์ใบแจ้งค่าน้ำไม่ถูกต้อง");
+    }
+
+    return http.get(
+        `/billing/public/${encodeURIComponent(token)}`,
+        { auth: false }
+    );
+}
 
 // ========================================
 // RESIDENT PROMPTPAY QR

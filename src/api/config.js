@@ -12,6 +12,9 @@ export const API_BASE_URL = (
 
 const TOKEN_KEY = "smart-village-auth-token";
 
+/**
+ * Custom API Error
+ */
 export class ApiError extends Error {
     constructor(message, status, details) {
         super(message);
@@ -71,6 +74,11 @@ async function parseErrorResponse(response) {
 
 /**
  * ส่งคำขอไปยัง Backend
+ *
+ * options:
+ * - auth: false ไม่แนบ Authorization Token
+ * - responseType: "blob" รับข้อมูลเป็น Blob
+ * - headers: กำหนด Header เพิ่มเติม
  */
 async function request(path, options = {}) {
     const normalizedPath = String(path).startsWith("/")
@@ -79,15 +87,22 @@ async function request(path, options = {}) {
 
     const url = `${API_BASE_URL}${normalizedPath}`;
 
-    const token = getAuthToken();
+    // แนบ Token ตามปกติ ยกเว้นกำหนด auth: false
+    const shouldAttachAuth = options.auth !== false;
+
+    const token = shouldAttachAuth
+        ? getAuthToken()
+        : null;
 
     const headers = {
         Accept: options.responseType === "blob"
             ? "image/*, application/json"
             : "application/json",
+
         ...(token
             ? { Authorization: `Bearer ${token}` }
             : {}),
+
         ...(options.headers || {})
     };
 

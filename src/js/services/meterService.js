@@ -1,9 +1,11 @@
+
 // src/js/services/meterService.js
 // Smart Village - Meter Service
 
 import {
     fetchMeterWorkspace,
     fetchMeterReadingById,
+    fetchMeterReadingHistory,
     createMeterReading as apiCreateMeterReading,
     updateMeterReading as apiUpdateMeterReading,
     deleteMeterReading as apiDeleteMeterReading,
@@ -14,7 +16,6 @@ import {
     meterStore
 } from "../state/store.js";
 
-
 // =========================================================
 // Constants
 // =========================================================
@@ -24,43 +25,22 @@ const FIRST_LIVE_MONTH = "2026-10";
 const SELECTED_MONTH_KEY =
     "smart-village-meter-selected-month";
 
-
 // =========================================================
 // Helpers
 // =========================================================
 
 function normalizeMeter(raw) {
-
     if (!raw) {
         return null;
     }
 
-
     return {
-
-        ReadingID:
-            raw.ReadingID ??
-            null,
-
-        MeterID:
-            raw.MeterID ??
-            null,
-
-        CustomerID:
-            raw.CustomerID ??
-            null,
-
-        CustomerCode:
-            raw.CustomerCode ??
-            "",
-
-        CustomerName:
-            raw.CustomerName ??
-            "",
-
-        HouseNo:
-            raw.HouseNo ??
-            "-",
+        ReadingID: raw.ReadingID ?? null,
+        MeterID: raw.MeterID ?? null,
+        CustomerID: raw.CustomerID ?? null,
+        CustomerCode: raw.CustomerCode ?? "",
+        CustomerName: raw.CustomerName ?? "",
+        HouseNo: raw.HouseNo ?? "-",
 
         PreviousReading:
             raw.PreviousReading === null ||
@@ -80,26 +60,12 @@ function normalizeMeter(raw) {
                 ? null
                 : Number(raw.UsageUnit),
 
-        ReadingDate:
-            raw.ReadingDate ??
-            null,
-
-        ReaderID:
-            raw.ReaderID ??
-            null,
-
-        Status:
-            raw.Status ??
-            "Pending",
-
-        VerifiedAt:
-            raw.VerifiedAt ??
-            null
-
+        ReadingDate: raw.ReadingDate ?? null,
+        ReaderID: raw.ReaderID ?? null,
+        Status: raw.Status ?? "Pending",
+        VerifiedAt: raw.VerifiedAt ?? null
     };
-
 }
-
 
 // =========================================================
 // Month Helpers
@@ -109,103 +75,63 @@ function normalizeMonths(
     months = [],
     selectedMonth = FIRST_LIVE_MONTH
 ) {
-
-    const uniqueMonths =
-        new Set(
-            months.filter(Boolean)
-        );
-
+    const uniqueMonths = new Set(
+        months.filter(Boolean)
+    );
 
     // ต้องมีเดือนที่กำลังเปิดอยู่เสมอ
-    uniqueMonths.add(
-        selectedMonth
-    );
+    uniqueMonths.add(selectedMonth);
+    uniqueMonths.add(FIRST_LIVE_MONTH);
 
-
-    uniqueMonths.add(
-        FIRST_LIVE_MONTH
-    );
-
-
-    return Array.from(
-        uniqueMonths
-    ).sort();
-
+    return Array.from(uniqueMonths).sort();
 }
-
 
 // =========================================================
 // Selected Month Persistence
 // =========================================================
 
 export function getSavedMeterMonth() {
-
     try {
-
-        const saved =
-            localStorage.getItem(
-                SELECTED_MONTH_KEY
-            );
-
+        const saved = localStorage.getItem(
+            SELECTED_MONTH_KEY
+        );
 
         if (
             saved &&
             /^\d{4}-\d{2}$/.test(saved)
         ) {
-
             return saved;
-
         }
-
-    }
-
-    catch (err) {
-
+    } catch (err) {
         console.warn(
             "Unable to read saved meter month:",
             err
         );
-
     }
 
-
     return FIRST_LIVE_MONTH;
-
 }
 
-
 export function saveMeterMonth(month) {
-
     if (
         !month ||
         !/^\d{4}-\d{2}$/.test(month)
     ) {
-
         return;
-
     }
 
-
     try {
-
         localStorage.setItem(
             SELECTED_MONTH_KEY,
             month
         );
-
-    }
-
-    catch (err) {
-
+    } catch (err) {
         console.warn(
             "Unable to save meter month:",
             err
         );
-
     }
-
 }
-
 
 // =========================================================
 // Filter
@@ -217,280 +143,207 @@ function applyFilters(
     statusFilter,
     pendingOnly
 ) {
+    const keyword = (searchTerm ?? "")
+        .trim()
+        .toLowerCase();
 
-    const keyword =
-        (searchTerm ?? "")
-            .trim()
-            .toLowerCase();
+    return readings.filter((reading) => {
+        const customerCode = String(
+            reading.CustomerCode ?? ""
+        ).toLowerCase();
 
+        const customerName = String(
+            reading.CustomerName ?? ""
+        ).toLowerCase();
 
-    return readings.filter(
-        (reading) => {
+        const houseNo = String(
+            reading.HouseNo ?? ""
+        ).toLowerCase();
 
-            const customerCode =
-                String(
-                    reading.CustomerCode ?? ""
-                ).toLowerCase();
+        const matchSearch =
+            !keyword ||
+            customerCode.includes(keyword) ||
+            customerName.includes(keyword) ||
+            houseNo.includes(keyword);
 
-            const customerName =
-                String(
-                    reading.CustomerName ?? ""
-                ).toLowerCase();
+        const matchStatus =
+            statusFilter === "all" ||
+            reading.Status === statusFilter;
 
-            const houseNo =
-                String(
-                    reading.HouseNo ?? ""
-                ).toLowerCase();
+        const matchPending =
+            !pendingOnly ||
+            reading.Status === "Pending";
 
-
-            const matchSearch =
-                !keyword ||
-                customerCode.includes(keyword) ||
-                customerName.includes(keyword) ||
-                houseNo.includes(keyword);
-
-
-            const matchStatus =
-                statusFilter === "all" ||
-                reading.Status === statusFilter;
-
-
-            const matchPending =
-                !pendingOnly ||
-                reading.Status === "Pending";
-
-
-            return (
-                matchSearch &&
-                matchStatus &&
-                matchPending
-            );
-
-        }
-    );
-
+        return (
+            matchSearch &&
+            matchStatus &&
+            matchPending
+        );
+    });
 }
-
 
 // =========================================================
 // Recompute Filtered
 // =========================================================
 
 function recomputeFiltered() {
-
-    const state =
-        meterStore.getState();
-
+    const state = meterStore.getState();
 
     meterStore.setState({
-
-        filteredReadings:
-            applyFilters(
-                state.readings,
-                state.searchTerm,
-                state.statusFilter,
-                state.pendingOnly
-            )
-
+        filteredReadings: applyFilters(
+            state.readings,
+            state.searchTerm,
+            state.statusFilter,
+            state.pendingOnly
+        )
     });
-
 }
-
 
 // =========================================================
 // Load Meter Workspace
 // =========================================================
 
-export async function loadMeterReadings(
-    month = null
-) {
-
+export async function loadMeterReadings(month = null) {
     meterStore.setState({
-
         loading: true,
-
         error: null
-
     });
 
-
     try {
-
-        // ---------------------------------------------
         // ใช้เดือนที่ส่งมา
         // ถ้าไม่มี ใช้เดือนที่จำไว้
-        // ---------------------------------------------
-
         const requestedMonth =
             month ||
             getSavedMeterMonth() ||
             FIRST_LIVE_MONTH;
 
-
-        // ---------------------------------------------
         // Save เดือนล่าสุด
-        // ---------------------------------------------
+        saveMeterMonth(requestedMonth);
 
-        saveMeterMonth(
+        // เรียก Backend
+        const response = await fetchMeterWorkspace(
             requestedMonth
         );
 
-
-        // ---------------------------------------------
-        // เรียก Backend
-        // ---------------------------------------------
-
-        const response =
-            await fetchMeterWorkspace(
-                requestedMonth
-            );
-
-
-        // ---------------------------------------------
         // Normalize Readings
-        // ---------------------------------------------
+        const readings = (response?.data ?? [])
+            .map(normalizeMeter)
+            .filter(Boolean);
 
-        const readings =
-            (response?.data ?? [])
-                .map(normalizeMeter)
-                .filter(Boolean);
-
-
-        // ---------------------------------------------
         // Normalize Months
-        // ---------------------------------------------
+        const months = normalizeMonths(
+            response?.months ?? [],
+            requestedMonth
+        );
 
-        const months =
-            normalizeMonths(
-                response?.months ?? [],
-                requestedMonth
-            );
-
-
-        // ---------------------------------------------
-        // IMPORTANT
         // ใช้ requestedMonth เป็นเดือนปัจจุบัน
         // ไม่ปล่อยให้ Backend เปลี่ยนกลับ
-        // ---------------------------------------------
+        const currentMonth = requestedMonth;
 
-        const currentMonth =
-            requestedMonth;
-
-
-        // ---------------------------------------------
         // Update Store
-        // ---------------------------------------------
-
         meterStore.setState({
-
             readings,
-
             months,
-
-            monthFilter:
-                currentMonth,
-
+            monthFilter: currentMonth,
             loading: false,
-
-            lastFetchedAt:
-                new Date().toISOString(),
-
+            lastFetchedAt: new Date().toISOString(),
             error: null
-
         });
 
-
-        // ---------------------------------------------
         // Apply Filter
-        // ---------------------------------------------
-
         recomputeFiltered();
 
-
         return readings;
-
-    }
-
-    catch (err) {
-
+    } catch (err) {
         meterStore.setState({
-
             loading: false,
-
             error:
                 err?.message ||
                 "ไม่สามารถโหลดข้อมูลมิเตอร์ได้"
-
         });
 
-
         throw err;
-
     }
-
 }
-
 
 // =========================================================
 // Get Single Reading
 // =========================================================
 
-export async function getMeterReading(
-    id
-) {
-
-    const response =
-        await fetchMeterReadingById(
-            id
-        );
-
+export async function getMeterReading(id) {
+    const response = await fetchMeterReadingById(id);
 
     return normalizeMeter(
-        response?.data ||
-        response
+        response?.data || response
     );
-
 }
 
+// =========================================================
+// Load Meter Reading History
+// =========================================================
+
+/**
+ * โหลดประวัติการอ่านมิเตอร์ตาม MeterID
+ *
+ * แสดงข้อมูลประวัติทั้งหมดของมิเตอร์แต่ละเครื่อง
+ * โดยไม่คำนวณหรือแก้ไข UsageUnit ที่จัดเก็บในฐานข้อมูล
+ */
+export async function loadMeterReadingHistory(meterId) {
+    if (
+        meterId === null ||
+        meterId === undefined ||
+        String(meterId).trim() === "" ||
+        !Number.isInteger(Number(meterId)) ||
+        Number(meterId) <= 0
+    ) {
+        throw new Error("MeterID ไม่ถูกต้อง");
+    }
+
+    const response = await fetchMeterReadingHistory(
+        meterId
+    );
+
+    if (!response || response.success !== true) {
+        throw new Error(
+            response?.message ||
+            "ไม่สามารถโหลดประวัติการอ่านมิเตอร์ได้"
+        );
+    }
+
+    return {
+        meterId: response.meterId ?? Number(meterId),
+        total: Number(response.total ?? 0),
+        data: Array.isArray(response.data)
+            ? response.data
+            : []
+    };
+}
 
 // =========================================================
 // Add Meter Reading
 // =========================================================
 
-export async function addMeterReading(
-    payload
-) {
+export async function addMeterReading(payload) {
+    const response = await apiCreateMeterReading(
+        payload
+    );
 
-    const response =
-        await apiCreateMeterReading(
-            payload
-        );
-
-
-    const state =
-        meterStore.getState();
-
+    const state = meterStore.getState();
 
     await loadMeterReadings(
         state.monthFilter
     );
 
-
     return normalizeMeter(
-        response?.data ||
-        response
+        response?.data || response
     );
-
 }
-
 
 // =========================================================
 // Edit Meter Reading
 // =========================================================
 
-
 export async function editMeterReading(id, payload) {
-
     console.log("EDIT METER READING");
     console.log("ReadingID:", id);
     console.log("Payload:", payload);
@@ -519,7 +372,8 @@ export async function editMeterReading(id, payload) {
 
     const readings = state.readings.map(
         (reading) =>
-            String(reading.ReadingID) === String(updated.ReadingID)
+            String(reading.ReadingID) ===
+            String(updated.ReadingID)
                 ? updated
                 : reading
     );
@@ -531,121 +385,76 @@ export async function editMeterReading(id, payload) {
     return updated;
 }
 
-
-
 // =========================================================
 // Delete Meter Reading
 // =========================================================
 
-export async function removeMeterReading(
-    id
-) {
+export async function removeMeterReading(id) {
+    await apiDeleteMeterReading(id);
 
-    await apiDeleteMeterReading(
-        id
-    );
-
-
-    const state =
-        meterStore.getState();
-
+    const state = meterStore.getState();
 
     await loadMeterReadings(
         state.monthFilter
     );
-
 }
-
 
 // =========================================================
 // Search
 // =========================================================
 
-export function setSearchTerm(
-    term
-) {
-
-    const state =
-        meterStore.getState();
-
+export function setSearchTerm(term) {
+    const state = meterStore.getState();
 
     meterStore.setState({
+        searchTerm: term,
 
-        searchTerm:
+        filteredReadings: applyFilters(
+            state.readings,
             term,
-
-        filteredReadings:
-            applyFilters(
-                state.readings,
-                term,
-                state.statusFilter,
-                state.pendingOnly
-            )
-
+            state.statusFilter,
+            state.pendingOnly
+        )
     });
-
 }
-
 
 // =========================================================
 // Status Filter
 // =========================================================
 
-export function setStatusFilter(
-    status
-) {
-
-    const state =
-        meterStore.getState();
-
+export function setStatusFilter(status) {
+    const state = meterStore.getState();
 
     meterStore.setState({
+        statusFilter: status,
 
-        statusFilter:
+        filteredReadings: applyFilters(
+            state.readings,
+            state.searchTerm,
             status,
-
-        filteredReadings:
-            applyFilters(
-                state.readings,
-                state.searchTerm,
-                status,
-                state.pendingOnly
-            )
-
+            state.pendingOnly
+        )
     });
-
 }
-
 
 // =========================================================
 // Pending Only
 // =========================================================
 
-export function setPendingOnly(
-    value
-) {
-
-    const state =
-        meterStore.getState();
-
+export function setPendingOnly(value) {
+    const state = meterStore.getState();
 
     meterStore.setState({
+        pendingOnly: value,
 
-        pendingOnly:
-            value,
-
-        filteredReadings:
-            applyFilters(
-                state.readings,
-                state.searchTerm,
-                state.statusFilter,
-                value
-            )
-
+        filteredReadings: applyFilters(
+            state.readings,
+            state.searchTerm,
+            state.statusFilter,
+            value
+        )
     });
-
 }
-
 
 // =========================================================
 // Generate New Month
@@ -655,27 +464,14 @@ export async function generateNewMonth(
     fromMonth,
     toMonth
 ) {
-
-    const response =
-        await apiGenerateMeterMonth({
-
-            fromMonth,
-
-            toMonth
-
-        });
-
-
-    saveMeterMonth(
+    const response = await apiGenerateMeterMonth({
+        fromMonth,
         toMonth
-    );
+    });
 
+    saveMeterMonth(toMonth);
 
-    await loadMeterReadings(
-        toMonth
-    );
-
+    await loadMeterReadings(toMonth);
 
     return response;
-
 }

@@ -1,27 +1,38 @@
 
 /* src/api/authApi.js */
 
-import { http } from "./config.js";
+import {
+    http,
+    resetSessionExpiredNotification
+} from "./config.js";
 
 /**
  * เข้าสู่ระบบด้วย Username / Password
  * Backend: POST /api/auth/login
  */
-export function loginUser(Username, Password) {
-    return http.post("/auth/login", {
+export async function loginUser(Username, Password) {
+    const result = await http.post("/auth/login", {
         Username,
         Password
     });
+
+    resetSessionExpiredNotification();
+
+    return result;
 }
 
 /**
  * เข้าสู่ระบบด้วย LINE Login
  * Backend: POST /api/auth/line-login
  */
-export function lineLoginUser(lineIdToken) {
-    return http.post("/auth/line-login", {
+export async function lineLoginUser(lineIdToken) {
+    const result = await http.post("/auth/line-login", {
         lineIdToken
     });
+
+    resetSessionExpiredNotification();
+
+    return result;
 }
 
 /**
@@ -40,36 +51,29 @@ export function registerUser(data) {
 }
 
 /**
- * ยืนยันการสมัครสมาชิกหลัง Admin อนุมัติ
- * Backend: POST /api/auth/registration-requests/:requestId/complete
- */
-export function completeRegistration(requestId, lineIdToken) {
-    return http.post(`/auth/registration-requests/${requestId}/complete`, {
-        lineIdToken
-    });
-}
-
-/**
- * ตรวจสอบสถานะ Session ปัจจุบัน
+ * ตรวจสอบ Session ปัจจุบัน
  * Backend: GET /api/auth/session
  */
-export function getSession() {
+export async function getSession() {
     return http.get("/auth/session");
 }
 
 /**
- * ต่ออายุ Session อีก 15 นาที
+ * ต่ออายุ Session อีก 30 นาที
+ * Backend: POST /api/auth/session/extend
  */
-export function extendSession() {
+export async function extendSession() {
     return http.post("/auth/session/extend", {});
 }
 
 /**
  * ออกจากระบบและยกเลิก Session
+ * Backend: POST /api/auth/logout
  */
-export function logoutUser() {
+export async function logoutUser() {
     return http.post("/auth/logout", {});
 }
+
 /**
  * ตรวจสอบตัวตนผ่าน LINE เพื่อขอรีเซ็ตรหัสผ่าน
  * Backend: POST /api/auth/password-reset/verify-line

@@ -47,9 +47,10 @@ export function fetchPublicBillDetail(token) {
         throw new Error("ลิงก์ใบแจ้งค่าน้ำไม่ถูกต้อง");
     }
 
+    // ใช้ JWT จาก Session เดิม
+    // Backend จะตรวจสอบว่าเป็นเจ้าของบิลหรือไม่
     return http.get(
-        `/billing/public/${encodeURIComponent(token)}`,
-        { auth: false }
+        `/billing/public/${encodeURIComponent(token)}`
     );
 }
 

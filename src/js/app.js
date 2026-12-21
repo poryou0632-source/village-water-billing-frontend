@@ -161,7 +161,9 @@ let routeGeneration = 0;
 let sessionStarting = false;
 let sessionWarningElement = null;
 let sessionWarningStyle = null;
+
 let handlingSessionExpiry = false;
+let logoutInProgress = false;
 
 // -------------------------------------
 // DOM Elements
@@ -186,7 +188,7 @@ const pageTitle = document.getElementById("pageTitle");
 // -------------------------------------
 
 async function handleAuthSessionExpired(event) {
-    if (handlingSessionExpiry) return;
+    if (handlingSessionExpiry || logoutInProgress) return;
 
     handlingSessionExpiry = true;
 
@@ -486,16 +488,16 @@ function showSessionWarning(show) {
     continueButton?.focus();
 }
 
-// -------------------------------------
-// Continue Session Handler
-// -------------------------------------
+ // -------------------------------------
+ // Continue Session
+ // -------------------------------------
 
 async function handleContinueSession() {
-    const button = document.getElementById(
-        "continueSessionButton"
+    const button = sessionWarningElement?.querySelector(
+        "#continueSessionButton"
     );
 
-    if (!button) return;
+    if (!button || button.disabled) return;
 
     button.disabled = true;
     button.textContent = "กำลังต่ออายุ Session...";
@@ -504,23 +506,28 @@ async function handleContinueSession() {
         const success = await continueSession();
 
         if (success) {
+            // ต่ออายุสำเร็จ ปิดหน้าต่างแจ้งเตือน
             showSessionWarning(false);
-        } else {
-            button.textContent = "ต่ออายุไม่สำเร็จ";
+
+            button.textContent = "ใช้งานต่อ";
+            return;
         }
+
+        // ต่ออายุไม่สำเร็จ
+        button.textContent = "ต่ออายุไม่สำเร็จ - ลองอีกครั้ง";
 
     } catch (error) {
         console.error(
-            "Continue session error:",
+            "[SESSION] Continue session failed:",
             error
         );
 
-        button.textContent = "ต่ออายุไม่สำเร็จ";
+        button.textContent = "เชื่อมต่อไม่สำเร็จ - ลองอีกครั้ง";
 
     } finally {
-        if (document.getElementById("continueSessionButton")) {
+        // เปิดให้กดลองใหม่
+        if (button.isConnected) {
             button.disabled = false;
-            button.textContent = "ใช้งานต่อ";
         }
     }
 }
@@ -557,18 +564,25 @@ function handleSessionLogout(reason = "Session หมดอายุ") {
 
     hideApplicationNavigation();
 
-    setAuthPage("login");
+    // หน้า Public Bill ไม่ควรถูกเปลี่ยน URL ไปหน้า Login
+    if (!isPublicBillRoute()) {
+        setAuthPage("login");
+        showLoginScreen();
 
-    showLoginScreen();
+        const errorBox = content?.querySelector("#loginError");
 
-    const errorBox = content?.querySelector("#loginError");
+        if (errorBox) {
+            errorBox.textContent =
+                reason || "Session หมดอายุ กรุณาเข้าสู่ระบบใหม่";
 
-    if (errorBox) {
-        errorBox.textContent =
-            reason || "Session หมดอายุ กรุณาเข้าสู่ระบบใหม่";
+            errorBox.hidden = false;
+        }
 
-        errorBox.hidden = false;
+        return;
     }
+
+    // คงหน้า Public Bill ไว้
+    mountProtectedPublicBill(getPublicBillToken());
 }
 
 // -------------------------------------
@@ -612,6 +626,7 @@ async function initializeSessionManagement() {
     }
 }
 
+
 // -------------------------------------
 // Session Connection Error
 // -------------------------------------
@@ -650,11 +665,64 @@ function showSessionConnectionError() {
         </div>
     `;
 
+    // -------------------------------------
+    // Retry Session
+    // -------------------------------------
+
     content
         .querySelector("#retrySessionButton")
         ?.addEventListener("click", async () => {
-            await showAuthenticatedApp();
+            const retryButton = content.querySelector(
+                "#retrySessionButton"
+            );
+
+            const backButton = content.querySelector(
+                "#backToLoginButton"
+            );
+
+            if (retryButton) {
+                retryButton.disabled = true;
+                retryButton.textContent = "กำลังตรวจสอบ...";
+            }
+
+            if (backButton) {
+                backButton.disabled = true;
+            }
+
+            try {
+                // หยุด Session Manager ตัวเดิมก่อนเริ่มตรวจสอบใหม่
+                stopSessionManager();
+
+                // ตรวจสอบ Session และเปิดหน้าหลักอีกครั้ง
+                await showAuthenticatedApp();
+
+            } catch (error) {
+                console.error(
+                    "Retry session verification failed:",
+                    error
+                );
+
+                // หากยังอยู่หน้าแจ้งเตือน ให้แสดงปุ่มลองใหม่อีกครั้ง
+                if (content?.isConnected) {
+                    showSessionConnectionError();
+                }
+
+            } finally {
+                // คืนค่าปุ่ม เฉพาะกรณีที่ยังเป็นปุ่มเดิม
+                if (retryButton?.isConnected) {
+                    retryButton.disabled = false;
+                    retryButton.textContent = "ลองอีกครั้ง";
+                }
+
+                if (backButton?.isConnected) {
+                    backButton.disabled = false;
+                }
+            }
         });
+
+    // -------------------------------------
+    // Back to Login
+    // -------------------------------------
 
     content
         .querySelector("#backToLoginButton")
@@ -768,6 +836,24 @@ function clearLINERegistrationState() {
             error
         );
     }
+}
+// -------------------------------------
+// Public Bill QR Route
+// -------------------------------------
+
+function isPublicBillRoute() {
+    const url = new URL(window.location.href);
+    return url.searchParams.get("page") === "public-bill";
+}
+
+function getPublicBillToken() {
+    const url = new URL(window.location.href);
+
+    if (url.searchParams.get("page") !== "public-bill") {
+        return null;
+    }
+
+    return url.searchParams.get("token");
 }
 
 // -------------------------------------
@@ -1420,6 +1506,53 @@ function updateNavigationVisibility(role) {
 }
 
 // -------------------------------------
+// Mount Protected Public Bill
+// -------------------------------------
+
+async function mountProtectedPublicBill(publicToken) {
+    hideApplicationNavigation();
+
+    activeCleanup?.();
+    activeCleanup = null;
+
+    loginCleanup?.();
+    loginCleanup = null;
+
+    routeGeneration++;
+
+    try {
+        const cleanup = await mountPublicBillModule(
+            content,
+            publicToken
+        );
+
+        activeCleanup =
+            typeof cleanup === "function"
+                ? cleanup
+                : null;
+
+    } catch (error) {
+        console.error(
+            "[PUBLIC BILL] Cannot mount protected bill:",
+            error
+        );
+
+        if (content) {
+            content.innerHTML = `
+                <div class="card">
+                    <div class="empty-state">
+                        <h3>ไม่สามารถเปิดใบแจ้งค่าน้ำได้</h3>
+                        <p>
+                            กรุณาลองใหม่อีกครั้ง
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+    }
+}
+
+// -------------------------------------
 // Authenticated Application
 // -------------------------------------
 
@@ -1446,6 +1579,32 @@ async function showAuthenticatedApp() {
     const currentUser = getSavedUser();
 
     if (!currentUser) {
+        return;
+    }
+
+    // หากเข้ามาจาก QR Code ให้เปิดบิลเดิม
+    // หลังตรวจสอบ Session กับ Backend สำเร็จแล้ว
+    if (isPublicBillRoute()) {
+        // QR Bill อนุญาตเฉพาะลูกบ้าน
+        if (currentUser.Role !== "Resident") {
+            hideApplicationNavigation();
+
+            content.innerHTML = `
+                <div class="card">
+                    <div class="empty-state">
+                        <h3>ไม่มีสิทธิ์เข้าถึงใบแจ้งค่าน้ำ</h3>
+                        <p>
+                            หน้านี้สงวนสิทธิ์สำหรับบัญชีลูกบ้านเท่านั้น
+                        </p>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        const publicToken = getPublicBillToken();
+
+        await mountProtectedPublicBill(publicToken);
         return;
     }
 
@@ -1699,65 +1858,6 @@ async function checkApiStatus() {
 // -------------------------------------
 
 export async function startApp() {
-    // =====================================
-    // PUBLIC BILL QR ROUTE
-    // ตรวจสอบก่อนเริ่ม LIFF และ Authentication
-    // =====================================
-
-    const url = new URL(window.location.href);
-    const requestedPage = url.searchParams.get("page");
-
-    if (requestedPage === "public-bill") {
-        const publicToken = url.searchParams.get("token");
-
-        console.info("[PUBLIC BILL] Opening public bill page");
-
-        // ซ่อน Navigation ของระบบหลัก
-        hideApplicationNavigation();
-
-        // หยุด Module เดิม หากมี
-        activeCleanup?.();
-        activeCleanup = null;
-
-        loginCleanup?.();
-        loginCleanup = null;
-
-        routeGeneration++;
-
-        try {
-            const cleanup = await mountPublicBillModule(
-                content,
-                publicToken
-            );
-
-            activeCleanup =
-                typeof cleanup === "function"
-                    ? cleanup
-                    : null;
-
-        } catch (error) {
-            console.error(
-                "[PUBLIC BILL] Cannot mount public bill:",
-                error
-            );
-
-            if (content) {
-                content.innerHTML = `
-                    <div class="card">
-                        <div class="empty-state">
-                            <h3>ไม่สามารถเปิดใบแจ้งค่าน้ำได้</h3>
-                            <p>
-                                กรุณาลองสแกน QR Code อีกครั้ง
-                            </p>
-                        </div>
-                    </div>
-                `;
-            }
-        }
-
-        // ห้ามทำงานต่อไปยัง LIFF หรือ Login
-        return;
-    }
 
     // =====================================
     // NORMAL APPLICATION START
@@ -1778,15 +1878,16 @@ export async function startApp() {
     // ตรวจสอบว่ากลับมาจาก LINE Registration หรือไม่
     const shouldReturnFromLINE = isReturningFromLINE();
 
-    if (shouldReturnFromLINE) {
+    // ตรวจสอบ Session ที่บันทึกไว้
+    const savedUser = getSavedUser();
+
+    if (shouldReturnFromLINE && !savedUser) {
         clearLINERegistrationState();
         showLoginScreen(true);
         return;
     }
 
-    // ตรวจสอบ Session ที่บันทึกไว้
-    const savedUser = getSavedUser();
-
+    // หากมี Session ให้ตรวจสอบกับ Backend
     if (savedUser) {
         await showAuthenticatedApp();
         return;
@@ -1829,11 +1930,14 @@ export function navigate(route) {
 // Logout
 // -------------------------------------
 
-export function logout() {
-    // ป้องกันการเรียก Logout ซ้ำจากหลาย API / หลายปุ่ม
-    if (handlingSessionExpiry) return;
+export async function logout() {
+    if (logoutInProgress || handlingSessionExpiry) return;
 
-    // ให้ Session Manager ยกเลิก Session ที่ Backend
-    // เมื่อสำเร็จหรือหมดอายุ จะเรียก handleSessionLogout()
-    forceLogout("ผู้ใช้ออกจากระบบ");
+    logoutInProgress = true;
+
+    try {
+        await forceLogout("ผู้ใช้ออกจากระบบ");
+    } finally {
+        logoutInProgress = false;
+    }
 }

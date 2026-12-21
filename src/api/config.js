@@ -12,6 +12,20 @@ export const API_BASE_URL = (
 
 const TOKEN_KEY = "smart-village-auth-token";
 
+// ป้องกันการแจ้ง Session Expired ซ้ำ
+let sessionExpiredNotified = false;
+
+// Error Codes ที่เกี่ยวข้องกับ Authentication / Session
+const SESSION_ERROR_CODES = [
+    "SESSION_EXPIRED",
+    "SESSION_INVALID",
+    "TOKEN_INVALID",
+    "TOKEN_MISSING",
+    "AUTH_REQUIRED",
+    "ACCOUNT_INACTIVE",
+    "USER_NOT_FOUND"
+];
+
 /**
  * Custom API Error
  */
@@ -40,12 +54,22 @@ function getAuthToken() {
  */
 function notifySessionExpired(payload) {
     if (typeof window === "undefined") return;
+    if (sessionExpiredNotified) return;
+
+    sessionExpiredNotified = true;
 
     window.dispatchEvent(
         new CustomEvent("auth:session-expired", {
             detail: payload
         })
     );
+}
+
+/**
+ * เรียกเมื่อ Login สำเร็จ
+ */
+export function resetSessionExpiredNotification() {
+    sessionExpiredNotified = false;
 }
 
 /**
@@ -74,11 +98,6 @@ async function parseErrorResponse(response) {
 
 /**
  * ส่งคำขอไปยัง Backend
- *
- * options:
- * - auth: false ไม่แนบ Authorization Token
- * - responseType: "blob" รับข้อมูลเป็น Blob
- * - headers: กำหนด Header เพิ่มเติม
  */
 async function request(path, options = {}) {
     const normalizedPath = String(path).startsWith("/")
@@ -87,7 +106,6 @@ async function request(path, options = {}) {
 
     const url = `${API_BASE_URL}${normalizedPath}`;
 
-    // แนบ Token ตามปกติ ยกเว้นกำหนด auth: false
     const shouldAttachAuth = options.auth !== false;
 
     const token = shouldAttachAuth
@@ -117,7 +135,7 @@ async function request(path, options = {}) {
         config.body = JSON.stringify(options.body);
     }
 
-    // ส่งไฟล์ เช่น รูปมิเตอร์หรือสลิปการชำระเงิน
+    // ส่งไฟล์
     if (options.formData !== undefined) {
         delete config.headers["Content-Type"];
         config.body = options.formData;
@@ -146,12 +164,17 @@ async function request(path, options = {}) {
                 ? payload.message || payload.error
                 : `คำขอไม่สำเร็จ (HTTP ${response.status})`;
 
-        // ตรวจจับเฉพาะ Session ที่หมดอายุหรือถูกยกเลิก
+        const errorCode =
+            payload && typeof payload === "object"
+                ? payload.code
+                : null;
+
+        // แจ้ง Session Expired เฉพาะ Error ที่เกี่ยวข้องจริง
         if (
             response.status === 401 &&
-            payload &&
-            typeof payload === "object" &&
-            payload.code === "SESSION_EXPIRED"
+            shouldAttachAuth &&
+            token &&
+            SESSION_ERROR_CODES.includes(errorCode)
         ) {
             notifySessionExpired(payload);
         }
@@ -163,12 +186,12 @@ async function request(path, options = {}) {
         );
     }
 
-    // รับข้อมูลภาพ เช่น สลิปการชำระเงิน
+    // รับข้อมูลภาพ
     if (options.responseType === "blob") {
         return response.blob();
     }
 
-    // รับข้อมูล JSON หรือ Text ตามปกติ
+    // รับ JSON หรือ Text
     const contentType =
         response.headers.get("content-type") || "";
 

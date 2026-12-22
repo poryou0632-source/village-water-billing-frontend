@@ -1,4 +1,7 @@
 // src/modules/billing/index.js
+import {
+    exportMonth58
+} from "../../utils/mp210V22.js";
 
 import {
     loadBills,
@@ -37,8 +40,6 @@ import {
 import "./billing.css";
 
 import { fetchBillingDetail } from "../../api/billingApi.js";
-
-import { API_BASE_URL } from "../../api/config.js";
 
 // =====================================
 // Mount Billing Module
@@ -189,23 +190,75 @@ async function openBillingDetail(billId) {
     // Export Billing PDF
     // =====================================
 
-function exportPDF() {
-    const month = document
-        .getElementById("billingMonth")
-        ?.value;
+async function exportPDF() {
+    try {
+        const month = document
+            .getElementById("billingMonth")
+            ?.value;
 
-    if (!month) {
-        alert("กรุณาเลือกเดือน");
-        return;
+        if (!month) {
+            alert("กรุณาเลือกเดือน");
+            return;
+        }
+
+        const state = billingStore.getState();
+
+        const bills = state.bills ?? [];
+
+        if (!bills.length) {
+            alert("ไม่พบรายการบิลในเดือนที่เลือก");
+            return;
+        }
+
+        const ids = bills
+            .map(bill => bill.BillID)
+            .filter(id => id !== null && id !== undefined);
+
+        if (!ids.length) {
+            alert("ไม่พบเลขที่บิลสำหรับสร้าง PDF");
+            return;
+        }
+
+        if (!confirm(`ต้องการสร้าง PDF จำนวน ${ids.length} บิล ใช่หรือไม่?`)) {
+            return;
+        }
+
+        await exportMonth58(
+            ids,
+
+            async (billId) => {
+                const result = await fetchBillingDetail(billId);
+
+                console.log("ตรวจสอบสถานะบิล:", billId, result?.data?.Status);
+                
+                if (!result?.success || !result.data) {
+                    throw new Error(
+                        result?.message ||
+                        `ไม่สามารถโหลดรายละเอียดบิล ${billId} ได้`
+                    );
+                }
+
+                return result.data;
+            },
+
+            month,
+
+            (message) => {
+                console.log("[MP210 PDF]", message);
+            }
+        );
+
+        alert("สร้างไฟล์ PDF เรียบร้อยแล้ว");
+
+    } catch (err) {
+        console.error("Export MP210 PDF Error:", err);
+
+        alert(
+            err.message ||
+            "ไม่สามารถสร้างไฟล์ PDF ได้"
+        );
     }
-
-    const url =
-        `${API_BASE_URL}/billing/export/pdf?month=${encodeURIComponent(month)}`;
-
-    window.open(url, "_blank");
 }
-
-
 
     // =====================================
     // Events

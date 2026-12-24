@@ -117,9 +117,9 @@ export function validateCustomer(data = {}) {
   };
 }
 
- // ============================================================
- // METER READING VALIDATION
- // ============================================================
+// ============================================================
+// METER READING VALIDATION
+// ============================================================
 
 // Meter register: 0 - 9,999
 const METER_REGISTER_CYCLE = 10000;
@@ -140,6 +140,10 @@ const HIGH_USAGE_THRESHOLD = 200;
  * 2. General decrease: absolute difference
  * 3. Likely rollover: (10000 - previous) + current
  *
+ * When previousReading is NULL:
+ * - Allow saving currentReading.
+ * - Return usage = null because usage cannot be calculated.
+ *
  * Anomaly warnings do not block saving.
  */
 export function validateMeterReading({
@@ -151,7 +155,10 @@ export function validateMeterReading({
   const warnings = [];
   const current = Number(currentReading);
 
+  // ----------------------------------------------------------
   // Validate current reading
+  // ----------------------------------------------------------
+
   if (
     currentReading === '' ||
     currentReading === null ||
@@ -171,75 +178,104 @@ export function validateMeterReading({
     };
   }
 
-  const previous = Number(previousReading);
+  // ----------------------------------------------------------
+  // Check whether previous reading exists
+  // ----------------------------------------------------------
 
-  // Validate previous reading
-  if (
-    !Number.isFinite(previous) ||
-    previous < 0 ||
-    previous >= METER_REGISTER_CYCLE
-  ) {
-    return {
-      valid: false,
-      usage: 0,
-      warnings: [{
-        type: 'error',
-        code: 'INVALID_PREVIOUS',
-        message: 'ไม่พบเลขมิเตอร์ครั้งก่อนที่ถูกต้อง'
-      }]
-    };
-  }
+  const hasPrevious =
+    previousReading !== null &&
+    previousReading !== undefined &&
+    String(previousReading).trim() !== '';
 
-  let usage;
+  let usage = null;
   let isRollover = false;
 
-  if (current < previous) {
-    // Check whether the readings are likely to indicate rollover
-    if (
-      previous >= ROLLOVER_PREVIOUS_MIN &&
-      current <= ROLLOVER_CURRENT_MAX
-    ) {
-      usage = (METER_REGISTER_CYCLE - previous) + current;
-      isRollover = true;
-
-      warnings.push({
-        type: 'warning',
-        code: 'METER_ROLLOVER',
-        message: 'ตรวจพบแนวโน้มมิเตอร์วนรอบ กรุณาตรวจสอบเลขมิเตอร์'
-      });
-    } else {
-      // General decrease: retain the village's existing calculation rule
-      usage = Math.abs(current - previous);
-
-      warnings.push({
-        type: 'warning',
-        code: 'READING_DECREASE',
-        message: 'เลขมิเตอร์ครั้งปัจจุบันลดลงจากครั้งก่อน กรุณาตรวจสอบความถูกต้อง'
-      });
-    }
-  } else {
-    usage = current - previous;
-  }
-
-  // Zero usage
-  if (usage === 0) {
+  if (!hasPrevious) {
+    // No previous reading:
+    // Allow saving current reading without calculating usage.
     warnings.push({
       type: 'info',
-      code: 'ZERO',
-      message: 'เดือนนี้ไม่มีการใช้น้ำ'
+      code: 'MISSING_PREVIOUS',
+      message: 'ยังไม่มีเลขมิเตอร์ครั้งก่อน จึงยังไม่สามารถคำนวณปริมาณการใช้น้ำได้'
     });
+  } else {
+    const previous = Number(previousReading);
+
+    // --------------------------------------------------------
+    // Validate previous reading
+    // --------------------------------------------------------
+
+    if (
+      !Number.isFinite(previous) ||
+      previous < 0 ||
+      previous >= METER_REGISTER_CYCLE
+    ) {
+      return {
+        valid: false,
+        usage: 0,
+        warnings: [{
+          type: 'error',
+          code: 'INVALID_PREVIOUS',
+          message: 'เลขมิเตอร์ครั้งก่อนไม่ถูกต้อง'
+        }]
+      };
+    }
+
+    // --------------------------------------------------------
+    // Calculate water usage
+    // --------------------------------------------------------
+
+    if (current < previous) {
+      // Check whether the readings are likely to indicate rollover
+      if (
+        previous >= ROLLOVER_PREVIOUS_MIN &&
+        current <= ROLLOVER_CURRENT_MAX
+      ) {
+        usage = (METER_REGISTER_CYCLE - previous) + current;
+        isRollover = true;
+
+        warnings.push({
+          type: 'warning',
+          code: 'METER_ROLLOVER',
+          message: 'ตรวจพบแนวโน้มมิเตอร์วนรอบ กรุณาตรวจสอบเลขมิเตอร์'
+        });
+      } else {
+        // General decrease: retain the village's existing calculation rule
+        usage = Math.abs(current - previous);
+
+        warnings.push({
+          type: 'warning',
+          code: 'READING_DECREASE',
+          message: 'เลขมิเตอร์ครั้งปัจจุบันลดลงจากครั้งก่อน กรุณาตรวจสอบความถูกต้อง'
+        });
+      }
+    } else {
+      usage = current - previous;
+    }
+
+    // Zero usage
+    if (usage === 0) {
+      warnings.push({
+        type: 'info',
+        code: 'ZERO',
+        message: 'เดือนนี้ไม่มีการใช้น้ำ'
+      });
+    }
+
+    // High usage
+    if (usage > HIGH_USAGE_THRESHOLD) {
+      warnings.push({
+        type: 'warning',
+        code: 'HIGH_USAGE',
+        message: 'ใช้น้ำสูงผิดปกติ'
+      });
+    }
   }
 
-  // High usage
-  if (usage > HIGH_USAGE_THRESHOLD) {
-    warnings.push({
-      type: 'warning',
-      code: 'HIGH_USAGE',
-      message: 'ใช้น้ำสูงผิดปกติ'
-    });
-  }
-
+  // ----------------------------------------------------------
   // AI confidence
+  // ----------------------------------------------------------
+
   if (
     aiConfidence !== null &&
     Number.isFinite(Number(aiConfidence)) &&
@@ -252,7 +288,10 @@ export function validateMeterReading({
     });
   }
 
+  // ----------------------------------------------------------
   // Retake recommendation
+  // ----------------------------------------------------------
+
   if (requiresRetake) {
     warnings.push({
       type: 'warning',

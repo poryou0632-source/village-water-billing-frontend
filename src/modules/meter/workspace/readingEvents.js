@@ -1,7 +1,10 @@
 
 import { validateMeterReading } from "../../../utils/validator.js";
 import { toast } from "../../../js/ui/toast.js";
-import { editMeterReading } from "../../../js/services/meterService.js";
+import {
+    addMeterReading,
+    editMeterReading
+} from "../../../js/services/meterService.js";
 import { createMeterChangeRequest } from "../../../api/meterApi.js";
 import { openModal, closeModal } from "../../../js/ui/modal.js";
 import { escapeHtml } from "../../../utils/formatter.js";
@@ -437,9 +440,6 @@ function handleInputChange(event) {
     }
 }
 
-// ======================================
-// Save Meter Reading
-// ======================================
 
 async function handleSave(button) {
     const id = button.dataset.id;
@@ -459,26 +459,24 @@ async function handleSave(button) {
         return;
     }
 
+    const current = Number(input.value);
+
+    if (
+        !Number.isFinite(current) ||
+        current < 0 ||
+        current > 9999
+    ) {
+        toast.warning("กรุณากรอกเลขมิเตอร์ระหว่าง 0-9,999");
+        input.focus();
+        return;
+    }
+
     const previous =
         input.dataset.previous === ""
             ? null
             : Number(input.dataset.previous);
 
-    if (previous === null || !Number.isFinite(previous)) {
-        toast.warning(
-            "ไม่สามารถบันทึกได้ เนื่องจากไม่มีข้อมูลเลขมิเตอร์ครั้งก่อน"
-        );
-        return;
-    }
-
-    const current = Number(input.value);
-
-    if (!Number.isFinite(current) || current < 0) {
-        toast.warning("กรุณากรอกเลขมิเตอร์ให้ถูกต้อง");
-        input.focus();
-        return;
-    }
-
+    // ตรวจสอบความถูกต้องของเลขมิเตอร์
     const result = validateMeterReading({
         previousReading: previous,
         currentReading: current
@@ -488,8 +486,23 @@ async function handleSave(button) {
         toast.error(
             result.warnings[0]?.message || "เลขมิเตอร์ไม่ถูกต้อง"
         );
-
         input.focus();
+        return;
+    }
+
+    const meterID = Number(input.dataset.meterId);
+    const readingMonth = input.dataset.month;
+
+    if (
+        !Number.isInteger(meterID) ||
+        meterID <= 0
+    ) {
+        toast.error("ไม่พบ MeterID ที่ถูกต้อง");
+        return;
+    }
+
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(readingMonth || "")) {
+        toast.error("ไม่พบเดือนที่ต้องการบันทึก");
         return;
     }
 
@@ -497,7 +510,21 @@ async function handleSave(button) {
         `.ai-reading-btn[data-id="${id}"]`
     );
 
+    const uploadInput = document.querySelector(
+        `.meter-image-upload-input[data-id="${id}"]`
+    );
+
+    const readingID = Number(id);
+
+    const isExistingReading =
+        id !== "" &&
+        Number.isInteger(readingID) &&
+        readingID > 0;
+
+    const originalButtonText = button.innerHTML;
+
     try {
+        // ปิดการใช้งานระหว่างบันทึก
         button.disabled = true;
         input.disabled = true;
 
@@ -505,43 +532,51 @@ async function handleSave(button) {
             aiButton.disabled = true;
         }
 
+        if (uploadInput) {
+            uploadInput.disabled = true;
+        }
+
         button.textContent = "กำลังบันทึก...";
 
-        await editMeterReading(id, {
-            CurrentReading: current
-        });
-
-        const usageElement = document.getElementById(
-            `usage-${id}`
-        );
-
-        if (usageElement) {
-            usageElement.textContent = result.usage;
+        if (isExistingReading) {
+            // รายการเดิม: อัปเดตด้วย ReadingID
+            await editMeterReading(readingID, {
+                CurrentReading: current
+            });
+        } else {
+            // รายการใหม่: สร้างข้อมูลประจำเดือน
+            await addMeterReading({
+                MeterID: meterID,
+                ReadingMonth: readingMonth,
+                CurrentReading: current,
+                Status: "Confirmed"
+            });
         }
 
         toast.success("บันทึกข้อมูลสำเร็จ");
 
-        button.disabled = false;
+        // โหลดข้อมูลใหม่เพื่อรับสถานะล่าสุด
+        // และให้ปุ่มกลับไปเป็นสถานะตามข้อมูลจากระบบ
+        if (isExistingReading) {
+            const { loadMeterReadings } = await import(
+                "../../../js/services/meterService.js"
+            );
 
-        button.classList.remove(
-            "save-reading",
-            "btn-primary"
-        );
-
-        button.classList.add(
-            "edit-reading",
-            "btn-warning"
-        );
-
-        button.innerHTML = "✏️ แก้ไข";
+            await loadMeterReadings(readingMonth);
+        }
 
     } catch (error) {
+        // หากบันทึกไม่สำเร็จ ให้กลับมาแก้ไขได้
         input.disabled = false;
         button.disabled = false;
-        button.innerHTML = "💾 บันทึก";
+        button.innerHTML = originalButtonText;
 
         if (aiButton) {
             aiButton.disabled = false;
+        }
+
+        if (uploadInput) {
+            uploadInput.disabled = false;
         }
 
         toast.error(
@@ -549,6 +584,7 @@ async function handleSave(button) {
         );
     }
 }
+
 
 // ======================================
 // Edit Meter Reading
@@ -566,8 +602,10 @@ function handleEdit(button) {
         return;
     }
 
+    // เปิดช่องกรอกเลขมิเตอร์
     input.disabled = false;
 
+    // เปิดปุ่มถ่ายภาพ
     const aiButton = document.querySelector(
         `.ai-reading-btn[data-id="${id}"]`
     );
@@ -576,9 +614,19 @@ function handleEdit(button) {
         aiButton.disabled = false;
     }
 
+    // เปิดช่องอัปโหลดภาพ
+    const uploadInput = document.querySelector(
+        `.meter-image-upload-input[data-id="${id}"]`
+    );
+
+    if (uploadInput) {
+        uploadInput.disabled = false;
+    }
+
     input.focus();
     input.select();
 
+    // เปลี่ยนปุ่มแก้ไขเป็นปุ่มบันทึก
     button.classList.remove(
         "edit-reading",
         "btn-warning"
@@ -591,6 +639,7 @@ function handleEdit(button) {
 
     button.innerHTML = "💾 บันทึก";
 }
+
 
 // ======================================
 // Prepare Manual Reading

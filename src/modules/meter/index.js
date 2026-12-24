@@ -18,7 +18,6 @@ import { bindReadingEvents } from "./workspace/readingEvents.js";
 import { bindAIReadingEvents } from "./workspace/workspaceEvents.js";
 
 import { renderWorkspaceHeader } from "./workspace/workspaceHeader.js";
-import { renderWorkspaceProgress } from "./workspace/workspaceProgress.js";
 import { renderWorkspaceKPI } from "./workspace/workspaceKPI.js";
 import { renderWorkspaceToolbar } from "./workspace/workspaceToolbar.js";
 
@@ -157,8 +156,6 @@ export function mountMeterModule(root) {
             <div class="meter-workspace">
 
                 ${renderWorkspaceHeader(state)}
-
-                ${renderWorkspaceProgress(state)}
 
                 ${renderWorkspaceKPI(state)}
 

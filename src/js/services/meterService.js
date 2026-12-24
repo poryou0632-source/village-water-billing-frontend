@@ -36,6 +36,7 @@ function normalizeMeter(raw) {
 
     return {
         ReadingID: raw.ReadingID ?? null,
+        ReadingMonth: raw.ReadingMonth ?? null,
         MeterID: raw.MeterID ?? null,
         CustomerID: raw.CustomerID ?? null,
         CustomerCode: raw.CustomerCode ?? "",

@@ -16,16 +16,32 @@ function renderStatusBadge(status) {
     switch (status) {
         case "Confirmed":
         case "Verified":
-            return `<span class="status-badge confirmed">✔ ยืนยันแล้ว</span>`;
+            return `
+                <span class="status-badge confirmed">
+                    ✔ ยืนยันแล้ว
+                </span>
+            `;
 
         case "Pending":
-            return `<span class="status-badge pending">⏳ รอดำเนินการ</span>`;
+            return `
+                <span class="status-badge pending">
+                    ⏳ รอดำเนินการ
+                </span>
+            `;
 
         case "No History":
-            return `<span class="status-badge no-history">⚪ ไม่มีประวัติ</span>`;
+            return `
+                <span class="status-badge no-history">
+                    ⚪ ไม่มีประวัติ
+                </span>
+            `;
 
         default:
-            return `<span class="status-badge">${escapeHtml(status ?? "")}</span>`;
+            return `
+                <span class="status-badge">
+                    ${escapeHtml(status ?? "")}
+                </span>
+            `;
     }
 }
 
@@ -34,12 +50,15 @@ function renderPreviousReading(reading) {
 
     return `
         <div class="previous-reading-value">
-            ${reading.PreviousReading}
+            ${escapeHtml(String(reading.PreviousReading))}
         </div>
+
         ${reading.CarryForward ? `
             <small class="carry-forward">
                 🟡 ใช้ข้อมูลย้อนหลัง<br>
-                จากเดือน ${formatThaiMonth(reading.PreviousReadingMonth)}
+                จากเดือน ${escapeHtml(
+                    formatThaiMonth(reading.PreviousReadingMonth)
+                )}
             </small>
         ` : ""}
     `;
@@ -69,11 +88,17 @@ export function renderWorkspaceGrid(state, currentIndex = 0) {
         `;
     }
 
-    const index = Math.max(0, Math.min(currentIndex, readings.length - 1));
+    const index = Math.max(
+        0,
+        Math.min(currentIndex, readings.length - 1)
+    );
+
     const reading = readings[index];
 
     const id = escapeHtml(String(reading.ReadingID ?? ""));
+
     const meterId = Number(reading.MeterID);
+
     const validMeterId =
         Number.isInteger(meterId) && meterId > 0;
 
@@ -81,20 +106,57 @@ export function renderWorkspaceGrid(state, currentIndex = 0) {
         ? escapeHtml(String(meterId))
         : "";
 
+    const readingMonth = String(
+        reading.ReadingMonth ?? state.monthFilter ?? ""
+    );
+
+    const validMonth =
+        /^\d{4}-(0[1-9]|1[0-2])$/.test(readingMonth);
+
+    const monthAttr = validMonth
+        ? escapeHtml(readingMonth)
+        : "";
+
     const status = reading.Status;
+    const isConfirmed = status === "Confirmed";
+
+    const currentReading = reading.CurrentReading == null
+        ? ""
+        : escapeHtml(String(reading.CurrentReading));
+
+    const previousReading = reading.PreviousReading == null
+        ? ""
+        : escapeHtml(String(reading.PreviousReading));
+
+    const usageUnit = reading.UsageUnit == null
+        ? "-"
+        : escapeHtml(String(reading.UsageUnit));
 
     return `
-        <section class="meter-reading-view" aria-label="รายการมิเตอร์ลูกบ้าน">
+        <section
+            class="meter-reading-view"
+            aria-label="รายการมิเตอร์ลูกบ้าน"
+        >
             <article class="card meter-reading-card">
+
+                <!-- Customer information -->
                 <header class="meter-reading-card-header">
-                    <div>
-                        <div class="meter-customer-code-label">รหัสผู้ใช้น้ำ</div>
+
+                    <div class="meter-customer-info">
+                        <div class="meter-customer-code-label">
+                            รหัสผู้ใช้น้ำ
+                        </div>
+
                         <div class="meter-customer-code">
                             ${escapeHtml(reading.CustomerCode || "-")}
                         </div>
+
                         <h3 class="meter-customer-name">
-                            ${escapeHtml(reading.CustomerName || "ไม่ระบุชื่อ")}
+                            ${escapeHtml(
+                                reading.CustomerName || "ไม่ระบุชื่อ"
+                            )}
                         </h3>
+
                         <div class="meter-customer-meta">
                             บ้านเลขที่ ${escapeHtml(reading.HouseNo || "-")}
                             · มิเตอร์ ${escapeHtml(reading.MeterNo || "-")}
@@ -102,17 +164,24 @@ export function renderWorkspaceGrid(state, currentIndex = 0) {
                     </div>
 
                     ${renderStatusBadge(status)}
+
                 </header>
 
+                <!-- Meter reading information -->
                 <div class="meter-reading-fields">
+
                     <section class="meter-reading-field">
-                        <div class="meter-reading-label">เลขครั้งก่อน</div>
+                        <div class="meter-reading-label">
+                            เลขครั้งก่อน
+                        </div>
+
                         <div class="meter-reading-value">
                             ${renderPreviousReading(reading)}
                         </div>
                     </section>
 
                     <section class="meter-reading-field meter-current-field">
+
                         <label
                             class="meter-reading-label"
                             for="currentReading-${id}"
@@ -126,63 +195,92 @@ export function renderWorkspaceGrid(state, currentIndex = 0) {
                             inputmode="numeric"
                             class="current-reading meter-current-input"
                             data-id="${id}"
-                            data-previous="${reading.PreviousReading ?? ""}"
-                            value="${reading.CurrentReading ?? ""}"
+                            data-meter-id="${meterIdAttr}"
+                            data-month="${monthAttr}"
+                            data-previous="${previousReading}"
+                            value="${currentReading}"
                             placeholder="กรอกเลขมิเตอร์"
-                            ${status === "Confirmed" ? "disabled" : ""}
+                            ${isConfirmed ? "disabled" : ""}
                         >
+
                     </section>
 
                     <section class="meter-reading-field">
-                        <div class="meter-reading-label">ปริมาณใช้น้ำ</div>
+                        <div class="meter-reading-label">
+                            ปริมาณใช้น้ำ
+                        </div>
+
                         <div
                             class="meter-reading-value meter-usage-value"
                             id="usage-${id}"
                         >
-                            ${reading.UsageUnit ?? "-"}
+                            ${usageUnit}
                         </div>
                     </section>
+
                 </div>
 
+                <!-- Camera and upload actions -->
                 <footer class="meter-reading-card-actions">
+
                     <button
                         type="button"
                         class="btn btn-outline meter-ai-reading-btn ai-reading-btn"
                         data-id="${id}"
-                        ${status === "Confirmed" ? "disabled" : ""}
-                    >📷 ถ่ายภาพ</button>
+                        data-meter-id="${meterIdAttr}"
+                        data-month="${monthAttr}"
+                        ${isConfirmed ? "disabled" : ""}
+                    >
+                        📷 ถ่ายภาพมิเตอร์
+                    </button>
 
                     <label class="btn btn-outline meter-upload-label">
                         🖼️ อัปโหลดภาพ
+
                         <input
                             type="file"
                             class="meter-image-upload-input visually-hidden"
                             accept="image/*"
                             data-id="${id}"
+                            data-meter-id="${meterIdAttr}"
+                            data-month="${monthAttr}"
                             aria-label="อัปโหลดรูปมิเตอร์จากอุปกรณ์"
+                            ${isConfirmed ? "disabled" : ""}
                         >
                     </label>
 
-                    ${status === "Confirmed" ? `
+                    ${isConfirmed ? `
                         <button
                             type="button"
                             class="btn btn-warning meter-save-action edit-reading"
                             data-id="${id}"
-                        >✏️ แก้ไข</button>
+                            data-meter-id="${meterIdAttr}"
+                            data-month="${monthAttr}"
+                        >
+                            ✏️ แก้ไขข้อมูล
+                        </button>
                     ` : `
                         <button
                             type="button"
                             class="btn btn-primary meter-save-action save-reading"
                             data-id="${id}"
-                        >💾 บันทึก</button>
+                            data-meter-id="${meterIdAttr}"
+                            data-month="${monthAttr}"
+                        >
+                            💾 บันทึกข้อมูล
+                        </button>
                     `}
+
                 </footer>
 
+                <!-- Additional actions -->
                 <button
                     type="button"
                     class="btn btn-outline meter-change-request"
                     data-id="${id}"
-                >📝 ส่งคำร้องเปลี่ยน/แก้ไขมิเตอร์</button>
+                >
+                    📝 ส่งคำร้องเปลี่ยน/แก้ไขมิเตอร์
+                </button>
 
                 <button
                     type="button"
@@ -190,10 +288,18 @@ export function renderWorkspaceGrid(state, currentIndex = 0) {
                     data-meter-history
                     data-meter-id="${meterIdAttr}"
                     ${!validMeterId ? "disabled" : ""}
-                >📋 ประวัติการอ่านมิเตอร์</button>
+                >
+                    📋 ประวัติการอ่านมิเตอร์
+                </button>
+
             </article>
 
-            <nav class="meter-reading-pagination" aria-label="เปลี่ยนลูกบ้าน">
+            <!-- Customer navigation -->
+            <nav
+                class="meter-reading-pagination"
+                aria-label="เปลี่ยนลูกบ้าน"
+            >
+
                 <button
                     type="button"
                     class="btn btn-outline"
@@ -215,7 +321,9 @@ export function renderWorkspaceGrid(state, currentIndex = 0) {
                 >
                     ถัดไป →
                 </button>
+
             </nav>
+
         </section>
     `;
 }

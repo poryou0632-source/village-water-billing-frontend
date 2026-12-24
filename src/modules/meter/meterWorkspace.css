@@ -1,33 +1,44 @@
+
 /* Monthly meter workspace */
 
 .meter-workspace {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
 }
 
 /* Summary cards */
 .meter-workspace .meter-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
 }
 
-.kpi-card {
+.meter-workspace .kpi-card {
+    box-sizing: border-box;
     min-width: 0;
-    padding: 12px 14px;
-    border-radius: 14px;
+    padding: 10px 14px;
+    border-radius: 12px;
 }
 
-.kpi-title {
-    margin-bottom: 5px;
+.meter-workspace .kpi-title {
+    margin-bottom: 3px;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12px;
+    line-height: 1.4;
 }
 
-.kpi-value {
-    font-size: 23px;
+.meter-workspace .kpi-value {
+    font-size: 21px;
+    line-height: 1.3;
     font-weight: 700;
+}
+
+.meter-workspace .kpi-description {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
 }
 
 .kpi-value.success { color: #16a34a; }
@@ -36,7 +47,8 @@
 
 /* Progress */
 .workspace-progress {
-    padding: 20px;
+    padding: 16px;
+    border-radius: 14px;
 }
 
 .progress-header,
@@ -49,8 +61,8 @@
 
 .progress {
     width: 100%;
-    height: 10px;
-    margin: 20px 0;
+    height: 8px;
+    margin: 14px 0;
     overflow: hidden;
     border-radius: 10px;
     background: #ececec;
@@ -524,10 +536,6 @@
 
 /* Responsive layout */
 @media (max-width: 1200px) {
-    .meter-workspace .meter-kpi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .workspace-toolbar {
         flex-direction: column;
         align-items: stretch;
@@ -535,6 +543,19 @@
 }
 
 @media (max-width: 700px) {
+    .meter-workspace .meter-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .meter-workspace .kpi-card {
+        padding: 9px 10px;
+    }
+
+    .meter-workspace .kpi-value {
+        font-size: 19px;
+    }
+
     .meter-search-combobox {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -589,21 +610,24 @@
 @media (max-width: 480px) {
     .meter-workspace .meter-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
+        gap: 8px;
     }
 
-    .kpi-card {
-        min-width: 0;
-        padding: 12px 10px;
+    .meter-workspace .kpi-card {
+        padding: 9px 8px;
     }
 
-    .kpi-title {
-        font-size: 12px;
+    .meter-workspace .kpi-title {
+        font-size: 11px;
         line-height: 1.4;
     }
 
-    .kpi-value {
-        font-size: 21px;
+    .meter-workspace .kpi-value {
+        font-size: 18px;
+    }
+
+    .meter-workspace .kpi-description {
+        font-size: 11px;
     }
 
     .meter-reading-card {
@@ -641,4 +665,106 @@
     .meter-crop-actions .btn {
         flex: 1 1 130px;
     }
+}
+
+/* KPI: equal total width on both rows */
+.meter-workspace .meter-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.meter-workspace .meter-kpi-grid > .kpi-card {
+    grid-column: span 2;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Second row: two cards, each half of the total width */
+.meter-workspace .meter-kpi-grid > .kpi-card:nth-child(4) {
+    grid-column: 1 / span 3;
+}
+
+.meter-workspace .meter-kpi-grid > .kpi-card:nth-child(5) {
+    grid-column: 4 / span 3;
+}
+
+@media (max-width: 700px) {
+    .meter-workspace .meter-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .meter-workspace .meter-kpi-grid > .kpi-card,
+    .meter-workspace .meter-kpi-grid > .kpi-card:nth-child(4),
+    .meter-workspace .meter-kpi-grid > .kpi-card:nth-child(5) {
+        grid-column: auto;
+    }
+}
+
+
+/* KPI text color */
+.meter-workspace .meter-kpi-grid .kpi-title,
+.meter-workspace .meter-kpi-grid .kpi-value,
+.meter-workspace .meter-kpi-grid .kpi-description {
+    color: #111827;
+}
+
+/* Override semantic colors */
+.meter-workspace .meter-kpi-grid .kpi-value.success,
+.meter-workspace .meter-kpi-grid .kpi-value.warning,
+.meter-workspace .meter-kpi-grid .kpi-value.danger {
+    color: #111827;
+}
+
+
+/* Keep request and history buttons on the same row */
+.meter-reading-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.meter-reading-card > .meter-change-request,
+.meter-reading-card > .meter-history-btn {
+    display: inline-flex;
+    width: calc(50% - 5px);
+    min-width: 0;
+    min-height: 46px;
+    margin: 10px 0 0;
+    padding: 10px 8px;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.meter-reading-card > .meter-change-request {
+    align-self: flex-start;
+    margin-right: 0;
+}
+
+.meter-reading-card > .meter-history-btn {
+    align-self: flex-end;
+    margin-top: -46px;
+}
+
+/* Match disabled upload button with disabled camera button */
+.meter-reading-card-actions .meter-upload-label:has(
+    .meter-image-upload-input:disabled
+) {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #fff;
+    border-color: #dbe4f2;
+    color: #94a3b8;
+    box-shadow: none;
+}
+
+/* Keep disabled upload button from changing on hover */
+.meter-reading-card-actions .meter-upload-label:has(
+    .meter-image-upload-input:disabled
+):hover {
+    background: #fff;
+    border-color: #dbe4f2;
+    color: #94a3b8;
 }

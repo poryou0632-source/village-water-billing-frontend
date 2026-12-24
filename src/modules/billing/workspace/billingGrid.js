@@ -1,14 +1,15 @@
 
+// src/modules/billing/workspace/billingGrid.js
+
 export function renderBillingGrid(state) {
+
     const bills = state.filteredBills || [];
 
     if (!bills.length) {
         return `
             <div class="card empty-state">
                 <h3>ไม่พบข้อมูลใบแจ้งหนี้</h3>
-                <p>
-                    กรุณาเลือกเดือน หรือกด "สร้างใบแจ้งหนี้"
-                </p>
+                <p>ลองเปลี่ยนเดือนหรือเงื่อนไขการค้นหา</p>
             </div>
         `;
     }
@@ -16,14 +17,15 @@ export function renderBillingGrid(state) {
     return `
         <div class="card">
             <div class="table-wrapper">
+
                 <table class="table billing-table">
+
                     <thead>
                         <tr>
-                            <th>บ้านเลขที่</th>
+                            <th>รหัสผู้ใช้น้ำ</th>
                             <th>ผู้ใช้น้ำ</th>
                             <th>หน่วยใช้น้ำ</th>
                             <th>ค่าน้ำ</th>
-                            <th>รวมเงิน</th>
                             <th>กำหนดชำระ</th>
                             <th>สถานะ</th>
                             <th>จัดการ</th>
@@ -33,56 +35,93 @@ export function renderBillingGrid(state) {
                     <tbody>
                         ${bills.map(renderRow).join("")}
                     </tbody>
+
                 </table>
+
             </div>
         </div>
     `;
 }
 
+
+// =====================================
+// Render Row
+// =====================================
+
 function renderRow(bill) {
+
     const usage = Number(bill.UsageUnit ?? 0);
 
-    // ค่าน้ำหน่วยละ 6 บาท
     const waterCharge = Number(
         bill.WaterCharge ?? (usage * 6)
     );
 
-    // ยอดรวมใช้ Amount จากฐานข้อมูลเป็นหลัก
-    const totalAmount = Number(
-        bill.Amount ?? bill.TotalAmount ?? waterCharge
-    );
-
     return `
         <tr>
-            <td>${escapeHTML(bill.HouseNo ?? "-")}</td>
-            <td>${escapeHTML(bill.CustomerName ?? "-")}</td>
-            <td>${usage.toLocaleString("th-TH")}</td>
-            <td>${formatMoney(waterCharge)}</td>
-            <td><strong>${formatMoney(totalAmount)}</strong></td>
-            <td>${formatDate(bill.DueDate)}</td>
+
+            <td>
+                <strong>
+                    ${escapeHTML(bill.CustomerCode ?? "-")}
+                </strong>
+            </td>
+
+            <td>
+                ${escapeHTML(bill.CustomerName ?? "-")}
+            </td>
+
+            <td>
+                ${usage.toLocaleString("th-TH")}
+            </td>
+
+            <td>
+                <strong>
+                    ${formatMoney(waterCharge)}
+                </strong>
+            </td>
+
+            <td>
+                ${formatDate(bill.DueDate)}
+            </td>
+
             <td>
                 <span class="status-badge ${statusClass(bill.Status)}">
                     ${statusText(bill.Status)}
                 </span>
             </td>
+
             <td>
-                <button
-                    type="button"
-                    class="btn btn-sm btn-outline btn-billing-detail"
-                    data-id="${escapeHTML(bill.BillID ?? "")}"
-                >
-                    ดูรายละเอียด
-                </button>
+                <div class="billing-actions">
+
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-outline btn-billing-detail"
+                        data-id="${escapeHTML(bill.BillID ?? "")}"
+                    >
+                        ดูรายละเอียด
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn btn-sm btn-primary btn-print-bill"
+                        data-id="${escapeHTML(bill.BillID ?? "")}"
+                    >
+                        พิมพ์ใบแจ้งหนี้
+                    </button>
+
+                </div>
             </td>
+
         </tr>
     `;
 }
+
 
 // =====================================
 // Format Money
 // =====================================
 
 function formatMoney(value) {
+
     const number = Number(value);
 
     if (!Number.isFinite(number)) {
@@ -95,16 +134,21 @@ function formatMoney(value) {
     });
 }
 
+
 // =====================================
 // Format Date
 // =====================================
 
 function formatDate(value) {
+
     if (!value) return "-";
 
-    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const match = String(value).match(
+        /^(\d{4})-(\d{2})-(\d{2})/
+    );
 
     if (match) {
+
         const [, year, month, day] = match;
 
         return new Date(
@@ -123,50 +167,65 @@ function formatDate(value) {
     return date.toLocaleDateString("th-TH");
 }
 
+
 // =====================================
 // Status Text
 // =====================================
 
 function statusText(status) {
+
     switch (status) {
+
         case "Paid":
             return "ชำระแล้ว";
+
         case "Overdue":
             return "ค้างชำระ";
+
         case "PendingVerification":
             return "รอตรวจสอบ";
+
         case "Cancelled":
             return "ยกเลิก";
+
         case "Unpaid":
         default:
             return "ยังไม่ชำระ";
     }
 }
 
+
 // =====================================
 // Status Class
 // =====================================
 
 function statusClass(status) {
+
     switch (status) {
+
         case "Paid":
             return "success";
+
         case "Overdue":
         case "Cancelled":
             return "danger";
+
         case "PendingVerification":
             return "info";
+
         case "Unpaid":
         default:
             return "warning";
     }
 }
 
+
 // =====================================
 // Escape HTML
 // =====================================
 
 function escapeHTML(value) {
+
     return String(value ?? "").replace(/[&<>"']/g, (char) => ({
         "&": "&amp;",
         "<": "&lt;",
@@ -174,4 +233,5 @@ function escapeHTML(value) {
         '"': "&quot;",
         "'": "&#39;"
     })[char]);
+
 }

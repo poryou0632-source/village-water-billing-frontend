@@ -7,7 +7,7 @@ export function openBillingDetailModal(bill) {
     const overlay = document.createElement("div");
     overlay.className = "billing-modal-overlay";
 
-    // Escape ข้อมูลก่อนแสดงใน HTML เพื่อป้องกัน HTML injection
+    // Escape ข้อมูลก่อนแสดงใน HTML
     const escapeHTML = (value) => {
         return String(value ?? "-").replace(/[&<>"']/g, (char) => ({
             "&": "&amp;",
@@ -30,6 +30,7 @@ export function openBillingDetailModal(bill) {
 
     overlay.innerHTML = `
         <div class="billing-modal">
+
             <div class="billing-modal-header">
                 <h2>รายละเอียดใบแจ้งหนี้</h2>
 
@@ -44,7 +45,9 @@ export function openBillingDetailModal(bill) {
             </div>
 
             <div class="billing-modal-body">
+
                 <table class="billing-detail-table">
+
                     <tr>
                         <th>Reference</th>
                         <td>${escapeHTML(bill.ReferenceNo ?? "-")}</td>
@@ -68,11 +71,6 @@ export function openBillingDetailModal(bill) {
                     <tr>
                         <th>เบอร์โทร</th>
                         <td>${escapeHTML(bill.Phone)}</td>
-                    </tr>
-
-                    <tr>
-                        <th>เลขมิเตอร์</th>
-                        <td>${escapeHTML(bill.MeterNo)}</td>
                     </tr>
 
                     <tr>
@@ -132,10 +130,13 @@ export function openBillingDetailModal(bill) {
                             </span>
                         </td>
                     </tr>
+
                 </table>
+
             </div>
 
             <div class="billing-modal-footer">
+
                 <button
                     type="button"
                     class="btn btn-secondary"
@@ -143,7 +144,9 @@ export function openBillingDetailModal(bill) {
                 >
                     ปิด
                 </button>
+
             </div>
+
         </div>
     `;
 
@@ -166,6 +169,7 @@ export function openBillingDetailModal(bill) {
     document.addEventListener("keydown", handleEscape);
 }
 
+
 // =====================================
 // Close Modal
 // =====================================
@@ -178,6 +182,7 @@ export function closeBillingDetailModal() {
     document.removeEventListener("keydown", handleEscape);
 }
 
+
 // =====================================
 // ESC Handler
 // =====================================
@@ -187,6 +192,7 @@ function handleEscape(event) {
         closeBillingDetailModal();
     }
 }
+
 
 // =====================================
 // Money
@@ -204,6 +210,7 @@ function formatMoney(value) {
         maximumFractionDigits: 2
     });
 }
+
 
 // =====================================
 // Number
@@ -224,6 +231,7 @@ function formatNumber(value) {
         maximumFractionDigits: 3
     });
 }
+
 
 // =====================================
 // Date
@@ -261,6 +269,7 @@ function formatDate(value) {
     });
 }
 
+
 // =====================================
 // Billing Month
 // =====================================
@@ -286,6 +295,7 @@ function formatBillingMonth(value) {
     return formatDate(value);
 }
 
+
 // =====================================
 // Status Text
 // =====================================
@@ -295,7 +305,7 @@ function statusText(status) {
         case "Paid":
             return "ชำระแล้ว";
         case "Overdue":
-            return "เกินกำหนดชำระ";
+            return "ค้างชำระ";
         case "PendingVerification":
             return "รอตรวจสอบการชำระ";
         case "Cancelled":
@@ -305,6 +315,7 @@ function statusText(status) {
             return "ยังไม่ชำระ";
     }
 }
+
 
 // =====================================
 // Status Class

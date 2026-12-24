@@ -1,32 +1,46 @@
 
 export function parseBillDate(value) {
+
     if (value instanceof Date) {
         return new Date(value.getTime());
     }
 
-    if (value === null || value === undefined || value === "") {
+    if (
+        value === null ||
+        value === undefined ||
+        value === ""
+    ) {
         return new Date(NaN);
     }
 
     const text = String(value).trim();
 
-    // รองรับวันที่จาก MySQL เช่น 2026-12-23
-    // โดยใช้เวลาท้องถิ่นเพื่อป้องกันวันที่คลาดเคลื่อน
-    const dateOnly = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    // รองรับ MySQL DATE และ DATETIME
+    // เช่น:
+    // 2026-11-13
+    // 2026-11-13 00:00:00
+    // 2026-11-13T17:00:00.000Z
+    // ใช้วันที่ด้านหน้าเป็นหลัก ไม่แปลง timezone ซ้ำ
 
-    if (dateOnly) {
-        const [, year, month, day] = dateOnly;
+    const dateMatch = text.match(
+        /^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/
+    );
 
-        const date = new Date(
-            Number(year),
-            Number(month) - 1,
-            Number(day)
-        );
+    if (dateMatch) {
 
+        const [, year, month, day] = dateMatch;
+
+        const y = Number(year);
+        const m = Number(month);
+        const d = Number(day);
+
+        const date = new Date(y, m - 1, d);
+
+        // ตรวจสอบวันที่ว่าถูกต้องจริง
         if (
-            date.getFullYear() !== Number(year) ||
-            date.getMonth() !== Number(month) - 1 ||
-            date.getDate() !== Number(day)
+            date.getFullYear() !== y ||
+            date.getMonth() !== m - 1 ||
+            date.getDate() !== d
         ) {
             return new Date(NaN);
         }
@@ -34,5 +48,6 @@ export function parseBillDate(value) {
         return date;
     }
 
+    // รองรับรูปแบบวันที่อื่นที่ไม่ใช่ YYYY-MM-DD
     return new Date(text);
 }

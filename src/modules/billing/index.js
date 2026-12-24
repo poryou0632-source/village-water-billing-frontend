@@ -210,9 +210,30 @@ async function exportPDF() {
             return;
         }
 
-        const ids = bills
+        // รวบรวม BillID และตัดรายการซ้ำ
+        const allIds = bills
             .map(bill => bill.BillID)
-            .filter(id => id !== null && id !== undefined);
+            .filter(id => id !== null && id !== undefined)
+            .map(id => String(id).trim())
+            .filter(id => id !== "");
+
+        const ids = [...new Set(allIds)];
+
+        // ตรวจสอบรายการซ้ำ
+        const duplicateIds = allIds.filter(
+            (id, index) => allIds.indexOf(id) !== index
+        );
+
+        if (duplicateIds.length > 0) {
+            console.warn(
+                "[MP210 PDF] พบ BillID ซ้ำ:",
+                [...new Set(duplicateIds)]
+            );
+        }
+
+        console.log("[MP210 PDF] จำนวนบิลก่อนตัดซ้ำ:", allIds.length);
+        console.log("[MP210 PDF] จำนวนบิลหลังตัดซ้ำ:", ids.length);
+                
 
         if (!ids.length) {
             alert("ไม่พบเลขที่บิลสำหรับสร้าง PDF");
@@ -256,6 +277,73 @@ async function exportPDF() {
         alert(
             err.message ||
             "ไม่สามารถสร้างไฟล์ PDF ได้"
+        );
+    }
+}
+
+
+ // =====================================
+ // Print Single Bill
+ // =====================================
+
+async function printSingleBill(billId) {
+    try {
+        if (!billId) {
+            alert("ไม่พบรหัสใบแจ้งหนี้");
+            return;
+        }
+
+        const state = billingStore.getState();
+
+        const bill = (state.bills ?? []).find(
+            item => String(item.BillID) === String(billId)
+        );
+
+        const month =
+            bill?.BillingMonth ??
+            state.monthFilter ??
+            document.getElementById("billingMonth")?.value;
+
+        if (!month) {
+            alert("ไม่พบเดือนที่เรียกเก็บ");
+            return;
+        }
+
+        if (!confirm("ต้องการพิมพ์ใบแจ้งหนี้รายการนี้ใช่หรือไม่?")) {
+            return;
+        }
+
+        await exportMonth58(
+            [billId],
+
+            async (id) => {
+                const result = await fetchBillingDetail(id);
+
+                if (!result?.success || !result.data) {
+                    throw new Error(
+                        result?.message ||
+                        `ไม่สามารถโหลดรายละเอียดบิล ${id} ได้`
+                    );
+                }
+
+                return result.data;
+            },
+
+            month,
+
+            (message) => {
+                console.log("[MP210 Single PDF]", message);
+            }
+        );
+
+        alert("สร้างใบแจ้งหนี้ PDF เรียบร้อยแล้ว");
+
+    } catch (err) {
+        console.error("Print Single Bill Error:", err);
+
+        alert(
+            err.message ||
+            "ไม่สามารถสร้างใบแจ้งหนี้ PDF ได้"
         );
     }
 }
@@ -353,44 +441,45 @@ async function exportPDF() {
             );
 
 
+        
         // =================================
-        // Billing Detail
+        // Billing Grid Actions
         // =================================
 
         if (gridContainer) {
 
-            gridContainer.onclick =
-                async (e) => {
+            gridContainer.onclick = async (e) => {
 
-                    const button =
-                        e.target.closest(
-                            ".btn-billing-detail"
-                        );
+                // ปุ่มพิมพ์ใบแจ้งหนี้รายบ้าน
+                const printButton = e.target.closest(
+                    ".btn-print-bill"
+                );
 
+                if (printButton) {
 
-                    if (!button) {
+                    const billId = printButton.dataset.id;
 
-                        return;
+                    if (!billId) return;
 
-                    }
+                    await printSingleBill(billId);
 
+                    return;
+                }
 
-                    const billId =
-                        button.dataset.id;
+                // ปุ่มดูรายละเอียด
+                const detailButton = e.target.closest(
+                    ".btn-billing-detail"
+                );
 
+                if (detailButton) {
 
-                    if (!billId) {
+                    const billId = detailButton.dataset.id;
 
-                        return;
+                    if (!billId) return;
 
-                    }
-
-
-                    await openBillingDetail(
-                        billId
-                    );
-
-                };
+                    await openBillingDetail(billId);
+                }
+            };
 
         }
 

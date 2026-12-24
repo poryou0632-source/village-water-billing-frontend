@@ -1,3 +1,4 @@
+
 // src/modules/billing/workspace/billingToolbar.js
 
 import { formatBillingMonth } from "../../../utils/formatter.js";
@@ -28,6 +29,9 @@ export function renderBillingToolbar(state) {
             })
             .join("");
 
+    const selectedStatus =
+        state.statusFilter || "all";
+
     return `
 
         <div class="card workspace-toolbar">
@@ -39,55 +43,44 @@ export function renderBillingToolbar(state) {
                     class="search-input"
                     type="text"
                     value="${state.searchTerm ?? ""}"
-                    placeholder="🔍 ค้นหาชื่อผู้ใช้น้ำ รหัส หรือบ้านเลขที่..."
+                    placeholder="ค้นหาชื่อผู้ใช้น้ำ หรือรหัสผู้ใช้น้ำ..."
                     autocomplete="off"
                 >
 
-            </div>
-
-            <div class="toolbar-right">
-
-                <select id="billingMonth">
-
+                <select
+                    id="billingMonth"
+                    class="toolbar-select"
+                >
                     ${monthOptions}
-
                 </select>
 
-                <select id="billingStatus">
+                <select
+                    id="billingStatus"
+                    class="toolbar-select"
+                >
 
-                    <option
-                        value="all"
-                        ${state.statusFilter === "all"
-                            ? "selected"
-                            : ""}
-                    >
+                    <option value="all"
+                        ${selectedStatus === "all" ? "selected" : ""}>
                         ทุกสถานะ
                     </option>
 
-                    <option
-                        value="Unpaid"
-                        ${state.statusFilter === "Unpaid"
-                            ? "selected"
-                            : ""}
-                    >
+                    <option value="Unpaid"
+                        ${selectedStatus === "Unpaid" ? "selected" : ""}>
                         ยังไม่ชำระ
                     </option>
 
-                    <option
-                        value="Paid"
-                        ${state.statusFilter === "Paid"
-                            ? "selected"
-                            : ""}
-                    >
+                    <option value="PendingVerification"
+                        ${selectedStatus === "PendingVerification" ? "selected" : ""}>
+                        รอตรวจสอบ
+                    </option>
+
+                    <option value="Paid"
+                        ${selectedStatus === "Paid" ? "selected" : ""}>
                         ชำระแล้ว
                     </option>
 
-                    <option
-                        value="Overdue"
-                        ${state.statusFilter === "Overdue"
-                            ? "selected"
-                            : ""}
-                    >
+                    <option value="Overdue"
+                        ${selectedStatus === "Overdue" ? "selected" : ""}>
                         ค้างชำระ
                     </option>
 

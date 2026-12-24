@@ -41,6 +41,7 @@ import {
     mountMeterHistoryModule
 } from "../modules/meter/history/index.js";
 import { mountBillingModule } from "../modules/billing/index.js";
+import { mountPrintCenterModule } from "../modules/printCenter/index.js";
 import { mountCollectionModule } from "../modules/collection/index.js";
 import { mountAnalyticsModule } from "../modules/analytics/index.js";
 
@@ -93,6 +94,7 @@ const MODULE_MOUNTERS = {
     "registration-requests": mountRegistrationRequestsModule,
     "meter-history": mountMeterHistoryModule,
     billing: mountBillingModule,
+    "print-center": mountPrintCenterModule,
     collection: mountCollectionModule,
     analytics: mountAnalyticsModule,
     verification: mountVerificationModule,
@@ -117,6 +119,7 @@ const PAGE_TITLES = {
     "meter-requests": "ตรวจคำร้องมิเตอร์",
     verification: "ตรวจสอบความถูกต้องของ OCR",
     billing: "การออกใบแจ้งหนี้",
+    "print-center": "ศูนย์สั่งพิมพ์",
     collection: "รับชำระเงิน",
     analytics: "วิเคราะห์ข้อมูล",
 

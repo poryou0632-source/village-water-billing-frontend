@@ -1,0 +1,288 @@
+
+/* =====================================
+   Print Center
+===================================== */
+
+.print-center {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    color: var(--text-primary, #172554);
+}
+
+.pc-header h2 {
+    margin: 0 0 6px;
+    font-size: 26px;
+}
+
+.pc-header p {
+    margin: 0;
+    color: #64748b;
+}
+
+/* Printer */
+
+.pc-printer-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+}
+
+.pc-printer-card > div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.pc-printer-card p {
+    margin: 5px 0 0;
+    color: #64748b;
+}
+
+.pc-printer-icon {
+    font-size: 32px;
+}
+
+.pc-printer-card button,
+#pcPrintSelected {
+    border: 0;
+    border-radius: 9px;
+    padding: 11px 18px;
+    background: #2563eb;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pc-printer-card button:hover,
+#pcPrintSelected:not(:disabled):hover {
+    background: #1d4ed8;
+}
+
+/* Toolbar */
+
+.pc-toolbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) 190px 190px;
+    gap: 12px;
+}
+
+.pc-toolbar input,
+.pc-toolbar select {
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #fff;
+    color: #172554;
+    font: inherit;
+}
+
+/* Actions */
+
+.pc-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+#pcPrintSelected:disabled {
+    background: #94a3b8;
+    cursor: not-allowed;
+}
+
+/* Table */
+
+.pc-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.pc-table {
+    width: 100%;
+    min-width: 1050px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.pc-table th,
+.pc-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.pc-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+}
+
+.pc-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.pc-table input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    cursor: pointer;
+    accent-color: #2563eb;
+}
+
+/* States */
+
+.pc-empty {
+    padding: 35px;
+    text-align: center;
+    color: #64748b;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.pc-error {
+    padding: 12px 16px;
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+}
+
+.pc-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.pc-progress progress {
+    width: 100%;
+}
+
+/* Mobile */
+
+@media (max-width: 760px) {
+    .pc-toolbar {
+        grid-template-columns: 1fr;
+    }
+
+    .pc-printer-card {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .pc-action-bar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* =====================================
+   Responsive Layout Fix
+===================================== */
+
+.print-center {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.print-center *,
+.print-center *::before,
+.print-center *::after {
+    box-sizing: border-box;
+}
+
+.pc-header,
+.pc-printer-card,
+.pc-toolbar,
+.pc-action-bar {
+    max-width: 100%;
+    min-width: 0;
+}
+
+.pc-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.pc-table {
+    width: 100%;
+    min-width: 1050px;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+    .pc-toolbar {
+        grid-template-columns: minmax(0, 1fr) minmax(150px, 0.5fr);
+    }
+
+    .pc-toolbar select:last-child {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+    .print-center {
+        gap: 14px;
+    }
+
+    .pc-header h2 {
+        font-size: 21px;
+    }
+
+    .pc-header p {
+        font-size: 13px;
+    }
+
+    .pc-printer-card {
+        padding: 14px;
+    }
+
+    .pc-printer-card button {
+        width: 100%;
+    }
+
+    .pc-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+    }
+
+    .pc-toolbar select:last-child {
+        grid-column: auto;
+    }
+
+    .pc-action-bar {
+        padding: 12px;
+    }
+
+    #pcPrintSelected {
+        width: 100%;
+    }
+
+    .pc-table {
+        min-width: 950px;
+    }
+}

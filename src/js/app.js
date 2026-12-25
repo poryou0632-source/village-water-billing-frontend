@@ -1922,7 +1922,7 @@ function showStartupScreen() {
         .startup-title {
             margin: 0;
             color: #172b55;
-            font-size: 29px;
+            font-size: 27px;
             font-weight: 800;
             letter-spacing: .3px;
         }
@@ -1966,11 +1966,11 @@ function showStartupScreen() {
             <div class="startup-logo">💧</div>
 
             <h1 class="startup-title">
-                Smart Village
+                ประปาหมู่บ้านโสกเดื่อ
             </h1>
 
             <div class="startup-subtitle">
-                WATER BILLING SYSTEM
+                WATER BILLING MANAGEMENT SYSTEM
             </div>
 
             <div class="startup-loader"></div>

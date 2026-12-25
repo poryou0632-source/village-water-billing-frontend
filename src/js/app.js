@@ -567,25 +567,18 @@ function handleSessionLogout(reason = "Session หมดอายุ") {
 
     hideApplicationNavigation();
 
-    // หน้า Public Bill ไม่ควรถูกเปลี่ยน URL ไปหน้า Login
-    if (!isPublicBillRoute()) {
-        setAuthPage("login");
-        showLoginScreen();
+    // แสดงหน้า Login โดยคง URL และ PublicToken เดิมไว้
+    showLoginScreen();
 
-        const errorBox = content?.querySelector("#loginError");
+    // แจ้งเตือน Session หมดอายุ
+    const errorBox = content?.querySelector("#loginError");
 
-        if (errorBox) {
-            errorBox.textContent =
-                reason || "Session หมดอายุ กรุณาเข้าสู่ระบบใหม่";
+    if (errorBox) {
+        errorBox.textContent =
+            reason || "Session หมดอายุ กรุณาเข้าสู่ระบบใหม่";
 
-            errorBox.hidden = false;
-        }
-
-        return;
+        errorBox.hidden = false;
     }
-
-    // คงหน้า Public Bill ไว้
-    mountProtectedPublicBill(getPublicBillToken());
 }
 
 // -------------------------------------

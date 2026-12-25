@@ -435,7 +435,7 @@ function renderBill(container, bill) {
 
                     <div class="public-bill-row">
                         <span>ประจำเดือน</span>
-                        <span>${escapeHTML(formatMonth(bill.BillMonth))}</span>
+                        <span>${escapeHTML(formatMonth(bill.BillingMonth))}</span>
                     </div>
 
                     <div class="public-bill-row">

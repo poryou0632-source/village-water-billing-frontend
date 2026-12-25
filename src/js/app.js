@@ -1856,64 +1856,223 @@ async function checkApiStatus() {
         );
     }
 }
+
+
+// -------------------------------------
+// Startup Splash Screen
+// -------------------------------------
+
+let startupScreen = null;
+
+function showStartupScreen() {
+    if (startupScreen?.isConnected) return;
+
+    const style = document.createElement("style");
+
+    style.id = "startup-screen-style";
+    style.textContent = `
+        #startupScreen {
+            position: fixed;
+            inset: 0;
+            z-index: 100000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 24px;
+            background:
+                radial-gradient(
+                    circle at 50% 35%,
+                    #ffffff 0%,
+                    #f4f7ff 55%,
+                    #e9efff 100%
+                );
+            font-family: inherit;
+            opacity: 1;
+            transition: opacity .3s ease;
+        }
+
+        #startupScreen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .startup-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .startup-logo {
+            width: 82px;
+            height: 82px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 25px;
+            background: linear-gradient(145deg, #2563eb, #1d4ed8);
+            color: white;
+            font-size: 43px;
+            box-shadow: 0 12px 30px rgba(37, 99, 235, .2);
+            margin-bottom: 22px;
+        }
+
+        .startup-title {
+            margin: 0;
+            color: #172b55;
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: .3px;
+        }
+
+        .startup-subtitle {
+            margin-top: 7px;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        .startup-loader {
+            width: 30px;
+            height: 30px;
+            margin-top: 38px;
+            border: 3px solid #dbeafe;
+            border-top-color: #2563eb;
+            border-radius: 50%;
+            animation: startupSpin .8s linear infinite;
+        }
+
+        .startup-message {
+            margin-top: 13px;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        @keyframes startupSpin {
+            to { transform: rotate(360deg); }
+        }
+    `;
+
+    document.head.appendChild(style);
+
+    startupScreen = document.createElement("div");
+    startupScreen.id = "startupScreen";
+
+    startupScreen.innerHTML = `
+        <div class="startup-content">
+            <div class="startup-logo">💧</div>
+
+            <h1 class="startup-title">
+                Smart Village
+            </h1>
+
+            <div class="startup-subtitle">
+                WATER BILLING SYSTEM
+            </div>
+
+            <div class="startup-loader"></div>
+
+            <div class="startup-message">
+                กำลังเตรียมระบบ...
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(startupScreen);
+}
+
+function hideStartupScreen() {
+    if (!startupScreen?.isConnected) return;
+
+    const screen = startupScreen;
+
+    screen.classList.add("fade-out");
+
+    window.setTimeout(() => {
+        screen.remove();
+
+        document.getElementById(
+            "startup-screen-style"
+        )?.remove();
+
+        if (startupScreen === screen) {
+            startupScreen = null;
+        }
+    }, 300);
+}
+
 // -------------------------------------
 // Start Application
 // -------------------------------------
 
 export async function startApp() {
 
-    // =====================================
-    // NORMAL APPLICATION START
-    // =====================================
+    // แสดง Splash Screen ก่อนเริ่มตรวจสอบระบบ
+    showStartupScreen();
 
-    // เริ่มต้น LIFF เพื่อรองรับการกลับมาจาก LINE Login
-    // แต่ไม่บังคับให้ผู้ใช้เข้าสู่ระบบ LINE อัตโนมัติ
     try {
-        await initializeLiff();
+        // เริ่มต้น LIFF
+        try {
+            await initializeLiff();
 
-        console.info("[LIFF] Initialization completed");
-        console.info("[LIFF] Current URL:", window.location.href);
+            console.info("[LIFF] Initialization completed");
+            console.info("[LIFF] Current URL:", window.location.href);
+
+        } catch (error) {
+            console.warn("[LIFF] Initialization failed:", error);
+        }
+
+        // ตรวจสอบการกลับมาจาก LINE Registration
+        const shouldReturnFromLINE = isReturningFromLINE();
+
+        // ตรวจสอบ Session ที่บันทึกไว้
+        const savedUser = getSavedUser();
+
+        if (shouldReturnFromLINE && !savedUser) {
+            clearLINERegistrationState();
+            showLoginScreen(true);
+            hideStartupScreen();
+            return;
+        }
+
+        // มี Session ให้ตรวจสอบกับ Backend
+        if (savedUser) {
+            await showAuthenticatedApp();
+            hideStartupScreen();
+            return;
+        }
+
+        // ไม่มี Session ให้ล้างข้อมูล Login เดิม
+        clearLoginSession();
+
+        const authPage = getRequestedAuthPage();
+
+        if (authPage === "register") {
+            showRegisterScreen(true);
+            hideStartupScreen();
+            return;
+        }
+
+        if (authPage === "forgot-password") {
+            showForgotPasswordScreen();
+            hideStartupScreen();
+            return;
+        }
+
+        // แสดงหน้า Login
+        showLoginScreen();
+        hideStartupScreen();
 
     } catch (error) {
-        console.warn("[LIFF] Initialization failed:", error);
+        console.error("[APP] Startup failed:", error);
+
+        hideStartupScreen();
+
+        showLoginScreen();
     }
-
-    // ตรวจสอบว่ากลับมาจาก LINE Registration หรือไม่
-    const shouldReturnFromLINE = isReturningFromLINE();
-
-    // ตรวจสอบ Session ที่บันทึกไว้
-    const savedUser = getSavedUser();
-
-    if (shouldReturnFromLINE && !savedUser) {
-        clearLINERegistrationState();
-        showLoginScreen(true);
-        return;
-    }
-
-    // หากมี Session ให้ตรวจสอบกับ Backend
-    if (savedUser) {
-        await showAuthenticatedApp();
-        return;
-    }
-
-    // ไม่มี Session ให้ล้างข้อมูล Login เดิม
-    clearLoginSession();
-
-    // ตรวจสอบหน้าที่ผู้ใช้ต้องการเปิด
-    const authPage = getRequestedAuthPage();
-
-    if (authPage === "register") {
-        showRegisterScreen(true);
-        return;
-    }
-
-    if (authPage === "forgot-password") {
-        showForgotPasswordScreen();
-        return;
-    }
-
-    // แสดงหน้าเข้าสู่ระบบ Smart Village ตามปกติ
-    showLoginScreen();
 }
 
 // -------------------------------------

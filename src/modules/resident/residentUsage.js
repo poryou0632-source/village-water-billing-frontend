@@ -197,6 +197,66 @@ function addUsageStyles() {
             border: 1px solid #dbeafe;
         }
 
+        .usage-chart-card {
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #dbeafe;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #ffffff, #f0f6ff);
+        }
+
+        .usage-chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .usage-chart-title {
+            color: #334155;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .usage-chart-latest {
+            color: #2563eb;
+            font-size: 27px;
+            font-weight: 800;
+        }
+
+        .usage-chart-unit {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .usage-chart-scroll {
+            width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .usage-chart-svg {
+            display: block;
+            width: 100%;
+            min-width: 340px;
+            height: 220px;
+        }
+
+        .usage-chart-empty {
+            padding: 35px 10px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        .usage-chart-legend {
+            margin-top: 12px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
         .usage-summary-label {
             color: #475569;
             font-size: 14px;
@@ -681,6 +741,229 @@ function renderErrorState(container, message) {
         });
 }
 
+function renderUsageChart(records) {
+    const chartRecords = records
+        .filter(item => {
+            const parts = getReadingMonthParts(item.ReadingMonth);
+
+            return (
+                !isTestData(item) &&
+                parts &&
+                item.UsageUnit !== null &&
+                item.UsageUnit !== undefined &&
+                item.UsageUnit !== "" &&
+                Number.isFinite(Number(item.UsageUnit))
+            );
+        })
+        .slice()
+        .sort((a, b) => {
+            const dateA = getReadingMonthParts(a.ReadingMonth);
+            const dateB = getReadingMonthParts(b.ReadingMonth);
+
+            return (
+                dateA.year * 12 + dateA.month -
+                (dateB.year * 12 + dateB.month)
+            );
+        });
+
+    if (!chartRecords.length) {
+        return `
+            <section class="usage-chart-card">
+                <div class="usage-chart-title">
+                    ปริมาณการใช้น้ำรายเดือน
+                </div>
+                <div class="usage-chart-empty">
+                    ยังไม่มีข้อมูลการใช้น้ำจริงสำหรับแสดงกราฟ
+                </div>
+            </section>
+        `;
+    }
+
+    const values = chartRecords.map(item =>
+        Number(item.UsageUnit)
+    );
+
+    const latest = values[values.length - 1];
+    const maxValue = Math.max(...values, 1);
+    const minValue = Math.min(...values, 0);
+
+    const width = Math.max(340, chartRecords.length * 58);
+    const height = 190;
+
+    const left = 32;
+    const right = width - 20;
+    const top = 25;
+    const bottom = 140;
+
+    const step = chartRecords.length > 1
+        ? (right - left) / (chartRecords.length - 1)
+        : 0;
+
+    const range = Math.max(maxValue - minValue, 1);
+
+    const points = chartRecords.map((item, index) => {
+        const value = Number(item.UsageUnit);
+
+        return {
+            x: chartRecords.length === 1
+                ? width / 2
+                : left + index * step,
+            y: bottom - ((value - minValue) / range) *
+                (bottom - top - 15),
+            value,
+            month: formatMonth(item.ReadingMonth)
+        };
+    });
+
+    const path = points.map((point, index) => {
+        if (index === 0) {
+            return `M ${point.x} ${point.y}`;
+        }
+
+        const previous = points[index - 1];
+        const middle = (previous.x + point.x) / 2;
+
+        return `Q ${middle} ${previous.y} ${point.x} ${point.y}`;
+    }).join(" ");
+
+    const areaPath = `
+        ${path}
+        L ${points[points.length - 1].x} ${bottom}
+        L ${points[0].x} ${bottom}
+        Z
+    `;
+
+    const pointHTML = points.map(point => `
+        <!-- ตัวเลขปริมาณน้ำเหนือจุด -->
+        <text
+            x="${point.x}"
+            y="${point.y - 13}"
+            text-anchor="middle"
+            font-size="12"
+            font-weight="700"
+            fill="#1d4ed8"
+        >
+            ${formatNumber(point.value)}
+        </text>
+
+        <!-- จุดข้อมูล -->
+        <circle
+            cx="${point.x}"
+            cy="${point.y}"
+            r="4.5"
+            fill="#2563eb"
+            stroke="#ffffff"
+            stroke-width="2"
+        >
+            <title>
+                ${escapeHTML(point.month)}: ${formatNumber(point.value)} หน่วย
+            </title>
+        </circle>
+    `).join("");
+
+    const labels = points.map(point => `
+        <text
+            x="${point.x}"
+            y="166"
+            text-anchor="middle"
+            font-size="10"
+            fill="#64748b"
+        >
+            ${escapeHTML(
+                (() => {
+                    const parts = getReadingMonthParts(
+                        chartRecords[points.indexOf(point)].ReadingMonth
+                    );
+
+                    return parts
+                        ? new Date(
+                            parts.year,
+                            parts.month - 1,
+                            1
+                        ).toLocaleDateString("th-TH", {
+                            month: "short"
+                        })
+                        : "";
+                })()
+            )}
+        </text>
+    `).join("");
+
+    return `
+        <section class="usage-chart-card">
+
+            <div class="usage-chart-header">
+                <div>
+                    <div class="usage-chart-title">
+                        ปริมาณการใช้น้ำรายเดือน
+                    </div>
+
+                    <div class="usage-chart-latest">
+                        ${formatNumber(latest)}
+                        <span class="usage-chart-unit">หน่วย</span>
+                    </div>
+
+                    <div class="usage-chart-unit">
+                        ปริมาณน้ำที่ใช้ล่าสุด (ข้อมูลจริง)
+                    </div>
+                </div>
+            </div>
+
+            <div class="usage-chart-scroll">
+                <svg
+                    class="usage-chart-svg"
+                    viewBox="0 0 ${width} ${height}"
+                    style="min-width:${width}px"
+                    preserveAspectRatio="none"
+                    role="img"
+                    aria-label="กราฟเส้นแสดงปริมาณการใช้น้ำรายเดือน"
+                >
+
+                    ${[0, 0.5, 1].map(ratio => {
+                        const y = bottom - ratio * (bottom - top);
+
+                        return `
+                            <line
+                                x1="${left}"
+                                y1="${y}"
+                                x2="${right}"
+                                y2="${y}"
+                                stroke="#cbd5e1"
+                                stroke-dasharray="4 4"
+                                opacity=".55"
+                            />
+                        `;
+                    }).join("")}
+
+                    <path
+                        d="${areaPath}"
+                        fill="#3b82f6"
+                        opacity=".10"
+                    />
+
+                    <path
+                        d="${path}"
+                        fill="none"
+                        stroke="#2563eb"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+
+                    ${pointHTML}
+                    ${labels}
+
+                </svg>
+            </div>
+
+            <div class="usage-chart-legend">
+                ● ปริมาณน้ำที่ใช้จริงในแต่ละเดือน
+            </div>
+
+        </section>
+    `;
+}
+
 // ========================================
 // RENDER USAGE HISTORY
 // ========================================
@@ -820,53 +1103,16 @@ function renderUsageHistory(container, records) {
                 </p>
             </div>
 
-            <div class="usage-summary-card">
+            <!-- Monthly Usage Chart -->
+            ${renderUsageChart(realRecords)}
 
-                <div>
-                    <div class="usage-summary-label">
-                        ปริมาณน้ำที่ใช้ล่าสุด (ข้อมูลจริง)
-                    </div>
-
-                    <div class="usage-summary-value">
-                        ${
-                            latestRealUsage === null
-                                ? "-"
-                                : formatNumber(latestRealUsage)
-                        }
-                    </div>
-
-                    <div class="usage-summary-unit">
-                        ${
-                            latestRealUsage === null
-                                ? "ยังไม่มีข้อมูลจริง"
-                                : "หน่วย (ตามรอบจดมิเตอร์ล่าสุด)"
-                        }
-                    </div>
-                </div>
-
-                <div>
-                    <div class="usage-summary-label">
-                        จำนวนรอบข้อมูลจริง
-                    </div>
-
-                    <div class="usage-summary-value">
-                        ${realRecords.length}
-                    </div>
-
-                    <div class="usage-summary-unit">
-                        ไม่รวมข้อมูลทดสอบ
-                    </div>
-                </div>
-
-            </div>
-
+            <!-- Monthly Usage History Cards -->
             <div class="usage-list">
                 ${cards}
             </div>
 
         </div>
     `;
-
     // ========================================
     // EVENT: OPEN METER IMAGE
     // ========================================

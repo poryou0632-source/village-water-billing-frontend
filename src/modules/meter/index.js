@@ -378,7 +378,7 @@ export function mountMeterModule(root) {
 
 
                 const confirmed = confirm(
-                    `ต้องการสร้างใบแจ้งหนี้ของเดือน ${month} ใช่หรือไม่?`
+                    `ต้องการสร้างบิลค่าน้ำของเดือน ${month} ใช่หรือไม่?`
                 );
 
                 if (!confirmed) return;
@@ -423,7 +423,7 @@ export function mountMeterModule(root) {
 
                     alert(
                         err?.message ??
-                        "สร้างใบแจ้งหนี้ไม่สำเร็จ"
+                        "สร้างบิลค่าน้ำไม่สำเร็จ"
                     );
 
 

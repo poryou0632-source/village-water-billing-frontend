@@ -1,4 +1,3 @@
-
 // src/js/services/meterService.js
 // Smart Village - Meter Service
 
@@ -85,6 +84,59 @@ function normalizeMonths(
     uniqueMonths.add(FIRST_LIVE_MONTH);
 
     return Array.from(uniqueMonths).sort();
+}
+
+// =========================================================
+// Default Reading Month
+// =========================================================
+
+/**
+ * คำนวณเดือนรอบบิลเริ่มต้นสำหรับหน้าบันทึกมิเตอร์
+ *
+ * หลักการ:
+ * - หากเป็นวันสุดท้ายของเดือน ให้ใช้เดือนปัจจุบัน
+ *   เช่น 31 ตุลาคม = 2026-10
+ * - หากยังไม่ถึงวันสุดท้ายของเดือน ให้ใช้เดือนก่อนหน้า
+ *   เช่น 15 พฤศจิกายน = 2026-10
+ * - ไม่เลือกเดือนก่อน FIRST_LIVE_MONTH
+ *
+ * หมายเหตุ: ฟังก์ชันนี้ใช้กำหนดเดือนเริ่มต้นเมื่อเปิดหน้ามิเตอร์
+ * ไม่ได้เปลี่ยน ReadingMonth ของข้อมูลที่บันทึกไว้แล้ว
+ */
+export function getDefaultMeterMonth(
+    now = new Date()
+) {
+    const date = new Date(now);
+
+    if (Number.isNaN(date.getTime())) {
+        return FIRST_LIVE_MONTH;
+    }
+
+    const isLastDayOfMonth =
+        date.getDate() ===
+        new Date(
+            date.getFullYear(),
+            date.getMonth() + 1,
+            0
+        ).getDate();
+
+    // วันสุดท้ายของเดือนใช้เดือนปัจจุบัน
+    // วันอื่นใช้เดือนก่อนหน้า
+    if (!isLastDayOfMonth) {
+        date.setDate(1);
+        date.setMonth(date.getMonth() - 1);
+    }
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1)
+        .padStart(2, "0");
+
+    const calculatedMonth = `${year}-${month}`;
+
+    // ป้องกันไม่ให้ระบบเลือกเดือนก่อนเริ่มใช้งานจริง
+    return calculatedMonth < FIRST_LIVE_MONTH
+        ? FIRST_LIVE_MONTH
+        : calculatedMonth;
 }
 
 // =========================================================
@@ -211,14 +263,16 @@ export async function loadMeterReadings(month = null) {
     });
 
     try {
-        // ใช้เดือนที่ส่งมา
-        // ถ้าไม่มี ใช้เดือนที่จำไว้
+        // หากมีการระบุเดือนมา ให้ใช้เดือนนั้น
+        // หากไม่มี ให้คำนวณเดือนรอบบิลเริ่มต้นใหม่ทุกครั้ง
+        // ไม่ใช้เดือนเดิมจาก localStorage เป็นค่าเริ่มต้น
         const requestedMonth =
             month ||
-            getSavedMeterMonth() ||
+            getDefaultMeterMonth() ||
             FIRST_LIVE_MONTH;
 
-        // Save เดือนล่าสุด
+        // บันทึกเดือนที่กำลังใช้งานไว้
+        // เพื่อรองรับการเลือกเดือนด้วยตนเองและการโหลดข้อมูลซ้ำ
         saveMeterMonth(requestedMonth);
 
         // เรียก Backend

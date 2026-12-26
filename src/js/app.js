@@ -118,7 +118,7 @@ const PAGE_TITLES = {
     "meter-history": "ประวัติการอ่านมิเตอร์",
     "meter-requests": "ตรวจคำร้องมิเตอร์",
     verification: "ตรวจสอบความถูกต้องของ OCR",
-    billing: "การออกใบแจ้งหนี้",
+    billing: "การออกบิลค่าน้ำ",
     "print-center": "ศูนย์สั่งพิมพ์",
     collection: "รับชำระเงิน",
     analytics: "วิเคราะห์ข้อมูล",

@@ -6,7 +6,7 @@
 .billing-workspace {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
     padding-bottom: 24px;
 }
 
@@ -35,79 +35,91 @@
 }
 
 
+
 /* =====================================
-   KPI Dashboard
+   KPI Dashboard - 3 + 2 Layout
 ===================================== */
 
 .meter-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
     width: 100%;
 }
 
+/* การ์ดทั่วไป */
 .kpi-card {
-    padding: 20px;
-    min-height: 112px;
+    grid-column: span 2;
+    padding: 14px 18px;
+    min-height: 90px;
     border: 1px solid #e8ebf1;
-    border-radius: 14px;
+    border-radius: 12px;
     background: #fff;
     box-shadow: 0 2px 8px rgba(20, 35, 60, 0.04);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
-.kpi-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 16px rgba(20, 35, 60, 0.08);
+/* การ์ดที่ 4 และ 5 แบ่งพื้นที่แถวสอง */
+.meter-kpi-grid .kpi-card:nth-child(4),
+.meter-kpi-grid .kpi-card:nth-child(5) {
+    grid-column: span 3;
 }
 
+/* Typography */
 .kpi-title {
     color: #697586;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
-    margin-bottom: 12px;
+    margin-bottom: 7px;
 }
 
 .kpi-value {
     color: #172b4d;
-    font-size: 30px;
+    font-size: 26px;
     line-height: 1.2;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
-.kpi-value.success {
-    color: #23844b;
-}
-
-.kpi-value.warning {
-    color: #e58a16;
-}
-
-.kpi-value.danger {
-    color: #d13b3b;
-}
-
-.kpi-value.info {
-    color: #2878c7;
-}
+.kpi-value.success { color: #23844b; }
+.kpi-value.warning { color: #e58a16; }
+.kpi-value.danger { color: #d13b3b; }
+.kpi-value.info { color: #2878c7; }
 
 .kpi-value span {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
 }
 
+/* Tablet และ Mobile */
+@media (max-width: 768px) {
+    .meter-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
 
-/* ยอดเรียกเก็บเต็มแถว */
-.meter-kpi-grid .kpi-card:last-child {
-    grid-column: 1 / -1;
-    min-height: 88px;
+    .kpi-card,
+    .meter-kpi-grid .kpi-card:nth-child(4),
+    .meter-kpi-grid .kpi-card:nth-child(5) {
+        grid-column: span 1;
+        padding: 12px;
+        min-height: 82px;
+    }
+
+    .kpi-title {
+        font-size: 12px;
+    }
+
+    .kpi-value {
+        font-size: 22px;
+    }
+
+    .meter-kpi-grid .kpi-card:last-child {
+        grid-column: 1 / -1;
+    }
 }
-
-.meter-kpi-grid .kpi-card:last-child .kpi-value {
-    font-size: 28px;
-}
-
 
 /* =====================================
    Toolbar
@@ -118,7 +130,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 16px;
-    padding: 18px 20px;
+    padding: 14px 18px;
     flex-wrap: nowrap;
     border: 1px solid #e8ebf1;
     border-radius: 14px;
@@ -126,10 +138,11 @@
 }
 
 .toolbar-left {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) 220px 190px;
     align-items: center;
     gap: 12px;
-    flex-wrap: nowrap;
+    width: 100%;
     flex: 1;
     min-width: 0;
 }
@@ -140,10 +153,22 @@
     gap: 12px;
 }
 
+.toolbar-select {
+    width: 100%;
+    min-width: 0;
+    height: 42px;
+    border: 1px solid #dfe3eb;
+    border-radius: 8px;
+    padding: 0 12px;
+    background: #fff;
+}
+
 .search-input {
     width: 100%;
-    min-width: 220px;
-    max-width: 420px;
+    min-width: 0;
+    height: 42px;
+    max-width: none;
+    box-sizing: border-box;
 }
 
 
@@ -346,6 +371,7 @@
 
     .meter-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
     }
 
     .meter-kpi-grid .kpi-card:last-child {
@@ -357,9 +383,8 @@
     }
 
     .toolbar-left {
-        flex-wrap: wrap;
+        grid-template-columns: minmax(180px, 1fr) 180px 160px;
     }
-
 }
 
 
@@ -389,21 +414,30 @@
     }
 
     .kpi-card {
-        padding: 14px;
-        min-height: 95px;
+        padding: 12px;
+        min-height: 82px;
     }
 
     .kpi-title {
         font-size: 12px;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
     }
 
     .kpi-value {
-        font-size: 24px;
+        font-size: 22px;
+    }
+
+    .kpi-value span {
+        font-size: 12px;
     }
 
     .meter-kpi-grid .kpi-card:last-child {
         grid-column: 1 / -1;
+        min-height: 72px;
+    }
+
+    .meter-kpi-grid .kpi-card:last-child .kpi-value {
+        font-size: 23px;
     }
 
     .workspace-toolbar {
@@ -414,8 +448,7 @@
 
     .toolbar-left {
         width: 100%;
-        flex-direction: column;
-        align-items: stretch;
+        grid-template-columns: 1fr;
     }
 
     .toolbar-right {
@@ -440,38 +473,180 @@
     .billing-detail-table th {
         width: 120px;
     }
-
 }
 
-/* Billing Toolbar Alignment */
+/* =====================================
+   Responsive Billing KPI
+===================================== */
 
-.toolbar-left {
-    display: grid;
-    grid-template-columns: minmax(240px, 1fr) 220px 190px;
-    align-items: center;
-    gap: 12px;
+/* Desktop: แถวแรก 3 ใบ แถวสอง 2 ใบ */
+.meter-kpi-grid {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
     width: 100%;
 }
 
-.toolbar-select {
-    width: 100%;
+.meter-kpi-grid .kpi-card {
+    grid-column: span 2 !important;
     min-width: 0;
-    height: 42px;
-    border: 1px solid #dfe3eb;
-    border-radius: 8px;
-    padding: 0 12px;
-    background: #fff;
-}
-
-.search-input {
-    width: 100%;
-    min-width: 0;
-    height: 42px;
+    min-height: 90px;
+    padding: 14px 18px;
     box-sizing: border-box;
 }
 
+/* การ์ดที่ 4 และ 5 */
+.meter-kpi-grid .kpi-card:nth-child(4),
+.meter-kpi-grid .kpi-card:nth-child(5) {
+    grid-column: span 3 !important;
+}
+
+/* ยกเลิกการบังคับการ์ดสุดท้ายเต็มแถว */
+.meter-kpi-grid .kpi-card:last-child {
+    min-height: 90px;
+}
+
+/* =====================================
+   Tablet: 2 Columns
+===================================== */
+
+@media (max-width: 1024px) {
+
+    .meter-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .meter-kpi-grid .kpi-card,
+    .meter-kpi-grid .kpi-card:nth-child(4),
+    .meter-kpi-grid .kpi-card:nth-child(5) {
+        grid-column: span 1 !important;
+    }
+
+    .meter-kpi-grid .kpi-card:last-child {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+/* =====================================
+   Mobile: 2 Columns
+===================================== */
+
 @media (max-width: 768px) {
-    .toolbar-left {
+
+    .meter-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .meter-kpi-grid .kpi-card {
+        min-height: 82px;
+        padding: 12px;
+        border-radius: 12px;
+    }
+
+    .kpi-title {
+        font-size: 12px;
+        margin-bottom: 6px;
+    }
+
+    .kpi-value {
+        font-size: 22px;
+    }
+
+    .kpi-value span {
+        font-size: 12px;
+    }
+
+    .meter-kpi-grid .kpi-card:last-child {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+/* =====================================
+   Small Mobile: 1 Column
+===================================== */
+
+@media (max-width: 420px) {
+
+    .meter-kpi-grid {
         grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .meter-kpi-grid .kpi-card,
+    .meter-kpi-grid .kpi-card:nth-child(4),
+    .meter-kpi-grid .kpi-card:nth-child(5),
+    .meter-kpi-grid .kpi-card:last-child {
+        grid-column: 1 / -1 !important;
+        min-height: 72px;
+    }
+
+    .kpi-value {
+        font-size: 21px;
+    }
+}
+
+/* =====================================
+   FORCE KPI Layout: 3 + 2
+===================================== */
+
+@media (min-width: 769px) {
+
+    .meter-kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+    }
+
+    /* แถวแรก 3 กรอบ */
+    .meter-kpi-grid > .kpi-card:nth-child(1),
+    .meter-kpi-grid > .kpi-card:nth-child(2),
+    .meter-kpi-grid > .kpi-card:nth-child(3) {
+        grid-column: span 2 !important;
+    }
+
+    /* แถวสอง 2 กรอบ */
+    .meter-kpi-grid > .kpi-card:nth-child(4),
+    .meter-kpi-grid > .kpi-card:nth-child(5) {
+        grid-column: span 3 !important;
+    }
+
+    /* ยกเลิกกฎการ์ดสุดท้ายเต็มแถว */
+    .meter-kpi-grid > .kpi-card:last-child {
+        min-height: 90px !important;
+    }
+}
+
+/* =====================================
+   Mobile: 2 Columns
+===================================== */
+
+@media (max-width: 768px) {
+
+    .meter-kpi-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+
+    .meter-kpi-grid > .kpi-card {
+        grid-column: span 1 !important;
+    }
+
+    .meter-kpi-grid > .kpi-card:last-child {
+        grid-column: 1 / -1 !important;
+    }
+}
+
+/* Small Mobile */
+@media (max-width: 420px) {
+
+    .meter-kpi-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .meter-kpi-grid > .kpi-card {
+        grid-column: 1 / -1 !important;
     }
 }

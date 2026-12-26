@@ -1,37 +1,8 @@
 
-// src/modules/billing/workspace/billingKPI.js
-
 export function renderBillingKPI(state) {
 
-    // ใช้ข้อมูลบิลทั้งหมด ไม่เปลี่ยนตัวเลข KPI ตามการค้นหา
+    // Backend กรองบิลตาม BillingMonth มาให้แล้ว
     const bills = state.bills || [];
-
-    // =====================================
-    // Helper: แปลงวันที่เป็น YYYY-MM-DD
-    // =====================================
-
-    function getDateOnly(value) {
-
-        if (!value) return null;
-
-        if (value instanceof Date) {
-            const year = value.getFullYear();
-            const month = String(value.getMonth() + 1).padStart(2, "0");
-            const day = String(value.getDate()).padStart(2, "0");
-
-            return `${year}-${month}-${day}`;
-        }
-
-        const text = String(value).trim();
-
-        const match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
-
-        if (match) {
-            return `${match[1]}-${match[2]}-${match[3]}`;
-        }
-
-        return null;
-    }
 
     // =====================================
     // Current Date
@@ -43,6 +14,31 @@ export function renderBillingKPI(state) {
         `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
     // =====================================
+    // Helper: Date Only
+    // =====================================
+
+    function getDateOnly(value) {
+
+        if (!value) return null;
+
+        if (value instanceof Date) {
+            return [
+                value.getFullYear(),
+                String(value.getMonth() + 1).padStart(2, "0"),
+                String(value.getDate()).padStart(2, "0")
+            ].join("-");
+        }
+
+        const match = String(value)
+            .trim()
+            .match(/^(\d{4})-(\d{2})-(\d{2})/);
+
+        return match
+            ? `${match[1]}-${match[2]}-${match[3]}`
+            : null;
+    }
+
+    // =====================================
     // KPI Calculation
     // =====================================
 
@@ -52,16 +48,10 @@ export function renderBillingKPI(state) {
         bill => bill.Status === "Unpaid"
     ).length;
 
-    const paid = bills.filter(
-        bill => bill.Status === "Paid"
-    ).length;
-
     const pendingVerification = bills.filter(
         bill => bill.Status === "PendingVerification"
     ).length;
 
-    // ค้างชำระเมื่อเลยกำหนดและยังไม่ชำระ
-    // รายการที่รอตรวจสอบจะไม่นับเป็นค้างชำระ
     const overdue = bills.filter(bill => {
 
         if (
@@ -87,14 +77,11 @@ export function renderBillingKPI(state) {
 
     const totalAmount = bills.reduce(
         (sum, bill) => {
-
-            const amount =
-                bill.TotalAmount ??
+            return sum + Number(
                 bill.Amount ??
-                0;
-
-            return sum + Number(amount || 0);
-
+                bill.TotalAmount ??
+                0
+            );
         },
         0
     );
@@ -113,74 +100,53 @@ export function renderBillingKPI(state) {
 
         <div class="meter-kpi-grid">
 
-            <!-- Total Bills -->
             <div class="card kpi-card">
-
                 <div class="kpi-title">
-                    ใบแจ้งหนี้ทั้งหมด
+                    บิลค่าน้ำทั้งหมด
                 </div>
-
                 <div class="kpi-value">
                     ${total.toLocaleString("th-TH")}
                 </div>
-
             </div>
 
-            <!-- Unpaid -->
             <div class="card kpi-card">
-
                 <div class="kpi-title">
                     ยังไม่ชำระ
                 </div>
-
                 <div class="kpi-value warning">
                     ${unpaid.toLocaleString("th-TH")}
                 </div>
-
             </div>
 
-            <!-- Pending Verification -->
             <div class="card kpi-card">
-
                 <div class="kpi-title">
                     รอตรวจสอบการชำระเงิน
                 </div>
-
                 <div class="kpi-value info">
                     ${pendingVerification.toLocaleString("th-TH")}
                 </div>
-
             </div>
 
-            <!-- Overdue -->
             <div class="card kpi-card">
-
                 <div class="kpi-title">
                     ค้างชำระ
                 </div>
-
                 <div class="kpi-value danger">
                     ${overdue.toLocaleString("th-TH")}
                 </div>
-
             </div>
 
-            <!-- Total Amount -->
             <div class="card kpi-card">
-
                 <div class="kpi-title">
                     ยอดเรียกเก็บทั้งหมด
                 </div>
-
                 <div class="kpi-value">
                     ${formattedAmount}
                     <span>บาท</span>
                 </div>
-
             </div>
 
         </div>
 
     `;
-
 }

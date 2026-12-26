@@ -8,7 +8,7 @@ export function renderBillingGrid(state) {
     if (!bills.length) {
         return `
             <div class="card empty-state">
-                <h3>ไม่พบข้อมูลใบแจ้งหนี้</h3>
+                <h3>ไม่พบข้อมูลบิลค่าน้ำ</h3>
                 <p>ลองเปลี่ยนเดือนหรือเงื่อนไขการค้นหา</p>
             </div>
         `;
@@ -105,7 +105,7 @@ function renderRow(bill) {
                         class="btn btn-sm btn-primary btn-print-bill"
                         data-id="${escapeHTML(bill.BillID ?? "")}"
                     >
-                        พิมพ์ใบแจ้งหนี้
+                        พิมพ์บิลค่าน้ำ
                     </button>
 
                 </div>

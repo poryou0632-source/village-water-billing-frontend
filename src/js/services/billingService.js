@@ -43,7 +43,7 @@ function unwrapResponse(response) {
 
     if (body?.success === false) {
         throw new Error(
-            body.message || "ไม่สามารถโหลดข้อมูลใบแจ้งหนี้ได้"
+            body.message || "ไม่สามารถโหลดข้อมูลบิลค่าน้ำได้"
         );
     }
 
@@ -206,7 +206,7 @@ export async function loadBills(month = null) {
         billingStore.setState({
             loading: false,
             error: err.message ||
-                "โหลดข้อมูลใบแจ้งหนี้ไม่สำเร็จ"
+                "โหลดข้อมูลบิลค่าน้ำไม่สำเร็จ"
         });
 
         throw err;

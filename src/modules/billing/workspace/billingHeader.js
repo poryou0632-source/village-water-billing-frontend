@@ -23,7 +23,7 @@ export function renderBillingHeader(state) {
                     type="button"
                     data-month="${selectedMonth}"
                 >
-                    📄 Export PDF
+                    📄 พิมพ์บิลทั้งหมด
                 </button>
 
             </div>

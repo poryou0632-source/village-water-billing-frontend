@@ -95,12 +95,12 @@ function getStatusInfo(status) {
         },
 
         cancelled: {
-            label: "ยกเลิกใบแจ้งหนี้",
+            label: "ยกเลิกบิลค่าน้ำ",
             className: "public-bill-status-default"
         },
 
         canceled: {
-            label: "ยกเลิกใบแจ้งหนี้",
+            label: "ยกเลิกบิลค่าน้ำ",
             className: "public-bill-status-default"
         },
 
@@ -398,7 +398,7 @@ function renderBill(container, bill) {
                 <div class="public-bill-top">
                     <div>
                         <div class="public-bill-reference-label">
-                            เลขที่ใบแจ้งหนี้
+                            เลขที่บิลค่าน้ำ
                         </div>
 
                         <div class="public-bill-reference">
@@ -458,7 +458,7 @@ function renderBill(container, bill) {
                     <h3>กำหนดชำระเงิน</h3>
 
                     <div class="public-bill-row">
-                        <span>วันที่ออกใบแจ้งหนี้</span>
+                        <span>วันที่ออกบิลค่าน้ำ</span>
                         <span>${escapeHTML(formatDate(bill.IssueDate))}</span>
                     </div>
 

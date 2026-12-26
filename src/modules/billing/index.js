@@ -165,7 +165,7 @@ async function openBillingDetail(billId) {
         if (!result.success) {
             alert(
                 result.message ||
-                "ไม่สามารถโหลดรายละเอียดใบแจ้งหนี้ได้"
+                "ไม่สามารถโหลดรายละเอียดบิลค่าน้ำได้"
             );
             return;
         }
@@ -179,7 +179,7 @@ async function openBillingDetail(billId) {
         );
 
         alert(
-            "ไม่สามารถโหลดรายละเอียดใบแจ้งหนี้ได้"
+            "ไม่สามารถโหลดรายละเอียดบิลค่าน้ำได้"
         );
     }
 }
@@ -289,7 +289,7 @@ async function exportPDF() {
 async function printSingleBill(billId) {
     try {
         if (!billId) {
-            alert("ไม่พบรหัสใบแจ้งหนี้");
+            alert("ไม่พบรหัสบิลค่าน้ำ");
             return;
         }
 
@@ -309,7 +309,7 @@ async function printSingleBill(billId) {
             return;
         }
 
-        if (!confirm("ต้องการพิมพ์ใบแจ้งหนี้รายการนี้ใช่หรือไม่?")) {
+        if (!confirm("ต้องการพิมพ์บิลค่าน้ำรายการนี้ใช่หรือไม่?")) {
             return;
         }
 
@@ -336,14 +336,14 @@ async function printSingleBill(billId) {
             }
         );
 
-        alert("สร้างใบแจ้งหนี้ PDF เรียบร้อยแล้ว");
+        alert("สร้างบิลค่าน้ำ PDF เรียบร้อยแล้ว");
 
     } catch (err) {
         console.error("Print Single Bill Error:", err);
 
         alert(
             err.message ||
-            "ไม่สามารถสร้างใบแจ้งหนี้ PDF ได้"
+            "ไม่สามารถสร้างบิลค่าน้ำ PDF ได้"
         );
     }
 }
@@ -450,7 +450,7 @@ async function printSingleBill(billId) {
 
             gridContainer.onclick = async (e) => {
 
-                // ปุ่มพิมพ์ใบแจ้งหนี้รายบ้าน
+                // ปุ่มพิมพ์บิลค่าน้ำรายบ้าน
                 const printButton = e.target.closest(
                     ".btn-print-bill"
                 );

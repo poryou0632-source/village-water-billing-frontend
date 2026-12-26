@@ -32,7 +32,7 @@ export function openBillingDetailModal(bill) {
         <div class="billing-modal">
 
             <div class="billing-modal-header">
-                <h2>รายละเอียดใบแจ้งหนี้</h2>
+                <h2>รายละเอียดบิลค่าน้ำ</h2>
 
                 <button
                     type="button"
@@ -113,7 +113,7 @@ export function openBillingDetailModal(bill) {
                     </tr>
 
                     <tr>
-                        <th>วันที่ออกใบแจ้งหนี้</th>
+                        <th>วันที่ออกบิลค่าน้ำ</th>
                         <td>${formatDate(bill.IssueDate)}</td>
                     </tr>
 
@@ -309,7 +309,7 @@ function statusText(status) {
         case "PendingVerification":
             return "รอตรวจสอบการชำระ";
         case "Cancelled":
-            return "ยกเลิกใบแจ้งหนี้";
+            return "ยกเลิกบิลค่าน้ำ";
         case "Unpaid":
         default:
             return "ยังไม่ชำระ";

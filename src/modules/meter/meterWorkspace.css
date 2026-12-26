@@ -768,3 +768,207 @@
     border-color: #dbe4f2;
     color: #94a3b8;
 }
+
+
+/* =========================================
+   Meter Workspace Toolbar
+========================================= */
+
+.workspace-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 22px 24px;
+    border-radius: 18px;
+    background: #ffffff;
+}
+
+/* Heading */
+
+.workspace-toolbar-heading h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #172554;
+}
+
+.workspace-toolbar-heading p {
+    margin: 5px 0 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+/* Search row */
+
+.workspace-toolbar-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+    gap: 16px;
+    align-items: end;
+}
+
+/* Filter row */
+
+.workspace-toolbar-filters {
+    display: grid;
+    grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto;
+    gap: 16px;
+    align-items: end;
+    padding-top: 0;
+    border-top: none;
+}
+
+/* Controls */
+
+.toolbar-control {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.toolbar-control label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.workspace-toolbar select,
+.workspace-toolbar .search-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #d7deea;
+    border-radius: 11px;
+    background-color: #ffffff;
+    color: #172554;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.workspace-toolbar select:focus,
+.workspace-toolbar .search-input:focus {
+    border-color: #3975ed;
+    box-shadow: 0 0 0 3px rgba(57, 117, 237, 0.12);
+}
+
+/* Search input */
+
+.meter-search-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid #d7deea;
+    border-radius: 11px;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.meter-search-field:focus-within {
+    border-color: #3975ed;
+    box-shadow: 0 0 0 3px rgba(57, 117, 237, 0.12);
+}
+
+.meter-search-field .search-input {
+    height: 44px;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+}
+
+.meter-search-field .search-input:focus {
+    border: none;
+    box-shadow: none;
+}
+
+/* Pending checkbox */
+
+.checkbox-inline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid #d7deea;
+    border-radius: 11px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.checkbox-inline input {
+    width: 18px;
+    height: 18px;
+    accent-color: #2563eb;
+    cursor: pointer;
+}
+
+/* Tablet */
+
+@media (max-width: 900px) {
+    .workspace-toolbar-search {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .workspace-toolbar-filters {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .checkbox-inline {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+    .workspace-toolbar {
+        padding: 16px;
+        gap: 16px;
+    }
+
+    .workspace-toolbar-search,
+    .workspace-toolbar-filters {
+        grid-template-columns: 1fr;
+        gap: 13px;
+    }
+
+    .checkbox-inline {
+        grid-column: auto;
+        justify-content: flex-start;
+        white-space: normal;
+    }
+
+    .workspace-toolbar select,
+    .workspace-toolbar .search-input {
+        font-size: 14px;
+    }
+}
+/* จัดกลุ่มปุ่มทั้งหมดชิดขวา */
+.workspace-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    flex-wrap: wrap;
+}
+
+/* Responsive: มือถือ */
+@media (max-width: 600px) {
+    .workspace-actions {
+        justify-content: flex-end;
+        gap: 8px;
+    }
+}

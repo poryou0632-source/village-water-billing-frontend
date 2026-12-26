@@ -12,7 +12,7 @@ const ROUTE_TITLES = {
     verification: "ตรวจสอบความถูกต้องของ OCR",
     "registration-requests": "คำขอสมัครสมาชิก",
     billing: "การออกบิลค่าน้ำ",
-    "print-center": "ศูนย์สั่งพิมพ์",
+    "print-center": "สั่งพิมพ์บิล",
     collection: "รับชำระเงิน",
     analytics: "วิเคราะห์ข้อมูล",
 

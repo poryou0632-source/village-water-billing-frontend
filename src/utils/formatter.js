@@ -64,15 +64,22 @@ const THAI_MONTHS = [
 ];
 
 export function formatBillingMonth(month) {
-
   if (!month) return "";
 
-  const [year, monthNumber] = month.split("-");
+  const date = new Date(month);
 
-  const monthName = THAI_MONTHS[Number(monthNumber) - 1];
+  if (Number.isNaN(date.getTime())) return "";
 
-  const buddhistYear = Number(year) + 543;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit"
+  }).formatToParts(date);
 
-  return `${monthName} ${buddhistYear}`;
+  const year = Number(parts.find(p => p.type === "year")?.value);
+  const monthNumber = Number(parts.find(p => p.type === "month")?.value);
 
+  if (!year || monthNumber < 1 || monthNumber > 12) return "";
+
+  return `${THAI_MONTHS[monthNumber - 1]} ${year + 543}`;
 }

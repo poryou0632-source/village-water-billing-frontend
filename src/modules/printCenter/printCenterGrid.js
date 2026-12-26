@@ -9,6 +9,10 @@ function escapeHTML(value) {
     })[char]);
 }
 
+// =====================================
+// Format Money
+// =====================================
+
 function formatMoney(value) {
     return Number(value ?? 0).toLocaleString("th-TH", {
         minimumFractionDigits: 2,
@@ -16,14 +20,20 @@ function formatMoney(value) {
     });
 }
 
+// =====================================
+// Format Billing Month
+// ใช้ BillingMonth เป็นหลัก
+// ไม่ใช้ Date ป้องกันปัญหา Timezone
+// =====================================
 function formatMonth(value) {
     if (!value) return "-";
 
-    const date = new Date(`${String(value).slice(0, 7)}-01T00:00:00`);
+    const date = new Date(value);
 
     if (Number.isNaN(date.getTime())) return "-";
 
     return date.toLocaleDateString("th-TH", {
+        timeZone: "Asia/Bangkok",
         month: "long",
         year: "numeric"
     });
@@ -166,6 +176,12 @@ export function renderPrintCenterGrid(state) {
                         const result = state.printResults?.[id];
                         const printing = printStatus(result);
 
+                        // BillingMonth เป็นเดือนที่เรียกเก็บ
+                        const billingMonth =
+                            bill.BillingMonth ??
+                            bill.BillMonth ??
+                            null;
+
                         return `
                             <tr>
                                 <td>
@@ -186,7 +202,7 @@ export function renderPrintCenterGrid(state) {
                                 <td>${escapeHTML(bill.CustomerName)}</td>
 
                                 <td>
-                                    ${escapeHTML(formatMonth(bill.BillingMonth))}
+                                    ${escapeHTML(formatMonth(billingMonth))}
                                 </td>
 
                                 <td>

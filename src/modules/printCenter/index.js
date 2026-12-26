@@ -1,3 +1,6 @@
+
+import { formatBillingMonth } from "../../utils/formatter.js";
+
 import {
     hasDirectBleSupport,
     connectMP210Direct,
@@ -28,7 +31,7 @@ export function mountPrintCenterModule(root) {
 
             <header class="pc-header">
                 <div>
-                    <h2>ศูนย์สั่งพิมพ์</h2>
+                    <h2>สั่งพิมพ์บิล</h2>
                     <p>จัดการรายการบิลและสั่งพิมพ์ผ่านเครื่องพิมพ์ MP210</p>
                 </div>
             </header>
@@ -73,7 +76,7 @@ export function mountPrintCenterModule(root) {
                 </div>
 
                 <button type="button" id="pcPreviewSelected" disabled>
-                    พิมพ์ใบแจ้งค่าน้ำ
+                    พิมพ์บิลค่าน้ำ
                 </button>
             </section>
 
@@ -88,21 +91,38 @@ export function mountPrintCenterModule(root) {
 
             <section id="pcPdfPreviewModal" class="pc-pdf-preview-modal" hidden>
                 <div class="pc-pdf-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="pcPdfPreviewTitle">
+
                     <header class="pc-pdf-preview-header">
                         <div>
-                            <h3 id="pcPdfPreviewTitle">ตัวอย่างใบแจ้งค่าน้ำ</h3>
+                            <h3 id="pcPdfPreviewTitle">ตัวอย่างบิลค่าน้ำ</h3>
                             <p id="pcPdfPreviewInfo">กำลังเตรียมเอกสาร...</p>
                         </div>
-                        <button type="button" id="pcClosePreview" aria-label="ปิดตัวอย่าง">ปิด</button>
+
+                        <button type="button" id="pcClosePreview" aria-label="ปิดตัวอย่าง">
+                            ปิด
+                        </button>
                     </header>
+
                     <div id="pcPdfPreviewLoading" class="pc-pdf-preview-loading">
                         กำลังสร้าง PDF รวมทุกบิล กรุณารอสักครู่...
                     </div>
-                    <iframe id="pcPdfPreviewFrame" title="ตัวอย่าง PDF ใบแจ้งค่าน้ำ" hidden></iframe>
+
+                    <iframe
+                        id="pcPdfPreviewFrame"
+                        title="ตัวอย่าง PDF บิลค่าน้ำ"
+                        hidden
+                    ></iframe>
+
                     <div class="pc-pdf-preview-actions">
-                        <button type="button" id="pcCancelPreview">กลับไปแก้ไขรายการ</button>
-                        <button type="button" id="pcConfirmPrint" disabled>ยืนยันพิมพ์ใบแจ้งค่าน้ำ</button>
+                        <button type="button" id="pcCancelPreview">
+                            กลับไปแก้ไขรายการ
+                        </button>
+
+                        <button type="button" id="pcConfirmPrint" disabled>
+                            ยืนยันพิมพ์บิลค่าน้ำ
+                        </button>
                     </div>
+
                 </div>
             </section>
 
@@ -115,10 +135,12 @@ export function mountPrintCenterModule(root) {
     const status = root.querySelector("#pcStatus");
     const selectedCount = root.querySelector("#pcSelectedCount");
     const previewButton = root.querySelector("#pcPreviewSelected");
+
     const previewModal = root.querySelector("#pcPdfPreviewModal");
     const previewInfo = root.querySelector("#pcPdfPreviewInfo");
     const previewLoading = root.querySelector("#pcPdfPreviewLoading");
     const previewFrame = root.querySelector("#pcPdfPreviewFrame");
+
     const closePreviewButton = root.querySelector("#pcClosePreview");
     const cancelPreviewButton = root.querySelector("#pcCancelPreview");
     const confirmPrintButton = root.querySelector("#pcConfirmPrint");
@@ -162,7 +184,9 @@ export function mountPrintCenterModule(root) {
     function updateMonths(months, selectedMonth) {
         month.innerHTML = `
             <option value="">ทุกเดือน</option>
-            ${months.map(item => {
+
+            ${(months ?? []).map(item => {
+
                 const value = typeof item === "string"
                     ? item
                     : item.month ?? item.BillingMonth ?? "";
@@ -171,9 +195,10 @@ export function mountPrintCenterModule(root) {
 
                 return `
                     <option value="${value}">
-                        ${value}
+                        ${formatBillingMonth(value)}
                     </option>
                 `;
+
             }).join("")}
         `;
 
@@ -336,6 +361,7 @@ export function mountPrintCenterModule(root) {
             connectButton.disabled = false;
         }
     });
+
     // =====================================
     // Print Selected Bills
     // =====================================
@@ -349,7 +375,6 @@ export function mountPrintCenterModule(root) {
             return;
         }
 
-        // ล้างข้อความแจ้งเตือนเดิม
         errorBox.hidden = true;
         errorBox.classList.remove("pc-error-cancelled");
 
@@ -378,7 +403,6 @@ export function mountPrintCenterModule(root) {
         let cancelled = false;
 
         try {
-            // เชื่อมต่อเครื่องพิมพ์เพียงครั้งเดียวต่อรอบการพิมพ์
             printerStatus.textContent =
                 "กำลังเชื่อมต่อเครื่องพิมพ์ MP210...";
 
@@ -390,10 +414,6 @@ export function mountPrintCenterModule(root) {
             for (let i = 0; i < billIds.length; i++) {
                 const billId = billIds[i];
                 const key = String(billId);
-
-                // ---------------------------------
-                // Connecting
-                // ---------------------------------
 
                 results[key] = {
                     status: "connecting",
@@ -409,11 +429,6 @@ export function mountPrintCenterModule(root) {
                     billIds.length,
                     `กำลังเตรียมรายการที่ ${i + 1}/${billIds.length} (เลขที่บิล ${billId})`
                 );
-
-                
-                // ---------------------------------
-                // Load Bill + Print
-                // ---------------------------------
 
                 const result = await outputBill(
                     async () => {
@@ -435,7 +450,6 @@ export function mountPrintCenterModule(root) {
                     (message) => {
                         if (destroyed) return;
 
-                        // เปลี่ยนสถานะเมื่อเริ่มส่งคำสั่งพิมพ์จริง
                         if (message === "กำลังพิมพ์ใบแจ้งค่าน้ำ...") {
                             results[key] = {
                                 status: "printing",
@@ -455,10 +469,6 @@ export function mountPrintCenterModule(root) {
                     },
                     characteristic
                 );
-
-                // ---------------------------------
-                // Print Success
-                // ---------------------------------
 
                 results[key] = {
                     status: "success",
@@ -484,10 +494,6 @@ export function mountPrintCenterModule(root) {
                 );
             }
 
-            // ---------------------------------
-            // All Bills Completed
-            // ---------------------------------
-
             printCenterStore.setState({
                 selectedBillIds: []
             });
@@ -504,7 +510,6 @@ export function mountPrintCenterModule(root) {
             failureMessage =
                 error.message || "เกิดข้อผิดพลาดระหว่างพิมพ์";
 
-            // ตรวจสอบการยกเลิก Bluetooth chooser
             cancelled =
                 error.name === "NotFoundError" ||
                 error.name === "AbortError" ||
@@ -521,7 +526,6 @@ export function mountPrintCenterModule(root) {
                 };
             }
 
-            // เก็บบิลที่ล้มเหลวและบิลที่ยังไม่ได้พิมพ์
             const remainingBillIds = billIds.slice(completed);
 
             printCenterStore.setState({
@@ -529,12 +533,10 @@ export function mountPrintCenterModule(root) {
                 selectedBillIds: remainingBillIds
             });
 
-            // แยกข้อความแจ้งเตือนตามประเภทเหตุการณ์
             errorBox.textContent = cancelled
                 ? `ยกเลิกการเลือกเครื่องพิมพ์ที่บิล ${failedBillId ?? "-"} สามารถกดพิมพ์อีกครั้งได้`
                 : `พิมพ์ไม่สำเร็จที่บิล ${failedBillId ?? "-"}: ${failureMessage}`;
 
-            // เพิ่ม Class สีเหลืองเฉพาะกรณียกเลิก
             errorBox.classList.toggle(
                 "pc-error-cancelled",
                 cancelled
@@ -556,6 +558,7 @@ export function mountPrintCenterModule(root) {
             });
         }
     }
+
     // =====================================
     // PDF Preview
     // =====================================
@@ -608,7 +611,9 @@ export function mountPrintCenterModule(root) {
                         !response?.data ||
                         String(response.data.BillID) !== String(billId)
                     ) {
-                        throw new Error(`ไม่สามารถโหลดข้อมูลบิล ${billId} เพื่อสร้าง PDF ได้`);
+                        throw new Error(
+                            `ไม่สามารถโหลดข้อมูลบิล ${billId} เพื่อสร้าง PDF ได้`
+                        );
                     }
 
                     return response.data;
@@ -627,16 +632,24 @@ export function mountPrintCenterModule(root) {
             previewFrame.src = previewObjectUrl;
             previewFrame.hidden = false;
             previewLoading.hidden = true;
-            previewInfo.textContent = `เอกสารรวม ${result.billCount} บิล · ${result.fileName}`;
+
+            previewInfo.textContent =
+                `เอกสารรวม ${result.billCount} บิล · ${result.fileName}`;
+
             confirmPrintButton.disabled = false;
 
         } catch (error) {
             previewLoading.hidden = false;
-            previewLoading.textContent = error.message || "ไม่สามารถสร้าง PDF Preview ได้";
+
+            previewLoading.textContent =
+                error.message || "ไม่สามารถสร้าง PDF Preview ได้";
+
             previewInfo.textContent = "เกิดข้อผิดพลาด";
             confirmPrintButton.disabled = true;
+
         } finally {
-            previewButton.disabled = printCenterStore.getState().printing ||
+            previewButton.disabled =
+                printCenterStore.getState().printing ||
                 printCenterStore.getState().selectedBillIds.length === 0;
         }
     }
@@ -646,14 +659,20 @@ export function mountPrintCenterModule(root) {
     cancelPreviewButton.addEventListener("click", closePreview);
 
     confirmPrintButton.addEventListener("click", async () => {
-        const currentIds = printCenterStore.getState().selectedBillIds.map(String);
+        const currentIds =
+            printCenterStore.getState().selectedBillIds.map(String);
+
         const previewIds = previewBillIds.map(String);
 
         if (!previewIds.length) return;
 
-        if (currentIds.length !== previewIds.length ||
-            currentIds.some((id, index) => id !== previewIds[index])) {
-            previewInfo.textContent = "รายการที่เลือกเปลี่ยนไป กรุณาปิดหน้าต่างและสร้างตัวอย่าง PDF ใหม่";
+        if (
+            currentIds.length !== previewIds.length ||
+            currentIds.some((id, index) => id !== previewIds[index])
+        ) {
+            previewInfo.textContent =
+                "รายการที่เลือกเปลี่ยนไป กรุณาปิดหน้าต่างและสร้างตัวอย่าง PDF ใหม่";
+
             confirmPrintButton.disabled = true;
             return;
         }

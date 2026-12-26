@@ -159,7 +159,6 @@ export function renderWorkspaceGrid(state, currentIndex = 0) {
 
                         <div class="meter-customer-meta">
                             บ้านเลขที่ ${escapeHtml(reading.HouseNo || "-")}
-                            · มิเตอร์ ${escapeHtml(reading.MeterNo || "-")}
                         </div>
                     </div>
 

@@ -40,8 +40,9 @@ function normalizeBill(raw) {
         CustomerName: raw.CustomerName ?? "",
         HouseNo: raw.HouseNo ?? "-",
 
-        BillingMonth:
-            raw.BillingMonth ?? raw.BillMonth ?? null,
+        // ใช้เดือนรอบบิลเป็นหลัก
+        // ไม่ใช้ ReadingMonth แทน BillingMonth
+        BillingMonth: raw.BillingMonth ?? null,
 
         UsageUnit: Number(raw.UsageUnit ?? 0),
         Amount: Number(raw.Amount ?? raw.TotalAmount ?? 0),
